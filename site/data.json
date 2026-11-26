@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-26 22:16 UTC",
+ "generated_at": "2026-11-26 22:23 UTC",
  "control": "control",
  "variant": "proof_house",
  "target": 150,
@@ -152,8 +152,11 @@
  },
  "flagsmith": {
   "experiment": 794,
-  "as_of": "2026-11-26T22:13:00.676353Z",
-  "is_final": false,
+  "status": "completed",
+  "ended_at": "2026-11-26T22:22:55.414606Z",
+  "rollout_decision": "variant",
+  "as_of": "2026-11-26T22:22:55.414606Z",
+  "is_final": true,
   "srm_p_value": null,
   "metrics": {
    "tokens": {

@@ -103,7 +103,9 @@ def flagsmith_inference(flag):
     r = (a.get(f"/environments/{env_key}/experiments/{e['id']}/results/") or {}).get("results") or {}
     p = r.get("payload") or {}
     names = {m["id"]: m["name"] for m in a.all(f"/environments/{env_key}/experiment-metrics/")}
-    out = {"experiment": e["id"], "as_of": r.get("as_of"), "is_final": r.get("is_final"), "srm_p_value": p.get("srm_p_value"), "metrics": {}}
+    detail = a.get(f"/environments/{env_key}/experiments/{e['id']}/")
+    out = {"experiment": e["id"], "status": detail.get("status"), "ended_at": detail.get("ended_at"),
+           "rollout_decision": detail.get("rollout_decision"), "as_of": r.get("as_of"), "is_final": r.get("is_final"), "srm_p_value": p.get("srm_p_value"), "metrics": {}}
     for m in p.get("metrics", []):
         out["metrics"][names.get(m["metric_id"], m["metric_id"])] = {
             "variants": m["variants"],

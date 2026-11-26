@@ -69,6 +69,7 @@ async function main() {
   <h1>Proof House</h1>
   <p class="sub">Flagsmith Experimentation decides which skill coding agents use to run Flagsmith. Every job is graded by Flagsmith itself.</p>
   ${head}
+  ${fs.status === "completed" ? `<p class="note">Experiment completed ${String(fs.ended_at||"").slice(0,16).replace("T"," ")} UTC. A person approved the result, and Flagsmith now serves the ${fs.rollout_decision === "variant" ? "Proof House skill" : "control"} to every agent from the same flag.</p>` : ""}
   <div class="big">
     <div class="card"><b>${ratio ? (100*(1-ratio)).toFixed(1)+"% fewer" : "–"}</b>tokens per job with the Proof House skill (95% interval ${ci[0]? (100*(1-ci[1])).toFixed(1)+"%":"–"} to ${ci[1]? (100*(1-ci[0])).toFixed(1)+"%":"–"})</div>
     <div class="card"><b>${v.done ?? "–"} / ${v.n ?? "–"}</b>jobs done with the skill, against ${c.done ?? "–"} / ${c.n ?? "–"} with Flagsmith's own docs</div>
