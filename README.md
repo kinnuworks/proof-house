@@ -21,7 +21,7 @@ Evidence, stated plainly: no real users yet; it was built for this hackathon. In
 > Claim: with the Proof House skill, coding agents used 75.5% fewer tokens per Flagsmith job than with Flagsmith's own agent docs.
 > Evidence type: AI agent test sessions (automated, not people), not real users.
 > Data: 321 graded runs on the 332-job test slice of a 420-job bank (control 171, skill 150; jobs were assigned in order until both arms had 150, and Flagsmith's 50/50 split had given control 171 by then), 27 Nov 2026, one AI model with the same settings in both arms, Flagsmith experiment 794. Baseline: Flagsmith's published CLI and agent-setup docs as the agent's instructions, 76,081 tokens per job on average.
-> Result: 18,618 tokens per job (ratio 0.245, 95% interval 0.219 to 0.272). Flagsmith's own engine: lift -75.5%, credible interval -78.2% to -72.9%, chance to win 100%.
+> Result: 18,619 tokens per job (ratio 0.245, 95% interval 0.219 to 0.272). Flagsmith's own engine: lift -75.5%, credible interval -78.2% to -72.9%, chance to win 100%.
 > Rerun: `proof-house report --label main` reads the committed ledger; `proof-house run --flag agent_skill --slice test --target 150` repeats the whole run. Limits: agents, not people; one model in this run (a replication on a second model is below); the jobs were written by us from Flagsmith's docs and hashed before the skill existed.
 
 > Claim: the skill also finished more jobs.
