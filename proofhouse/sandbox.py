@@ -160,6 +160,9 @@ def apply_seed(sb, step):
                 ),
             },
         )
+    if kind == "env_value":
+        f = sb.feature(step["flag"])
+        return _set_env_state(sb, f["id"], step["env"], {"value": step["value"]})
     if kind == "env_state":
         f = sb.feature(step["flag"])
         return _set_env_state(sb, f["id"], step["env"], {"enabled": step["enabled"]})

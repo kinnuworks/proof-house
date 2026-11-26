@@ -19,6 +19,8 @@ PY=.venv/bin/python
 set -a; [ -f .env.local ] && . ./.env.local; set +a
 if curl -sf "${SANDBOX_URL:-http://localhost:8000}/health" >/dev/null; then
   PYTHONPATH=. "$PY" bench/reference.py bench/tasks.jsonl 1
+  # 3. Our own break test: 11 plausible wrong solutions must not pass the grader.
+  PYTHONPATH=. "$PY" bench/break_test.py bench/tasks.jsonl
 else
   echo "check.sh: the sandbox Flagsmith at ${SANDBOX_URL:-http://localhost:8000} is not running (docker compose up)"; exit 1
 fi
