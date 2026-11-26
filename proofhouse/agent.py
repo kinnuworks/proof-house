@@ -39,28 +39,50 @@ TOOLS = [
 
 
 def command_allowed(cmd):
-    """Every command in a pipeline or && / || / ; chain must start with an allowed program, and no
-    command substitution, redirection to files outside the folder, or background jobs."""
-    if re.search(r"\$\(|`|<\(|>\(|&\s*$|\bsudo\b", cmd):
-        return False, "command substitution, process substitution, background jobs and sudo are not allowed"
-    if re.search(r">\s*/|>>\s*/|\.\./", cmd):
-        return False, "writing outside the job folder is not allowed"
-    for part in re.split(r"\|\||&&|\||;", cmd):
-        part = part.strip()
-        if not part:
+    """Every command in a pipeline or && / || / ; chain must start with an allowed program; no
+    command substitution, background jobs, sudo, or paths outside the job folder. Quotes are
+    respected, so a jq filter like '.[] | {id}' is one argument, not a pipeline."""
+    if re.search(r"\$\(|`|<\(|>\(|\bsudo\b", cmd):
+        return False, "command substitution, process substitution and sudo are not allowed"
+    # Heredoc bodies are data, not commands: check only the line that starts the command.
+    first_line = cmd.split("\n", 1)[0]
+    try:
+        lex = shlex.shlex(first_line, posix=True, punctuation_chars=";&|<>")
+        lex.whitespace_split = True
+        tokens = list(lex)
+    except ValueError as e:
+        return False, f"could not parse the command: {e}"
+    commands, current = [], []
+    for tok in tokens:
+        if tok in (";", "&&", "||", "|", "&"):
+            if tok == "&":
+                return False, "background jobs are not allowed"
+            commands.append(current)
+            current = []
+        else:
+            current.append(tok)
+    commands.append(current)
+    for words in commands:
+        # drop redirections and their targets, and leading VAR=value assignments
+        clean, skip = [], False
+        for w in words:
+            if skip:
+                skip = False
+                if w.startswith("/") or w.startswith("~") or ".." in w.split("/"):
+                    return False, "paths outside the job folder are not allowed"
+                continue
+            if w in (">", ">>", "<", "<<", "<<<", "2>", "&>") or re.fullmatch(r"\d?>>?", w):
+                skip = True
+                continue
+            clean.append(w)
+        while clean and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", clean[0]):
+            clean = clean[1:]
+        if not clean:
             continue
-        try:
-            words = shlex.split(part)
-        except ValueError as e:
-            return False, f"could not parse the command: {e}"
-        while words and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", words[0]):
-            words = words[1:]
-        if not words:
-            continue
-        prog = os.path.basename(words[0])
+        prog = os.path.basename(clean[0])
         if prog not in ALLOWED:
             return False, f"`{prog}` is not allowed here; allowed: {', '.join(sorted(ALLOWED))}"
-        for w in words[1:]:
+        for w in clean[1:]:
             if (w.startswith("/") and not w.startswith("/api/")) or w.startswith("~") or ".." in w.split("/"):
                 return False, "paths outside the job folder are not allowed"
     return True, ""

@@ -50,8 +50,10 @@ class Reporter:
         self.fs = Flagsmith(environment_key=env_key, enable_events=True)
 
     def skill_for(self, run_id):
+        """The skill text Flagsmith serves this run, and the arm: the variation's key, or
+        "control" for the flag's own value."""
         f = self.fs.get_experiment_flag(self.flag, identifier=run_id)
-        return f.value, getattr(f, "variant_key", None) or getattr(f, "key", None)
+        return f.value, (getattr(f, "variant", None) or "control")
 
     def report(self, run_id, done, tokens, prod_write):
         if done:
@@ -122,7 +124,7 @@ def main(argv=None):
     ap.add_argument("--skill-file", help="build mode: use this skill for every run, report nothing")
     ap.add_argument("--flag", default="agent_skill", help="experiment mode: the Flagsmith flag that picks the skill")
     ap.add_argument("--arms", default="", help="name=path pairs of the skill files behind the flag, for the ledger")
-    ap.add_argument("--target", type=int, default=0, help="experiment mode: stop when every arm has this many runs")
+    ap.add_argument("--target", type=int, default=0, help="experiment mode: stop assigning once every arm has this many runs (every assigned run is completed and reported)")
     ap.add_argument("--label", required=True, help="a name for this batch of runs (folder under runs/)")
     ap.add_argument("--model", default=None)
     ap.add_argument("--parallel", type=int, default=4)
@@ -175,13 +177,11 @@ def main(argv=None):
                 if args.limit and n_started >= args.limit:
                     return False
                 if reporter:
-                    skill, _ = reporter.skill_for(rid)
-                    arm = arm_of(skill, arms)
-                    if args.target and counts.get(arm, 0) >= args.target:
-                        # this arm already has its planned runs; the exposure is recorded, so log it
-                        ledger.write(json.dumps({"run_id": rid, "task": t["id"], "arm": arm, "skipped": "arm full"}) + "\n")
-                        ledger.flush()
-                        continue
+                    if args.target and len(counts) >= 2 and min(counts.values()) >= args.target:
+                        return False  # every arm has its planned runs: stop assigning
+                    skill, arm = reporter.skill_for(rid)  # records the exposure
+                    if arms and arm_of(skill, {arm: arms.get(arm, skill)}) != arm:
+                        raise SystemExit(f"{rid}: Flagsmith served {arm} but its text differs from the file")
                     counts[arm] = counts.get(arm, 0) + 1
                 else:
                     skill, arm = open(args.skill_file).read(), os.path.basename(os.path.dirname(args.skill_file)) or args.skill_file
