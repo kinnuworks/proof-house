@@ -1,0 +1,17 @@
+[project]
+name = "proof-house"
+version = "0.1.0"
+description = "Flagsmith Experimentation decides which skill coding agents use to run Flagsmith."
+requires-python = ">=3.10"
+dependencies = ["anthropic>=2.14", "flagsmith>=6.7"]
+license = {text = "MIT"}
+
+[project.scripts]
+proof-house = "proofhouse.cli:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["proofhouse"]

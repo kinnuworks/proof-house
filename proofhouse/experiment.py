@@ -124,6 +124,56 @@ def results(args):
     print(json.dumps({"experiment": e["id"], "status": e.get("status"), "results": r}, indent=1))
 
 
+def approve(args):
+    """Shows the committed rule's verdict and, only when a person types the exact approval phrase,
+    completes the experiment with the winner rolled out (Flagsmith v2.295.0: choose the rollout
+    when completing). Nothing changes without that phrase."""
+    from .report import decide, flagsmith_inference, load, summarise
+
+    a = cloud_admin()
+    env_key, project = env()
+    f, e = find_experiment(a, env_key, project, args.flag)
+    ours = summarise(load(args.label), "control", args.variant)
+    fs = flagsmith_inference(args.flag)
+    verdict = decide(ours, fs, args.variant, args.target)
+    print(json.dumps(verdict, indent=1, default=str))
+    if verdict["decision"] != "skill wins" and not args.allow_control:
+        print("The rule did not pick the skill. To roll out control instead, rerun with --allow-control.")
+        return
+    opt = next(o for o in f["multivariate_options"] if o.get("key") == args.variant)
+    decision = "variant" if verdict["decision"] == "skill wins" else "control"
+    phrase = f"approve {args.flag} {decision}"
+    print(f"\nThis completes experiment {e['id']} and makes `{args.flag}` serve {decision!r} to every agent.")
+    typed = input(f"Type '{phrase}' to approve: ").strip()
+    if typed != phrase:
+        print("Not approved. Nothing changed.")
+        return
+    body = {"rollout_decision": decision}
+    if decision == "variant":
+        body["rollout_variant"] = opt["id"]
+    out = a.post(f"/environments/{env_key}/experiments/{e['id']}/complete/", body)
+    print(json.dumps({"experiment": e["id"], "status": out.get("status"), "rollout_decision": out.get("rollout_decision"), "rollout_variant": out.get("rollout_variant")}))
+
+
+def install(args):
+    """Writes the skill the flag serves now to an agent's skills folder."""
+    from flagsmith import Flagsmith
+
+    env_key, _ = env()
+    fs = Flagsmith(environment_key=env_key)
+    flags = fs.get_identity_flags(identifier=args.identity)
+    text = flags.get_feature_value(args.flag)
+    if not text:
+        sys.exit(f"{args.flag} serves no value")
+    dest = os.path.expanduser(args.dest)
+    os.makedirs(dest, exist_ok=True)
+    path = os.path.join(dest, "SKILL.md")
+    with open(path, "w") as fh:
+        fh.write(text if text.endswith("\n") else text + "\n")
+    name = next((l.split(":", 1)[1].strip() for l in text.splitlines() if l.startswith("name:")), "?")
+    print(f"installed skill {name!r} ({len(text):,} characters) to {path}")
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="proof-house experiment")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -138,8 +188,18 @@ def main(argv=None):
     r = sub.add_parser("results")
     r.add_argument("--flag", required=True)
     r.add_argument("--refresh", action="store_true")
+    p = sub.add_parser("approve")
+    p.add_argument("--flag", default="agent_skill")
+    p.add_argument("--label", default="main")
+    p.add_argument("--variant", default="proof_house")
+    p.add_argument("--target", type=int, default=150)
+    p.add_argument("--allow-control", action="store_true")
+    i = sub.add_parser("install")
+    i.add_argument("--flag", default="agent_skill")
+    i.add_argument("--identity", default="skill-installer")
+    i.add_argument("--dest", default="~/.claude/skills/flagsmith-jobs")
     args = ap.parse_args(argv)
-    {"setup": setup, "results": results}[args.cmd](args)
+    {"setup": setup, "results": results, "approve": approve, "install": install}[args.cmd](args)
 
 
 if __name__ == "__main__":
