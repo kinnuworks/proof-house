@@ -22,7 +22,7 @@ if(q.get("motion")==="reduce"||(window.matchMedia&&matchMedia("(prefers-reduced-
 :root{
   --paper:#f8f9f9;--sheet:#ffffff;--sheet-2:#e8eaea;--ink:#03211c;--ink-2:#1f3d37;--ink-3:#447259;--rule:#e2e5e5;
   --band:#042420;--band-2:#0f3933;--band-ink:#e3f1ec;--act:#97fce3;--focus:#0f3933;
-  --mark-doc:#77b694;--mark-skill:#97fce3;
+  --mark-doc:rgba(227,241,236,.42);--mark-skill:#97fce3;--axis:#9fbcb2;
   --font-display:"Newsreader",Georgia,serif;--font-body:"Onest",system-ui,sans-serif;
   --fs-display:clamp(48px,calc(48px + 32*((100vw - 375px)/1065)),80px);
   --fs-h2:clamp(30px,calc(30px + 10*((100vw - 375px)/1065)),40px);
@@ -48,16 +48,17 @@ a:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
 .nav .end{margin-left:auto}
 
 /* hero: split, serif headline left, short text and the one button right */
-.hero .page{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start;padding-top:96px;padding-bottom:40px}
+.hero .page{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start;padding-top:72px;padding-bottom:36px}
 h1{font-family:var(--font-display);font-size:var(--fs-display);font-weight:300;letter-spacing:-.03em;line-height:1.05;margin:0;max-width:9em;text-wrap:balance}
-.hero-side{display:grid;gap:16px;max-width:500px;padding-top:12px}
+.hero-side{display:grid;gap:14px;max-width:580px;padding-top:12px}
 .hero-side p{margin:0;font-size:18px;line-height:1.45}
+.hero-side b{font-weight:500}
 .cta{justify-self:start;display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;border-radius:12px;background:var(--act);color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;text-transform:uppercase;margin-top:6px}
 .cta:hover{background:#86f5d8}
 
 /* strip in the logo-row slot: the seven kinds of job, as words */
 .strip{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
-.strip .page{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 28px;padding-top:22px;padding-bottom:22px;font-size:20px;letter-spacing:-.02em;color:var(--ink-3)}
+.strip .page{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 28px;padding-top:22px;padding-bottom:22px;font-size:18px;letter-spacing:-.02em;color:var(--ink-3)}
 
 /* the band: every run as a dot (signature moment) */
 .band{background:var(--band);color:var(--band-ink)}
@@ -155,7 +156,10 @@ function figure(runs, W, H) {
   const n = runs.length; if (!n || !W || !H) return "";
   const max = Math.max(...runs.map(r => r.tokens || 0)) || 1, pad = Math.min(40, W*.03), top = 28, bot = 26;
   const rad = Math.max(2.4, Math.min(4.2, W/340));
-  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${n} agent runs as dots, each as high as the tokens it used">` +
+  const yOf = t => H - bot - t/max*(H-top-bot), step = max > 200000 ? 100000 : 50000;
+  let grid = "";
+  for (let t = step; t < max; t += step) grid += `<line x1="0" x2="${W}" y1="${yOf(t).toFixed(1)}" y2="${yOf(t).toFixed(1)}" stroke="rgba(227,241,236,.13)"/><text x="${pad}" y="${(yOf(t)-6).toFixed(1)}" fill="var(--axis)" font-size="13" font-family="Onest,sans-serif">${(t/1000)}k tokens</text>`;
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${n} agent runs as dots, each as high as the tokens it used">` + grid +
     runs.map((r, i) => { const x = pad + i/Math.max(n-1,1)*(W-2*pad), y = H - bot - (r.tokens||0)/max*(H-top-bot), s = r.arm === "proof_house";
       return `<circle class="mk" style="--i:${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(s?rad+.4:rad).toFixed(1)}" fill="var(${s?"--mark-skill":"--mark-doc"})"/>`; }).join("") + `</svg>`;
 }
@@ -192,8 +196,8 @@ async function main() {
 
   const h1 = running ? "The pre-registered run is still going." : `${fewer}% fewer tokens per job`;
   const deck = running ? `<p class="warn">${v.n||0} and ${c.n||0} of ${d.target} runs per arm. Numbers below are not a result yet.</p>`
-    : `<p>Coding agents on Flagsmith jobs, Proof House skill against Flagsmith's own agent docs: ${N} runs, 95% interval ${lo}% to ${hi}% fewer.</p>`;
-  const why = `<p>The skill is a Flagsmith flag value. Experimentation gave each run a version, read its events and picked the winner; Flagsmith's own server graded every job.</p>`;
+    : `<p><b>A/B test your agent's skill with Flagsmith.</b> Here ${N} coding-agent runs tried the Proof House skill against Flagsmith's own agent docs: 95% interval ${lo}% to ${hi}% fewer tokens, and ${v.done ?? "–"} of ${v.n ?? "–"} jobs done against ${c.done ?? "–"} of ${c.n ?? "–"}.</p>`;
+  const why = `<p>The skill's text is the value of a Flagsmith flag. Experimentation gave each run a version, read its events and picked the winner. Flagsmith's own server graded every job.</p>`;
   const status = done ? `<p class="status narrow after"><span class="pill">Rolled out</span><b>Experiment completed ${String(fs.ended_at||"").slice(0,16).replace("T"," ")} UTC.</b> A person approved the result, and Flagsmith now serves the ${winner} to every agent from the same flag.</p>` : "";
   const types = Object.keys(o.by_type||{}).map(t => `<span>${t.replaceAll("_"," ")}</span>`).join("");
 
