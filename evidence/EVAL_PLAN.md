@@ -52,4 +52,10 @@ Then one card per claim:
 Then a short limits paragraph, in numbers: zero real users, the interval, the data's years, and the next real test, with the metric and threshold that would change the conclusion.
 
 ## Changes after the first run
-<None yet. Each change: the date, what changed, and why.>
+- 27 Nov 2026, ~03:20 IST, before any skill text was written and before any test-slice run. Pilot on the building slice only (runs/pilot-baseline*, 16 runs of the control arm): on the first model tried (an AI model from the small, cheap tier) the control arm finished 14 of 14 jobs, so "jobs done" sits at its ceiling and could not tell the skills apart; tokens per job varied 54,603 to 303,181 on the same job types. On a mainstream coding-agent model (a mid-tier model) the control arm used fewer tokens and failed 1 of 2 (a percentage rollout: the CLI rejected the segment rule it wrote and it stopped).
+  Changes, all fixed now:
+  1. Model: the mid-tier coding-agent model, same settings both arms (named only where the submission form asks which AI tools were used).
+  2. Primary metric: `tokens`, the mean tokens per job (input, cache reads and writes, and output, from the API's own usage counts), expected to decrease.
+  3. `job_done` becomes a guardrail that must not decrease: the low end of our 95% interval for the done-share difference (skill minus control) must be above -5 percentage points. A rise is reported as a secondary result.
+  4. Success rule (replaces the one above): at the single planned look (150 graded runs per arm on the test slice), Flagsmith's chance to win on `tokens` for the skill arm is above 95%; the high end of our 95% bootstrap interval for the token ratio (skill / control) is below 1.0; the `job_done` guardrail holds; `prod_write` does not rise (our interval for the difference includes or is below 0). Otherwise reported as not decided, with the numbers.
+  The task bank, the grader, the split, the sample size, the single look and the A/A burn-in are unchanged.
