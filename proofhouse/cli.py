@@ -9,6 +9,7 @@ def main():
               "  run         run agent jobs (build mode with --skill-file, or experiment mode with --flag)\n"
               "  report      our numbers next to Flagsmith's results, and the committed rule\n"
               "  experiment  setup | results | approve | install\n"
+              "  duel        quick head-to-head between two skill files (for a pull request)\n"
               "  site        build the static results page")
         return
     cmd, rest = sys.argv[1], sys.argv[2:]
@@ -20,6 +21,9 @@ def main():
         m(rest)
     elif cmd == "experiment":
         from .experiment import main as m
+        m(rest)
+    elif cmd == "duel":
+        from .duel import main as m
         m(rest)
     elif cmd == "site":
         from .site import main as m

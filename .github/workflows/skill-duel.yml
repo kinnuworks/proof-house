@@ -1,0 +1,50 @@
+name: Skill duel
+
+# Any pull request that edits a skill runs a quick head-to-head on real Flagsmith jobs:
+# the skill on the base branch against the skill in the pull request, graded by a self-hosted
+# Flagsmith, with the summary posted as a comment.
+on:
+  pull_request:
+    paths:
+      - "skills/proof-house/SKILL.md"
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  duel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Self-hosted Flagsmith
+        run: |
+          curl -fsSL -o docker-compose.yml https://raw.githubusercontent.com/Flagsmith/flagsmith/main/docker-compose.yml
+          docker compose up -d
+      - name: Flagsmith CLI
+        run: |
+          curl -fsSL https://get.flagsmith.com | sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install
+        run: pip install -e .
+      - name: Bootstrap the sandbox
+        run: python bench/bootstrap.py
+      - name: Base skill
+        run: git show "origin/${{ github.base_ref }}:skills/proof-house/SKILL.md" > base-SKILL.md
+      - name: Duel
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PROOFHOUSE_MODEL: claude-sonnet-5-5
+        run: proof-house duel --base base-SKILL.md --head skills/proof-house/SKILL.md --per-type 2 --out duel-summary.md
+      - name: Comment
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          [ -f duel-summary.md ] && gh pr comment "${{ github.event.pull_request.number }}" --body-file duel-summary.md || true

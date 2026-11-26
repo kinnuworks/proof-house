@@ -87,6 +87,8 @@ Then:
 
 A run of the whole test slice takes about half an hour with 6 jobs at a time.
 
+For a quick check of a skill change, `proof-house duel --base <old SKILL.md> --head <new SKILL.md>` runs two building-slice jobs of each type with each skill and prints jobs done and tokens per side. [`.github/workflows/skill-duel.yml`](.github/workflows/skill-duel.yml) does this on every pull request that edits the skill and comments the summary (it needs an `ANTHROPIC_API_KEY` repository secret). A duel only catches large changes; the decision itself is a Flagsmith experiment.
+
 ## How the jobs work
 
 [`bench/tasks.py`](bench/tasks.py) generates 420 jobs in seven kinds taken from Flagsmith's docs: turn a flag on for a segment, give a segment a different value, a percentage rollout, an AND/OR segment, a kill switch, a release with an override removed, and setting up and starting an experiment. Each job has the instruction the agent gets, the state its project starts in, the checks the grader runs, and a reference solution; `bench/reference.py` proves every kind can be solved and that the unsolved state fails. A salted hash puts 20% of jobs in a building slice, where the skill was written, and 80% in a test slice that was never run while building.
