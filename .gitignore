@@ -4,6 +4,12 @@ __pycache__/
 .env
 .env.*
 !.env.example
-runs/
+runs/*
 node_modules/
 .vercel/
+!runs/main/
+runs/main/*
+!runs/main/ledger.jsonl
+!runs/aa-burn-in/
+runs/aa-burn-in/*
+!runs/aa-burn-in/ledger.jsonl
