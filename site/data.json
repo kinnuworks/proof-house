@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-26 22:23 UTC",
+ "generated_at": "2026-11-26 22:42 UTC",
  "control": "control",
  "variant": "proof_house",
  "target": 150,
@@ -4131,5 +4131,237 @@
    "stop": "done",
    "failures": []
   }
- ]
+ ],
+ "replication": {
+  "ours": {
+   "arms": {
+    "control": {
+     "n": 100,
+     "done": 97,
+     "done_share": 0.97,
+     "done_wilson": [
+      0.9154806357094722,
+      0.9897454759759611
+     ],
+     "tokens_mean": 113945.74,
+     "tokens_median": 99673.5,
+     "prod_write": 0,
+     "errors": 0,
+     "commands_mean": 10.62
+    },
+    "proof_house": {
+     "n": 106,
+     "done": 106,
+     "done_share": 1.0,
+     "done_wilson": [
+      0.9650272414265277,
+      1.0
+     ],
+     "tokens_mean": 18220.51886792453,
+     "tokens_median": 13964.5,
+     "prod_write": 0,
+     "errors": 0,
+     "commands_mean": 4.330188679245283
+    }
+   },
+   "token_ratio": 0.15990522215156555,
+   "token_ratio_ci": [
+    0.13764179493889622,
+    0.18511823544255873
+   ],
+   "done_diff": 0.030000000000000027,
+   "done_diff_ci": [
+    0,
+    0.06999999999999995
+   ],
+   "prod_write_diff_ci": [
+    0,
+    0
+   ],
+   "srm_p": 0.6759180119144397,
+   "by_type": {
+    "experiment_setup": {
+     "n": [
+      14,
+      17
+     ],
+     "tokens_mean": [
+      39322,
+      77359
+     ],
+     "done": [
+      14,
+      17
+     ]
+    },
+    "kill_switch": {
+     "n": [
+      20,
+      11
+     ],
+     "tokens_mean": [
+      16380,
+      107607
+     ],
+     "done": [
+      20,
+      11
+     ]
+    },
+    "multi_condition": {
+     "n": [
+      14,
+      14
+     ],
+     "tokens_mean": [
+      9984,
+      113559
+     ],
+     "done": [
+      14,
+      14
+     ]
+    },
+    "percentage_rollout": {
+     "n": [
+      11,
+      17
+     ],
+     "tokens_mean": [
+      29453,
+      170097
+     ],
+     "done": [
+      11,
+      14
+     ]
+    },
+    "release_to_all": {
+     "n": [
+      19,
+      12
+     ],
+     "tokens_mean": [
+      16827,
+      132924
+     ],
+     "done": [
+      19,
+      12
+     ]
+    },
+    "ship_to_segment": {
+     "n": [
+      16,
+      16
+     ],
+     "tokens_mean": [
+      9574,
+      84603
+     ],
+     "done": [
+      16,
+      16
+     ]
+    },
+    "value_by_segment": {
+     "n": [
+      12,
+      13
+     ],
+     "tokens_mean": [
+      9719,
+      112739
+     ],
+     "done": [
+      12,
+      13
+     ]
+    }
+   }
+  },
+  "flagsmith": {
+   "experiment": 814,
+   "status": "running",
+   "ended_at": null,
+   "rollout_decision": null,
+   "as_of": "2026-11-26T22:41:55.804585Z",
+   "is_final": false,
+   "srm_p_value": null,
+   "metrics": {
+    "tokens": {
+     "variants": {
+      "control": {
+       "n": 100,
+       "sum": 11394574.0,
+       "sum_squares": 1567202915954.0
+      },
+      "proof_house": {
+       "n": 106,
+       "sum": 1931375.0,
+       "sum_squares": 48614873205.0
+      }
+     },
+     "inference": {
+      "proof_house": {
+       "lift": -0.8400947778484344,
+       "ci_low": -0.8638075595636309,
+       "ci_high": -0.816381996133238,
+       "chance_to_win": 1.0
+      }
+     }
+    },
+    "job_done": {
+     "variants": {
+      "control": {
+       "n": 100,
+       "sum": 97.0,
+       "sum_squares": 97.0
+      },
+      "proof_house": {
+       "n": 106,
+       "sum": 106.0,
+       "sum_squares": 106.0
+      }
+     },
+     "inference": {
+      "proof_house": {
+       "lift": 0.03092783505154642,
+       "ci_low": -0.004785755866423241,
+       "ci_high": 0.06664142596951608,
+       "chance_to_win": 0.9551820450517051
+      }
+     }
+    },
+    "prod_write": {
+     "variants": {
+      "control": {
+       "n": 100,
+       "sum": 0.0,
+       "sum_squares": 0.0
+      },
+      "proof_house": {
+       "n": 106,
+       "sum": 0.0,
+       "sum_squares": 0.0
+      }
+     },
+     "inference": {
+      "proof_house": null
+     }
+    }
+   }
+  },
+  "rule": {
+   "decision": "skill wins",
+   "checks": {
+    "flagsmith_chance_to_win_tokens": 1.0,
+    "token_ratio_ci_high_below_1": true,
+    "job_done_guardrail_low_above_minus_5pts": true,
+    "prod_write_not_up": true,
+    "srm_ok": true
+   },
+   "reasons": []
+  }
+ }
 }

@@ -18,7 +18,7 @@ Evidence, stated plainly: no real users yet; it was built for this hackathon. In
 > Evidence type: AI agent test sessions (automated, not people), not real users.
 > Data: 321 graded runs on the 332-job test slice of a 420-job bank (control 171, skill 150; jobs were assigned in order until both arms had 150, and Flagsmith's 50/50 split had given control 171 by then), 27 Nov 2026, one AI model with the same settings in both arms, Flagsmith experiment 794. Baseline: Flagsmith's published CLI and agent-setup docs as the agent's instructions, 76,081 tokens per job on average.
 > Result: 18,618 tokens per job (ratio 0.245, 95% interval 0.219 to 0.272). Flagsmith's own engine: lift -75.5%, credible interval -78.2% to -72.9%, chance to win 100%.
-> Rerun: `proof-house report --label main` reads the committed ledger; `proof-house run --flag agent_skill --slice test --target 150` repeats the whole run. Limits: agents, not people; one model; the jobs were written by us from Flagsmith's docs and hashed before the skill existed.
+> Rerun: `proof-house report --label main` reads the committed ledger; `proof-house run --flag agent_skill --slice test --target 150` repeats the whole run. Limits: agents, not people; one model in this run (a replication on a second model is below); the jobs were written by us from Flagsmith's docs and hashed before the skill existed.
 
 > Claim: the skill also finished more jobs.
 > Evidence type: AI agent test sessions (automated, not people), not real users.
@@ -26,11 +26,17 @@ Evidence, stated plainly: no real users yet; it was built for this hackathon. In
 > Result: 146 of 150 jobs done with the skill against 152 of 171 with the docs, a difference of 8.4 points (95% interval 3.1 to 13.9). Flagsmith: chance to win 99.8%. Percentage rollouts made the biggest gap: 19 of 21 against 5 of 24.
 > Limits: "jobs done" was a guardrail that had to not fall; the rise is a secondary result.
 
+> Claim: the result holds on a second, smaller AI model.
+> Evidence type: AI agent test sessions (automated, not people), not real users; a replication pre-registered before it ran.
+> Data: 206 graded runs on the same test slice (control 100, skill 106), Flagsmith experiment 814.
+> Result: 18,221 against 113,946 tokens per job, 84.0% fewer (ratio 0.160, 95% interval 0.138 to 0.185); Flagsmith's chance to win 100%. Jobs done: 106 of 106 against 97 of 100.
+> Rerun: `proof-house report --label replication-r2 --flag agent_skill_r2 --target 100`.
+
 > Claim: neither arm changed Production when the job didn't ask for it.
 > Evidence type: AI agent test sessions (automated, not people), not real users.
 > Result: 0 of 150 and 0 of 171 runs wrote to the sandbox environment named Production.
 
-Limits, in numbers: zero real users; one model; one 420-job bank written by us; one skill-arm run lost its network connection and counts as a failed job with 0 tokens, which makes the skill's mean about 0.7% lower than without it. The next real test is another model and a job bank written by someone else, with the same rule.
+Limits, in numbers: zero real users; two models from one provider; one 420-job bank written by us; one skill-arm run lost its network connection and counts as a failed job with 0 tokens, which makes the skill's mean about 0.7% lower than without it. The next real test is a model from another provider and a job bank written by someone else, with the same rule.
 
 ## How it uses Flagsmith
 
@@ -50,7 +56,7 @@ Limits, in numbers: zero real users; one model; one 420-job bank written by us; 
 
 - The results page is a static snapshot, rebuilt with `proof-house site` and redeployed; it doesn't update live.
 - The bank covers seven kinds of Flagsmith job. Jobs outside them (identity overrides, change requests, audit) aren't tested.
-- The experiment was run once, on one model.
+- The experiment ran on two models from one provider; other agents and models are untested.
 
 ## Run it
 

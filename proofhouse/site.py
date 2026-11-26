@@ -89,6 +89,12 @@ async function main() {
   <h2>Flagsmith's own read</h2>
   <p>Experiment ${fs.experiment ?? "–"}, results as of ${fs.as_of ?? "–"}. ${Object.entries(fs.metrics||{}).map(([m,x]) => { const i=(x.inference||{})[d.variant]; return `<br><code>${m}</code>: ${i ? `lift ${pct(i.lift)} (credible interval ${pct(i.ci_low)} to ${pct(i.ci_high)}), chance to win ${pct(i.chance_to_win)}` : "no inference yet (Flagsmith waits for 50 identities per arm)"}`}).join("")}</p>
   <p class="note">Our own check, computed from the ledger: token ratio ${ratio? ratio.toFixed(3):"–"} (95% bootstrap ${ci[0]?ci[0].toFixed(3):"–"} to ${ci[1]?ci[1].toFixed(3):"–"}), done-share difference ${o.done_diff==null?"–":(100*o.done_diff).toFixed(1)+" points"}, sample ratio check p = ${o.srm_p==null?"–":o.srm_p.toFixed(3)}. Rule fixed before the run: ${html(d.rule.decision)}.</p>
+  ${d.replication ? `<h2>Replication on a second model</h2>
+  <p>Pre-registered before it ran: the same jobs and skills on a smaller, cheaper model, in its own Flagsmith experiment (${d.replication.flagsmith.experiment}), 100 runs per arm.</p>
+  <table><tr><th></th><th>Runs</th><th>Jobs done</th><th>Mean tokens per job</th></tr>
+  ${[[d.control,"Flagsmith's docs (control)"],[d.variant,"Proof House skill"]].map(([k,l]) => { const x=d.replication.ours.arms[k]||{}; return `<tr><td>${l}</td><td class="n">${x.n??"–"}</td><td class="n">${x.done??"–"} (${pct(x.done_share)})</td><td class="n">${fmt(x.tokens_mean)}</td></tr>`}).join("")}
+  </table>
+  <p class="note">Token ratio ${d.replication.ours.token_ratio.toFixed(3)} (95% bootstrap ${d.replication.ours.token_ratio_ci[0].toFixed(3)} to ${d.replication.ours.token_ratio_ci[1].toFixed(3)}); Flagsmith's chance that the skill uses fewer tokens: ${(((d.replication.flagsmith.metrics||{}).tokens||{}).inference||{})[d.variant] ? "over 99.9%" : "–"}. Rule: ${html(d.replication.rule.decision)}.</p>` : ""}
   <h2>How it was run</h2>
   <p class="note">${html(d.method)}</p>
   <p class="note">Snapshot taken ${d.generated_at}. Every run's ledger line is in <a href="data.json">data.json</a>; transcripts and the rerun command are in the repository.</p>`;
@@ -135,6 +141,11 @@ def main(argv=None):
         "method": METHOD,
         "runs": [{k: r.get(k) for k in ("run_id", "task", "type", "arm", "done", "tokens", "commands", "prod_write", "stop", "failures")} for r in rows],
     }
+    rep_label = "replication-r2"
+    if os.path.exists(os.path.join("runs", rep_label, "ledger.jsonl")):
+        rep_ours = summarise(load(rep_label), args.control, args.variant)
+        rep_fs = flagsmith_inference("agent_skill_r2")
+        data["replication"] = {"ours": rep_ours, "flagsmith": rep_fs, "rule": decide(rep_ours, rep_fs, args.variant, 100)}
     os.makedirs(args.out, exist_ok=True)
     with open(os.path.join(args.out, "data.json"), "w") as f:
         json.dump(data, f, indent=1, default=str)
