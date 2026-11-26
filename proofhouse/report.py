@@ -48,7 +48,10 @@ def srm_p(n_a, n_b):
 
 
 def load(label):
-    rows = [json.loads(l) for l in open(os.path.join("runs", label, "ledger.jsonl"))]
+    path = os.path.join("runs", label, "ledger.jsonl")
+    if not os.path.exists(path):
+        raise SystemExit(f"no runs labelled {label!r}: {path} doesn't exist (labels: {', '.join(sorted(os.listdir('runs'))) if os.path.isdir('runs') else 'none'})")
+    rows = [json.loads(l) for l in open(path)]
     return [r for r in rows if not r.get("skipped")]
 
 

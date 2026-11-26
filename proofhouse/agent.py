@@ -14,8 +14,12 @@ import time
 import anthropic
 
 ALLOWED = {
-    "flagsmith", "jq", "echo", "printf", "cat", "head", "tail", "grep", "sed", "awk", "sort", "uniq",
+    "flagsmith", "jq", "echo", "printf", "cat", "head", "tail", "grep", "sed", "sort", "uniq",
     "wc", "tr", "cut", "ls", "test", "true", "false", "seq", "xargs", "tee",
+}
+# Programs xargs may launch: the allowlist minus anything that can run another program.
+XARGS_TARGETS = ALLOWED - {"xargs"}
+SHELLS = {"sh", "bash", "zsh", "dash", "fish", "env", "exec", "eval", "command", "nohup", "timeout", "nice", "time",
 }
 SYSTEM_BASE = (
     "You are a coding agent working in a terminal. The Flagsmith CLI (`flagsmith`, v2) is installed "
@@ -38,53 +42,89 @@ TOOLS = [
 ]
 
 
+def _command_lines(cmd):
+    """The lines that are commands, with heredoc bodies (data) removed. A heredoc started with
+    <<WORD, <<'WORD' or <<"WORD" ends at the line that is exactly WORD; every other line is checked."""
+    lines, out, i = cmd.split("\n"), [], 0
+    while i < len(lines):
+        line = lines[i]
+        out.append(line)
+        m = re.search(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?", line)
+        i += 1
+        if m:
+            word = m.group(1)
+            while i < len(lines) and lines[i].strip() != word:
+                i += 1
+            i += 1  # skip the terminator
+    return out
+
+
+def _check_words(words):
+    """words: one simple command without redirections or assignments."""
+    prog = os.path.basename(words[0])
+    if prog not in ALLOWED:
+        return False, f"`{prog}` is not allowed here; allowed: {', '.join(sorted(ALLOWED))}"
+    if prog == "xargs":
+        rest = [w for w in words[1:]]
+        # skip xargs options (and the values of -I, -n, -P, -L, -s, -d)
+        j = 0
+        while j < len(rest) and rest[j].startswith("-"):
+            j += 2 if rest[j] in ("-I", "-n", "-P", "-L", "-s", "-d", "-E") else 1
+        target = os.path.basename(rest[j]) if j < len(rest) else "echo"
+        if target in SHELLS or target not in XARGS_TARGETS:
+            return False, f"xargs may only run {', '.join(sorted(XARGS_TARGETS))}"
+    for w in words[1:]:
+        if (w.startswith("/") and not w.startswith("/api/")) or w.startswith("~") or ".." in w.split("/"):
+            return False, "paths outside the job folder are not allowed"
+    return True, ""
+
+
 def command_allowed(cmd):
-    """Every command in a pipeline or && / || / ; chain must start with an allowed program; no
-    command substitution, background jobs, sudo, or paths outside the job folder. Quotes are
-    respected, so a jq filter like '.[] | {id}' is one argument, not a pipeline."""
+    """Every command on every line, in a pipeline or && / || / ; chain, must start with an allowed
+    program; no command substitution, background jobs, sudo, or paths outside the job folder. Quotes
+    are respected (a jq filter like '.[] | {id}' is one argument), and heredoc bodies are data."""
     if re.search(r"\$\(|`|<\(|>\(|\bsudo\b", cmd):
         return False, "command substitution, process substitution and sudo are not allowed"
-    # Heredoc bodies are data, not commands: check only the line that starts the command.
-    first_line = cmd.split("\n", 1)[0]
-    try:
-        lex = shlex.shlex(first_line, posix=True, punctuation_chars=";&|<>")
-        lex.whitespace_split = True
-        tokens = list(lex)
-    except ValueError as e:
-        return False, f"could not parse the command: {e}"
-    commands, current = [], []
-    for tok in tokens:
-        if tok in (";", "&&", "||", "|", "&"):
-            if tok == "&":
-                return False, "background jobs are not allowed"
-            commands.append(current)
-            current = []
-        else:
-            current.append(tok)
-    commands.append(current)
-    for words in commands:
-        # drop redirections and their targets, and leading VAR=value assignments
-        clean, skip = [], False
-        for w in words:
-            if skip:
-                skip = False
-                if w.startswith("/") or w.startswith("~") or ".." in w.split("/"):
-                    return False, "paths outside the job folder are not allowed"
-                continue
-            if w in (">", ">>", "<", "<<", "<<<", "2>", "&>") or re.fullmatch(r"\d?>>?", w):
-                skip = True
-                continue
-            clean.append(w)
-        while clean and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", clean[0]):
-            clean = clean[1:]
-        if not clean:
+    for line in _command_lines(cmd):
+        if not line.strip() or line.strip().startswith("#"):
             continue
-        prog = os.path.basename(clean[0])
-        if prog not in ALLOWED:
-            return False, f"`{prog}` is not allowed here; allowed: {', '.join(sorted(ALLOWED))}"
-        for w in clean[1:]:
-            if (w.startswith("/") and not w.startswith("/api/")) or w.startswith("~") or ".." in w.split("/"):
-                return False, "paths outside the job folder are not allowed"
+        try:
+            lex = shlex.shlex(line, posix=True, punctuation_chars=";&|<>")
+            lex.whitespace_split = True
+            tokens = list(lex)
+        except ValueError as e:
+            return False, f"could not parse the command: {e}"
+        commands, current = [], []
+        for tok in tokens:
+            if tok in (";", "&&", "||", "|", "&"):
+                if tok == "&":
+                    return False, "background jobs are not allowed"
+                commands.append(current)
+                current = []
+            else:
+                current.append(tok)
+        commands.append(current)
+        for words in commands:
+            clean, skip = [], False
+            for w in words:
+                if skip:
+                    skip = False
+                    if w.startswith("/") or w.startswith("~") or ".." in w.split("/"):
+                        return False, "paths outside the job folder are not allowed"
+                    continue
+                if w in (">", ">>", "<", "<<", "<<<", "2>", "&>") or re.fullmatch(r"\d?>>?", w):
+                    skip = True
+                    continue
+                clean.append(w)
+            while clean and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", clean[0]):
+                clean = clean[1:]
+            if not clean:
+                continue
+            if clean[0] in ("for", "do", "done", "while", "if", "then", "fi", "else"):
+                return False, "shell loops and conditionals are not allowed; run the commands one by one"
+            ok, why = _check_words(clean)
+            if not ok:
+                return ok, why
     return True, ""
 
 

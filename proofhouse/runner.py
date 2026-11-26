@@ -151,6 +151,8 @@ def main(argv=None):
 
     reporter = None
     if not args.skill_file:
+        if not os.environ.get("FLAGSMITH_EXPERIMENT_ENV_KEY"):
+            raise SystemExit("FLAGSMITH_EXPERIMENT_ENV_KEY is not set (see .env.example), or use --skill-file for build mode")
         reporter = Reporter(os.environ["FLAGSMITH_EXPERIMENT_ENV_KEY"], args.flag)
 
     counts = {}

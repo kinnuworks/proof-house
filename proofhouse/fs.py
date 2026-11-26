@@ -93,7 +93,7 @@ def sandbox_admin():
     url = env.get("SANDBOX_URL", "http://localhost:8000")
     tok = env.get("SANDBOX_TOKEN")
     if not tok:
-        raise FlagsmithError("SANDBOX_TOKEN is not set (see .env.example)")
+        raise SystemExit("SANDBOX_TOKEN is not set: start the self-hosted Flagsmith and run `python bench/bootstrap.py`, or fill in .env.local")
     return Admin(url, "Token " + tok)
 
 
@@ -103,6 +103,6 @@ def cloud_admin():
     env = {**read_env_file(".env.local"), **os.environ}
     key = env.get("FLAGSMITH_API_KEY")
     if not key:
-        raise FlagsmithError("FLAGSMITH_API_KEY is not set (see .env.example)")
+        raise SystemExit("FLAGSMITH_API_KEY is not set: copy .env.example to .env.local and fill it in (or pass --no-flagsmith to report)")
     scheme = env.get("FLAGSMITH_AUTH", "Token")
     return Admin(env.get("FLAGSMITH_CLOUD_URL", "https://api.flagsmith.com"), f"{scheme} {key}")
