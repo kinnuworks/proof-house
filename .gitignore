@@ -13,3 +13,4 @@ runs/main/*
 !runs/aa-burn-in/
 runs/aa-burn-in/*
 !runs/aa-burn-in/ledger.jsonl
+*.egg-info/
