@@ -3,84 +3,278 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Proof House: Flagsmith picks the agent skill</title>
+<title>Proof House: A/B test your agent's skill with Flagsmith</title>
 <meta name="description" content="A real Flagsmith Experimentation A/B test on the skill coding agents use to run Flagsmith, graded by Flagsmith itself.">
+<meta property="og:title" content="Proof House: A/B test your agent's skill with Flagsmith">
+<meta property="og:description" content="A real Flagsmith Experimentation A/B test on the skill coding agents use to run Flagsmith, graded by Flagsmith itself.">
+<meta property="og:image" content="https://proof-house-roan.vercel.app/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<script>
+(function(){var r=document.documentElement,q=new URLSearchParams(location.search);
+if(q.get("record")==="1")r.dataset.record="";
+if(q.get("motion")==="reduce"||(window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches))r.dataset.motion="reduce";})();
+</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,300&family=Onest:wght@400;500&display=swap" rel="stylesheet">
 <style>
-body{font-family:system-ui,-apple-system,Segoe UI,sans-serif;max-width:900px;margin:0 auto;padding:24px 16px;line-height:1.5;color:#111;background:#fff}
-h1{font-size:28px;margin:0 0 4px} h2{font-size:20px;margin-top:32px}
-.sub{color:#555;margin:0 0 20px}
-.big{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
-.card{border:1px solid #ddd;border-radius:8px;padding:12px}
-.card b{display:block;font-size:26px}
-table{border-collapse:collapse;width:100%;font-size:14px} th,td{border-bottom:1px solid #eee;padding:6px 8px;text-align:left}
-td.n{text-align:right;font-variant-numeric:tabular-nums}
-code{background:#f4f4f4;padding:1px 4px;border-radius:4px}
-.note{color:#555;font-size:14px}
-.warn{background:#fff7e0;border:1px solid #f0d070;padding:8px 12px;border-radius:6px}
+/* Built on Hyperliquid's system: pale page, light serif display, 12px blocks, a dark band, hairline rails. */
+:root{
+  --paper:#f8f9f9;--sheet:#ffffff;--sheet-2:#e8eaea;--ink:#03211c;--ink-2:#1f3d37;--ink-3:#447259;--rule:#e2e5e5;
+  --band:#042420;--band-2:#0f3933;--band-ink:#e3f1ec;--act:#97fce3;--focus:#0f3933;
+  --mark-doc:#77b694;--mark-skill:#97fce3;
+  --font-display:"Newsreader",Georgia,serif;--font-body:"Onest",system-ui,sans-serif;
+  --fs-display:clamp(48px,calc(48px + 32*((100vw - 375px)/1065)),80px);
+  --fs-h2:clamp(30px,calc(30px + 10*((100vw - 375px)/1065)),40px);
+  --page-max:1392px;--narrow:1008px;--gutter:24px;
+  --slow:1;--step:3ms;--dur-mark:.45s;--last:1.4s;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--font-body);font-size:16px;line-height:1.5;letter-spacing:-.01em;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.88em;letter-spacing:0}
+.page{width:100%;max-width:var(--page-max);margin:0 auto;padding:0 var(--gutter)}
+.narrow{max-width:var(--narrow)}
+a:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+
+/* nav: separate grey blocks, the reference's signature */
+.nav .page{display:flex;align-items:center;gap:4px;height:96px}
+.blk{background:var(--sheet-2);border-radius:12px;min-height:48px;display:inline-flex;align-items:center;gap:8px;padding:0 16px;text-decoration:none;font-size:14px;color:var(--ink)}
+.blk:hover{background:#dde0e0}
+.brand{font-size:16px;margin-right:20px}
+.brand svg{width:20px;height:20px}
+.nav .up{text-transform:uppercase;font-weight:400}
+.nav .end{margin-left:auto}
+
+/* hero: split, serif headline left, short text and the one button right */
+.hero .page{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start;padding-top:96px;padding-bottom:40px}
+h1{font-family:var(--font-display);font-size:var(--fs-display);font-weight:300;letter-spacing:-.03em;line-height:1.05;margin:0;max-width:9em;text-wrap:balance}
+.hero-side{display:grid;gap:16px;max-width:500px;padding-top:12px}
+.hero-side p{margin:0;font-size:18px;line-height:1.45}
+.cta{justify-self:start;display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;border-radius:12px;background:var(--act);color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;text-transform:uppercase;margin-top:6px}
+.cta:hover{background:#86f5d8}
+
+/* strip in the logo-row slot: the seven kinds of job, as words */
+.strip{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.strip .page{display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px 28px;padding-top:22px;padding-bottom:22px;font-size:20px;letter-spacing:-.02em;color:var(--ink-3)}
+
+/* the band: every run as a dot (signature moment) */
+.band{background:var(--band);color:var(--band-ink)}
+.fig{margin:0;height:clamp(240px,18.5vw,280px)}
+.fig svg{display:block;width:100%;height:100%}
+.key{display:flex;flex-wrap:wrap;align-items:center;gap:6px 22px;font-size:14px;margin:0;padding:16px 0 22px;line-height:1.4}
+.key b{font-weight:500;color:#fff}
+.key i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.k-doc i{background:var(--mark-doc)} .k-skill i{background:var(--mark-skill)}
+.mk{opacity:0;transition:opacity calc(var(--dur-mark)*var(--slow)) ease-out calc(var(--i)*var(--step)*var(--slow))}
+[data-shown] .mk{opacity:1}
+.after{opacity:0;transform:translateY(4px);transition:opacity calc(.5s*var(--slow)) ease-out calc(var(--last)*var(--slow)),transform calc(.5s*var(--slow)) ease-out calc(var(--last)*var(--slow))}
+[data-shown] .after{opacity:1;transform:none}
+[data-record]{--slow:1.5}
+[data-motion="reduce"] .mk,[data-motion="reduce"] .after{transition:none}
+.no-tr .mk,.no-tr .after{transition:none!important}
+
+/* stat row between hairline rails */
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border-left:1px solid var(--rule);border-right:1px solid var(--rule)}
+.stat{display:flex;flex-direction:column;gap:6px;padding:28px 24px 30px}
+.stat+.stat{border-left:1px solid var(--rule)}
+.stat b{font-size:26px;font-weight:400;letter-spacing:-.02em;line-height:1.1;font-variant-numeric:tabular-nums}
+.label{font-size:13px;font-weight:500;text-transform:uppercase;letter-spacing:.02em;color:var(--ink-3);margin:0}
+.stat span:last-child{font-size:14px;color:var(--ink-2);line-height:1.4}
+.status{margin:0 auto;padding:24px 24px 0;border-left:1px solid var(--rule);border-right:1px solid var(--rule);font-size:15px;color:var(--ink-2)}
+.status b{font-weight:500;color:var(--ink)}
+.status .pill{display:inline-block;background:var(--act);color:var(--ink);border-radius:8px;padding:2px 8px;font-size:13px;font-weight:500;text-transform:uppercase;margin-right:8px;vertical-align:1px}
+
+/* sections */
+.sec{padding:104px 0 0;scroll-margin-top:16px}
+.sec .page>*+*{margin-top:20px}
+h2{font-family:var(--font-display);font-size:var(--fs-h2);font-weight:300;letter-spacing:-.03em;line-height:1.15;margin:0;max-width:26em}
+.sec p{max-width:72ch;margin-bottom:0}
+h2 code{font-size:.74em;font-weight:400;letter-spacing:-.02em}
+.note{font-size:15px;color:var(--ink-2)}
+.tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;margin-top:36px}
+table{border-collapse:collapse;width:100%;font-size:16px}
+th{font-size:13px;font-weight:500;text-transform:uppercase;letter-spacing:.02em;color:var(--ink-3);text-align:left;white-space:nowrap;padding:0 8px 14px;border-bottom:1px solid var(--rule)}
+td{padding:18px 8px;border-bottom:1px solid var(--rule)}
+td:first-child{font-size:20px;letter-spacing:-.02em}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sec-dark{background:var(--band-2);color:#fff;margin-top:120px;padding:104px 0}
+.sec-dark .label{color:var(--act)}
+.sec-dark .note{color:#d5e6e0}
+
+/* footer: giant wordmark, then the dark base */
+.foot{padding:96px 0 0;overflow:hidden}
+.foot-big{font-family:var(--font-display);font-weight:300;font-size:clamp(64px,15vw,220px);letter-spacing:-.04em;line-height:.9;margin:0;white-space:nowrap}
+.foot-dark{background:var(--band);color:var(--band-ink);margin-top:40px;padding:48px 0}
+.foot-grid{display:flex;justify-content:space-between;gap:32px 56px;flex-wrap:wrap}
+.foot-cols{display:flex;gap:56px;flex-wrap:wrap}
+.foot-cols div{display:grid;gap:8px;align-content:start}
+.foot-cols .label{color:var(--act)}
+.foot a{text-decoration:none} .foot a:hover{text-decoration:underline}
+.foot-base{font-size:14px;color:#c5dcd4;margin:40px 0 0}
+
+/* states */
+.state .page{padding-top:120px;padding-bottom:120px;display:block}
+.state p{font-size:18px;max-width:46ch;margin:20px 0 0}
+.warn{color:var(--ink-2)}
+
+@media (max-width:820px){
+  .nav .up:not(.end){display:none}
+  .hero .page{grid-template-columns:1fr;padding-top:56px;gap:20px}
+  .strip .page{font-size:16px;justify-content:flex-start;gap:6px 20px}
+  .stats{grid-template-columns:1fr 1fr}
+  .stat:nth-child(3){border-left:0}
+  .stat:nth-child(n+3){border-top:1px solid var(--rule)}
+  .stat{padding:20px 16px}
+  .sec{padding-top:80px}
+  td:first-child{font-size:17px}
+}
+@media (max-width:420px){
+  .stats{grid-template-columns:1fr}
+  .stat+.stat{border-left:0;border-top:1px solid var(--rule)}
+}
 </style>
 </head>
 <body>
-<main id="app"><p>Loading the experiment…</p></main>
+<header class="nav"><div class="page">
+  <a class="blk brand" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V4h8a4.5 4.5 0 0 1 0 9H5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Proof House</a>
+  <a class="blk up" href="#experiment">The experiment</a><a class="blk up" href="#by-job">By kind of job</a><a class="blk up" href="#method">How it was run</a>
+  <a class="blk up end" href="data.json">Every run</a>
+</div></header>
+<main id="app"><section class="state hero" aria-live="polite"><div class="page"><h1>Loading the experiment…</h1></div></section></main>
 <script>
 const fmt = n => n == null ? "–" : Math.round(n).toLocaleString("en-US");
 const pct = x => x == null ? "–" : (100*x).toFixed(1) + "%";
+function html(s){return String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
+const arrow = `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
+
+// Every run as a dot: left to right in the order they ran, higher means more tokens.
+// Drawn at the band's real size so no run is ever cropped off.
+function figure(runs, W, H) {
+  const n = runs.length; if (!n || !W || !H) return "";
+  const max = Math.max(...runs.map(r => r.tokens || 0)) || 1, pad = Math.min(40, W*.03), top = 28, bot = 26;
+  const rad = Math.max(2.4, Math.min(4.2, W/340));
+  return `<svg viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="${n} agent runs as dots, each as high as the tokens it used">` +
+    runs.map((r, i) => { const x = pad + i/Math.max(n-1,1)*(W-2*pad), y = H - bot - (r.tokens||0)/max*(H-top-bot), s = r.arm === "proof_house";
+      return `<circle class="mk" style="--i:${i}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${(s?rad+.4:rad).toFixed(1)}" fill="var(${s?"--mark-skill":"--mark-doc"})"/>`; }).join("") + `</svg>`;
+}
+function drawFigure(runs) {
+  const fig = document.querySelector(".band .fig"); if (!fig) return;
+  fig.innerHTML = figure(runs, Math.round(fig.clientWidth), Math.round(fig.clientHeight));
+}
+
 async function main() {
   const q = new URLSearchParams(location.search).get("state");
   const app = document.getElementById("app");
   let d;
   try {
     if (q === "error") throw new Error("forced");
+    if (q === "loading") return;
     const r = await fetch("data.json", {cache: "no-store"});
     if (!r.ok) throw new Error(r.status);
     d = await r.json();
   } catch (e) {
-    app.innerHTML = `<h1>Proof House</h1><p class="warn">The results snapshot couldn't be loaded. The raw data is in the repository: <code>runs/main/ledger.jsonl</code>.</p>`;
+    app.innerHTML = `<section class="state hero" role="alert"><div class="page"><h1>The results snapshot couldn't be loaded.</h1><p>The raw data is in the repository: <code>runs/main/ledger.jsonl</code>.</p></div></section>`;
     return;
   }
-  if (q === "empty") { d.ours = {arms: {}, by_type: {}}; d.flagsmith = {}; }
+  if (q === "empty") { d.ours = {arms: {}, by_type: {}}; d.flagsmith = {}; d.runs = []; delete d.replication; }
   const o = d.ours, a = o.arms, c = a[d.control] || {}, v = a[d.variant] || {};
   const fs = d.flagsmith || {}; const tok = ((fs.metrics||{}).tokens||{}).inference||{};
   const ctw = (tok[d.variant]||{}).chance_to_win;
   const running = !v.n || (v.n < d.target || (c.n||0) < d.target);
-  const head = running
-    ? `<p class="warn">The pre-registered run is still going: ${v.n||0} and ${c.n||0} of ${d.target} runs per arm. Numbers below are not a result yet.</p>`
-    : "";
   const ratio = o.token_ratio, ci = o.token_ratio_ci || [];
+  const fewer = ratio ? (100*(1-ratio)).toFixed(1) : "–";
+  const lo = ci[1] ? (100*(1-ci[1])).toFixed(1) : "–", hi = ci[0] ? (100*(1-ci[0])).toFixed(1) : "–";
+  const runs = d.runs || [], N = runs.length;
+  const done = fs.status === "completed";
+  const winner = fs.rollout_decision === "variant" ? "Proof House skill" : "control";
+
+  const h1 = running ? "The pre-registered run is still going." : `${fewer}% fewer tokens per job`;
+  const deck = running ? `<p class="warn">${v.n||0} and ${c.n||0} of ${d.target} runs per arm. Numbers below are not a result yet.</p>`
+    : `<p>Coding agents on Flagsmith jobs, Proof House skill against Flagsmith's own agent docs: ${N} runs, 95% interval ${lo}% to ${hi}% fewer.</p>`;
+  const why = `<p>The skill is a Flagsmith flag value. Experimentation gave each run a version, read its events and picked the winner; Flagsmith's own server graded every job.</p>`;
+  const status = done ? `<p class="status narrow after"><span class="pill">Rolled out</span><b>Experiment completed ${String(fs.ended_at||"").slice(0,16).replace("T"," ")} UTC.</b> A person approved the result, and Flagsmith now serves the ${winner} to every agent from the same flag.</p>` : "";
+  const types = Object.keys(o.by_type||{}).map(t => `<span>${t.replaceAll("_"," ")}</span>`).join("");
+
+  const stats = `<div class="stats">
+    <div class="stat"><b>${ratio ? fewer+"% fewer" : "–"}</b><span class="label">Tokens per job</span><span>with the Proof House skill (95% interval ${lo}% to ${hi}%)</span></div>
+    <div class="stat"><b>${v.done ?? "–"} / ${v.n ?? "–"}</b><span class="label">Jobs done</span><span>with the skill, against ${c.done ?? "–"} / ${c.n ?? "–"} with Flagsmith's own docs</span></div>
+    <div class="stat"><b>${ctw==null ? "–" : (ctw > 0.999 ? "over 99.9%" : pct(ctw))}</b><span class="label">Flagsmith's read</span><span>Flagsmith's chance that the skill uses fewer tokens</span></div>
+    <div class="stat"><b>${(v.prod_write||0)+(c.prod_write||0)}</b><span class="label">Production</span><span>unasked changes to Production, both arms</span></div>
+  </div>`;
+
+  const row = (cells) => `<tr>${cells.map((x,i) => `<td${i?' class="n"':''}>${x}</td>`).join("")}</tr>`;
+  const arms = [[d.control,"Flagsmith's docs (control)"],[d.variant,"Proof House skill"]];
+  const armTable = `<div class="tbl-wrap"><table><thead><tr><th></th><th class="n">Runs</th><th class="n">Jobs done</th><th class="n">Mean tokens per job</th><th class="n">Median</th><th class="n">Commands per job</th></tr></thead><tbody>
+    ${arms.map(([k,l]) => { const x=a[k]||{}; return row([l, x.n??"–", `${x.done??"–"} (${pct(x.done_share)})`, fmt(x.tokens_mean), fmt(x.tokens_median), x.commands_mean? x.commands_mean.toFixed(1):"–"]) }).join("")}
+  </tbody></table></div>`;
+  const typeTable = `<div class="tbl-wrap"><table><thead><tr><th>Job</th><th class="n">Runs (skill / docs)</th><th class="n">Mean tokens (skill / docs)</th><th class="n">Done (skill / docs)</th></tr></thead><tbody>
+    ${Object.entries(o.by_type||{}).map(([t,x]) => row([t.replaceAll("_"," "), `${x.n[0]} / ${x.n[1]}`, `${fmt(x.tokens_mean[0])} / ${fmt(x.tokens_mean[1])}`, `${x.done[0]} / ${x.done[1]}`])).join("") || `<tr><td colspan="4">No graded runs yet.</td></tr>`}
+  </tbody></table></div>`;
+  const fsTable = `<div class="tbl-wrap"><table><thead><tr><th>Metric</th><th class="n">Lift</th><th class="n">Credible interval</th><th class="n">Chance to win</th></tr></thead><tbody>
+    ${Object.entries(fs.metrics||{}).map(([m,x]) => { const i=(x.inference||{})[d.variant]; return i ? row([`<code>${m}</code>`, pct(i.lift), `${pct(i.ci_low)} to ${pct(i.ci_high)}`, pct(i.chance_to_win)]) : `<tr><td><code>${m}</code></td><td colspan="3">no inference yet (Flagsmith waits for 50 identities per arm)</td></tr>`}).join("") || `<tr><td colspan="4">No results from Flagsmith yet.</td></tr>`}
+  </tbody></table></div>`;
+
   app.innerHTML = `
-  <h1>Proof House</h1>
-  <p class="sub">Flagsmith Experimentation decides which skill coding agents use to run Flagsmith. Every job is graded by Flagsmith itself.</p>
-  ${head}
-  ${fs.status === "completed" ? `<p class="note">Experiment completed ${String(fs.ended_at||"").slice(0,16).replace("T"," ")} UTC. A person approved the result, and Flagsmith now serves the ${fs.rollout_decision === "variant" ? "Proof House skill" : "control"} to every agent from the same flag.</p>` : ""}
-  <div class="big">
-    <div class="card"><b>${ratio ? (100*(1-ratio)).toFixed(1)+"% fewer" : "–"}</b>tokens per job with the Proof House skill (95% interval ${ci[0]? (100*(1-ci[1])).toFixed(1)+"%":"–"} to ${ci[1]? (100*(1-ci[0])).toFixed(1)+"%":"–"})</div>
-    <div class="card"><b>${v.done ?? "–"} / ${v.n ?? "–"}</b>jobs done with the skill, against ${c.done ?? "–"} / ${c.n ?? "–"} with Flagsmith's own docs</div>
-    <div class="card"><b>${ctw==null ? "–" : (ctw > 0.999 ? "over 99.9%" : pct(ctw))}</b>Flagsmith's chance that the skill uses fewer tokens</div>
-    <div class="card"><b>${(v.prod_write||0)+(c.prod_write||0)}</b>unasked changes to Production, both arms</div>
-  </div>
-  <h2>The experiment</h2>
-  <p>One Flagsmith multivariate flag, <code>agent_skill</code>, holds two versions of the instructions a coding agent loads before it works on Flagsmith. Control is Flagsmith's own published agent docs (the CLI page and the "set up an experiment with a coding agent" page). The variation is the Proof House skill. Each agent run is one Flagsmith identity: Flagsmith assigns the skill, the agent does a whole Flagsmith job in its own fresh sandbox, and the result goes back as events: <code>tokens</code> (primary, lower is better), <code>job_done</code> and <code>prod_write</code> (guardrails).</p>
-  <p>A job counts as done only when Flagsmith's own server resolves every checked identity and trait the way the job asked. No AI grades anything.</p>
-  <table><tr><th></th><th>Runs</th><th>Jobs done</th><th>Mean tokens per job</th><th>Median</th><th>Commands per job</th></tr>
-  ${[[d.control,"Flagsmith's docs (control)"],[d.variant,"Proof House skill"]].map(([k,l]) => { const x=a[k]||{}; return `<tr><td>${l}</td><td class="n">${x.n??"–"}</td><td class="n">${x.done??"–"} (${pct(x.done_share)})</td><td class="n">${fmt(x.tokens_mean)}</td><td class="n">${fmt(x.tokens_median)}</td><td class="n">${x.commands_mean? x.commands_mean.toFixed(1):"–"}</td></tr>`}).join("")}
-  </table>
-  <h2>By kind of job</h2>
-  <table><tr><th>Job</th><th>Runs (skill / docs)</th><th>Mean tokens (skill / docs)</th><th>Done (skill / docs)</th></tr>
-  ${Object.entries(o.by_type||{}).map(([t,x]) => `<tr><td>${t.replaceAll("_"," ")}</td><td class="n">${x.n[0]} / ${x.n[1]}</td><td class="n">${fmt(x.tokens_mean[0])} / ${fmt(x.tokens_mean[1])}</td><td class="n">${x.done[0]} / ${x.done[1]}</td></tr>`).join("")}
-  </table>
-  <h2>Flagsmith's own read</h2>
-  <p>Experiment ${fs.experiment ?? "–"}, results as of ${fs.as_of ?? "–"}. ${Object.entries(fs.metrics||{}).map(([m,x]) => { const i=(x.inference||{})[d.variant]; return `<br><code>${m}</code>: ${i ? `lift ${pct(i.lift)} (credible interval ${pct(i.ci_low)} to ${pct(i.ci_high)}), chance to win ${pct(i.chance_to_win)}` : "no inference yet (Flagsmith waits for 50 identities per arm)"}`}).join("")}</p>
-  <p class="note">Our own check, computed from the ledger: token ratio ${ratio? ratio.toFixed(3):"–"} (95% bootstrap ${ci[0]?ci[0].toFixed(3):"–"} to ${ci[1]?ci[1].toFixed(3):"–"}), done-share difference ${o.done_diff==null?"–":(100*o.done_diff).toFixed(1)+" points"}, sample ratio check p = ${o.srm_p==null?"–":o.srm_p.toFixed(3)}. Rule fixed before the run: ${html(d.rule.decision)}.</p>
-  ${d.replication ? `<h2>Replication on a second model</h2>
-  <p>Pre-registered before it ran: the same jobs and skills on a smaller, cheaper model, in its own Flagsmith experiment (${d.replication.flagsmith.experiment}), 100 runs per arm.</p>
-  <table><tr><th></th><th>Runs</th><th>Jobs done</th><th>Mean tokens per job</th></tr>
-  ${[[d.control,"Flagsmith's docs (control)"],[d.variant,"Proof House skill"]].map(([k,l]) => { const x=d.replication.ours.arms[k]||{}; return `<tr><td>${l}</td><td class="n">${x.n??"–"}</td><td class="n">${x.done??"–"} (${pct(x.done_share)})</td><td class="n">${fmt(x.tokens_mean)}</td></tr>`}).join("")}
-  </table>
-  <p class="note">Token ratio ${d.replication.ours.token_ratio.toFixed(3)} (95% bootstrap ${d.replication.ours.token_ratio_ci[0].toFixed(3)} to ${d.replication.ours.token_ratio_ci[1].toFixed(3)}); Flagsmith's chance that the skill uses fewer tokens: ${(((d.replication.flagsmith.metrics||{}).tokens||{}).inference||{})[d.variant] ? "over 99.9%" : "–"}. Rule: ${html(d.replication.rule.decision)}.</p>` : ""}
-  <h2>How it was run</h2>
-  <p class="note">${html(d.method)}</p>
-  <p class="note">Snapshot taken ${d.generated_at}. Every run's ledger line is in <a href="data.json">data.json</a>; transcripts and the rerun command are in the repository.</p>`;
+  <section class="hero"><div class="page"><h1>${h1}</h1>
+    <div class="hero-side">${deck}${why}<a class="cta" href="skills/proof-house/SKILL.md">Read the skill ${arrow}</a></div></div></section>
+  ${types ? `<div class="strip"><div class="page">${types}</div></div>` : ""}
+  ${N ? `<div class="band"><figure class="fig"></figure><div class="page"><p class="key"><span><b>Every run, in the order they ran.</b> Higher means more tokens used.</span><span class="k-doc"><i></i>Flagsmith's docs (control)</span><span class="k-skill"><i></i>Proof House skill</span></p></div></div>` : ""}
+  <section class="stats-sec"><div class="page narrow">${stats}</div></section>${status}
+  <section class="sec" id="experiment"><div class="page narrow">
+    <p class="label">The experiment</p>
+    <h2>One Flagsmith multivariate flag, <code>agent_skill</code>, holds two versions of the instructions a coding agent loads before it works on Flagsmith.</h2>
+    <p>Control is Flagsmith's own published agent docs (the CLI page and the "set up an experiment with a coding agent" page). The variation is the Proof House skill. Each agent run is one Flagsmith identity: Flagsmith assigns the skill, the agent does a whole Flagsmith job in its own fresh sandbox, and the result goes back as events: <code>tokens</code> (primary, lower is better), <code>job_done</code> and <code>prod_write</code> (guardrails).</p>
+    <p>A job counts as done only when Flagsmith's own server resolves every checked identity and trait the way the job asked. No AI grades anything.</p>
+    ${armTable}
+  </div></section>
+  <section class="sec" id="by-job"><div class="page narrow">
+    <p class="label">Seven kinds of job</p>
+    <h2>By kind of job</h2>
+    ${typeTable}
+  </div></section>
+  <section class="sec" id="flagsmith-read"><div class="page narrow">
+    <p class="label">Experiment ${fs.experiment ?? "–"}</p>
+    <h2>Flagsmith's own read</h2>
+    <p>Experiment ${fs.experiment ?? "–"}, results as of ${fs.as_of ?? "–"}.</p>
+    ${fsTable}
+    <p class="note">Our own check, computed from the ledger: token ratio ${ratio? ratio.toFixed(3):"–"} (95% bootstrap ${ci[0]?ci[0].toFixed(3):"–"} to ${ci[1]?ci[1].toFixed(3):"–"}), done-share difference ${o.done_diff==null?"–":(100*o.done_diff).toFixed(1)+" points"}, sample ratio check p = ${o.srm_p==null?"–":o.srm_p.toFixed(3)}. Rule fixed before the run: ${html((d.rule||{}).decision)}.</p>
+  </div></section>
+  ${d.replication ? `<section class="sec" id="replication"><div class="page narrow">
+    <p class="label">Experiment ${d.replication.flagsmith.experiment}</p>
+    <h2>Replication on a second model</h2>
+    <p>Pre-registered before it ran: the same jobs and skills on a smaller, cheaper model, in its own Flagsmith experiment (${d.replication.flagsmith.experiment}), 100 runs per arm.</p>
+    <div class="tbl-wrap"><table><thead><tr><th></th><th class="n">Runs</th><th class="n">Jobs done</th><th class="n">Mean tokens per job</th></tr></thead><tbody>
+    ${arms.map(([k,l]) => { const x=d.replication.ours.arms[k]||{}; return row([l, x.n??"–", `${x.done??"–"} (${pct(x.done_share)})`, fmt(x.tokens_mean)]) }).join("")}
+    </tbody></table></div>
+    <p class="note">Token ratio ${d.replication.ours.token_ratio.toFixed(3)} (95% bootstrap ${d.replication.ours.token_ratio_ci[0].toFixed(3)} to ${d.replication.ours.token_ratio_ci[1].toFixed(3)}); Flagsmith's chance that the skill uses fewer tokens: ${(((d.replication.flagsmith.metrics||{}).tokens||{}).inference||{})[d.variant] ? "over 99.9%" : "–"}. Rule: ${html(d.replication.rule.decision)}.</p>
+  </div></section>` : ""}
+  <section class="sec sec-dark" id="method"><div class="page narrow">
+    <p class="label">Method</p>
+    <h2>How it was run</h2>
+    <p class="note">${html(d.method)}</p>
+  </div></section>
+  <footer class="foot">
+    <div class="page"><p class="foot-big" aria-hidden="true">Proof House</p></div>
+    <div class="foot-dark"><div class="page">
+      <div class="foot-grid">
+        <p style="margin:0;max-width:30ch">A/B test your agent's skill with Flagsmith.</p>
+        <div class="foot-cols">
+          <div><span class="label">The skills</span><a href="skills/proof-house/SKILL.md">The Flagsmith skill that won its own A/B test</a><a href="skills/baseline/SKILL.md">Flagsmith's docs (control)</a></div>
+          <div><span class="label">The data</span><a href="data.json">Every run (data.json)</a><a href="#flagsmith-read">Flagsmith's own read</a></div>
+        </div>
+      </div>
+      <p class="foot-base">Snapshot taken ${d.generated_at}. Every run's ledger line is in data.json; transcripts and the rerun command are in the repository.</p>
+    </div></div>
+  </footer>`;
+  drawFigure(runs);
+  let lastW = innerWidth, t;
+  addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (innerWidth !== lastW) { lastW = innerWidth; drawFigure(runs); } }, 150); });
+  const show = () => { app.classList.add("no-tr"); app.removeAttribute("data-shown"); void app.offsetWidth; app.classList.remove("no-tr"); requestAnimationFrame(() => requestAnimationFrame(() => app.setAttribute("data-shown",""))); };
+  show();
+  addEventListener("keydown", e => { if ((e.key === "r" || e.key === "R") && !e.metaKey && !e.ctrlKey && !e.altKey) show(); });
 }
-function html(s){return String(s??"").replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]))}
 main();
 </script>
 </body>

@@ -1,8 +1,12 @@
 # Proof House
 
+![Proof House: A/B test your agent's skill with Flagsmith. 75.5% fewer tokens per job, every agent run drawn as a dot.](media/readme-hero.png)
+
 Proof House runs a real Flagsmith Experimentation A/B test on the skill file coding agents load before they work on Flagsmith, and ships the winning skill to every agent through the same flag.
 
 It needs Flagsmith because the skill text is the flag's value. Experimentation assigns each agent run a version, collects the run's events and decides which version wins, and completing the experiment with a rollout is how the better skill reaches agents.
+
+![The live results page: all 321 agent runs land in the order they ran, higher meaning more tokens. Runs with Flagsmith's docs sit high; runs with the Proof House skill stay near the floor. Then the rollout line appears.](media/core-loop.gif)
 
 **Live results:** https://proof-house-roan.vercel.app
 
