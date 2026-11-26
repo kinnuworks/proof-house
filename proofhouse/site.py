@@ -56,7 +56,7 @@ async function main() {
     app.innerHTML = `<h1>Proof House</h1><p class="warn">The results snapshot couldn't be loaded. The raw data is in the repository: <code>runs/main/ledger.jsonl</code>.</p>`;
     return;
   }
-  if (q === "empty") d.ours.arms = {};
+  if (q === "empty") { d.ours = {arms: {}, by_type: {}}; d.flagsmith = {}; }
   const o = d.ours, a = o.arms, c = a[d.control] || {}, v = a[d.variant] || {};
   const fs = d.flagsmith || {}; const tok = ((fs.metrics||{}).tokens||{}).inference||{};
   const ctw = (tok[d.variant]||{}).chance_to_win;
@@ -70,9 +70,9 @@ async function main() {
   <p class="sub">Flagsmith Experimentation decides which skill coding agents use to run Flagsmith. Every job is graded by Flagsmith itself.</p>
   ${head}
   <div class="big">
-    <div class="card"><b>${ratio ? (100*(1-ratio)).toFixed(0)+"% fewer" : "–"}</b>tokens per job with the Proof House skill (95% interval ${ci[0]? (100*(1-ci[1])).toFixed(0)+"%":"–"} to ${ci[1]? (100*(1-ci[0])).toFixed(0)+"%":"–"})</div>
+    <div class="card"><b>${ratio ? (100*(1-ratio)).toFixed(1)+"% fewer" : "–"}</b>tokens per job with the Proof House skill (95% interval ${ci[0]? (100*(1-ci[1])).toFixed(1)+"%":"–"} to ${ci[1]? (100*(1-ci[0])).toFixed(1)+"%":"–"})</div>
     <div class="card"><b>${v.done ?? "–"} / ${v.n ?? "–"}</b>jobs done with the skill, against ${c.done ?? "–"} / ${c.n ?? "–"} with Flagsmith's own docs</div>
-    <div class="card"><b>${ctw==null ? "–" : pct(ctw)}</b>Flagsmith's chance that the skill uses fewer tokens</div>
+    <div class="card"><b>${ctw==null ? "–" : (ctw > 0.999 ? "over 99.9%" : pct(ctw))}</b>Flagsmith's chance that the skill uses fewer tokens</div>
     <div class="card"><b>${(v.prod_write||0)+(c.prod_write||0)}</b>unasked changes to Production, both arms</div>
   </div>
   <h2>The experiment</h2>
