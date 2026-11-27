@@ -83,6 +83,13 @@ class CommandFilter(unittest.TestCase):
             "echo ,,/x | tr , . | xargs tee",              # xargs building a path from its input
             "echo ../x | xargs -I{} flagsmith api x --input {}",
             "echo x | xargs flagsmith api",
+            # found by the Field watch's re-probe at aaa99d5
+            "cat <<-EOF\nx\n\tEOF\nid\nEOF",               # <<- ends at a tab-indented EOF
+            "sort -uo../x f",                               # combined short flags
+            "sort -uo/tmp/x f",
+            "A=o..; sort -u$A/x f",
+            "grep -rf/etc/hosts f",
+            "cat {},..}/x",                                 # stray braces
         ]:
             self.assertFalse(command_allowed(cmd)[0], cmd)
 
