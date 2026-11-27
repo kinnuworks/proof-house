@@ -72,6 +72,17 @@ class CommandFilter(unittest.TestCase):
             "echo hi \\\ncurl x",                          # line continuation
             "for i in 1 2; do flagsmith flag list; done",
             "flagsmith evaluate f --identity s-$i --jq .enabled",  # a variable this command never set
+            # reproduced by the bug check and the Field watch, 28 Nov
+            "echo hi | tee {/private/tmp/x,y}",             # brace expansion
+            "cat {~/.zshrc,y}",
+            "sort -o../pwned f",                            # paths glued to options
+            "grep -f/etc/hosts x",
+            "grep --file=/etc/hosts x",
+            "tee -a/etc/x",
+            "flagsmith api x -d @/etc/passwd",
+            "echo ,,/x | tr , . | xargs tee",              # xargs building a path from its input
+            "echo ../x | xargs -I{} flagsmith api x --input {}",
+            "echo x | xargs flagsmith api",
         ]:
             self.assertFalse(command_allowed(cmd)[0], cmd)
 
@@ -81,11 +92,17 @@ class OsSandbox(unittest.TestCase):
     def test_job_folder_only(self):
         import tempfile
         from proofhouse.agent import shell_argv
+        if subprocess.run(["/usr/bin/sandbox-exec", "-p", "(version 1)(allow default)", "/usr/bin/true"]).returncode:
+            self.skipTest("sandbox-exec can't start here (already inside another sandbox)")
+        os.makedirs(os.path.join(ROOT, "runs"), exist_ok=True)
         with tempfile.TemporaryDirectory(dir=os.path.join(ROOT, "runs")) as work:
             run = lambda c: subprocess.run(shell_argv(c, work), cwd=work, capture_output=True, text=True)
             self.assertEqual(run("echo ok > f && cat f").stdout.strip(), "ok")
             self.assertNotEqual(run("cat ../../README.md").returncode, 0)   # the project
             self.assertNotEqual(run("ls ~").returncode, 0)                  # the home folder
+            target = "/private/tmp/proof-house-sandbox-test"
+            run(f"echo x > {target}")
+            self.assertFalse(os.path.exists(target))                        # anywhere else
 
 
 class TaskBank(unittest.TestCase):
