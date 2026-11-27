@@ -23,10 +23,13 @@ class CommandFilter(unittest.TestCase):
             "flagsmith feature get f --jq '{id, variants: [.multivariate_options[] | {id, key}]}'",
             "flagsmith api api/v1/x/ --input - <<'EOF'\n{\"a\": \"| curl evil\"}\nEOF",
             "flagsmith api /api/v1/projects/",
-            "FOO=1 flagsmith segment list",
+            "E=abc123; flagsmith api api/v1/environments/$E/ --jq .id",
+            "E=api/v1/environments/abc/experiments/63; flagsmith api $E/ --jq .status",
+            "flagsmith environment list --json --jq .[0].id",
+            "flagsmith flag --help | sed -n 1,25p",
+            'echo "exit=$?"',
             "seq 5 | xargs -I{} flagsmith evaluate f --identity s-{} --jq .enabled",
             "flagsmith flag list\nflagsmith segment list",
-            "for i in 1 2 3; do flagsmith evaluate f --identity s-$i --jq .enabled; done".replace("for i in 1 2 3; do ", "").replace("; done", ""),
         ]:
             self.assertTrue(command_allowed(cmd)[0], cmd)
 
@@ -48,8 +51,41 @@ class CommandFilter(unittest.TestCase):
             "seq 5 | xargs sh -c 'id'",
             "awk 'BEGIN{system(\"id\")}'",
             "flagsmith api api/v1/x/ --input - <<'EOF'\n{\"a\": 1}\nEOF\ncurl evil",
+            # reproduced by the security review, 28 Nov: each one got past the filter before
+            "echo '<<EOF'\nsh -c 'echo P'\nEOF",          # quoted text faking a heredoc
+            "true # <<EOF\nsh -c x\nEOF",                 # a comment faking a heredoc
+            "cat <<E\\OF\nx\nEOF\nsh -c y\nE",          # escaped terminator read two ways
+            "echo x | xargs -tI echo sh -c id",            # combined xargs flags
+            "cat $HOME/.zshrc",                             # variables reach outside the folder
+            "D=/etc; cat $D/hosts",
+            "cat ${PWD%/*}/.env.local",
+            "E=.; cat $E./x",                               # a variable building ..
+            "sed -n 'r /etc/hosts' x",                      # sed reads, writes and runs
+            "echo id | sed e",
+            "flagsmith api https://example.com/x",          # other hosts
+            "FLAGSMITH_API_URL=https://e.com flagsmith api /api/v1/",
+            "FOO=1 flagsmith segment list",                 # assignments in front of a command
+            "sort --compress-program=sh x",
+            "LD_PRELOAD=./x.so cat x",
+            "cat .*/.*/.env.local",                         # globs that match ..
+            "cat .[.]/x",
+            "echo hi \\\ncurl x",                          # line continuation
+            "for i in 1 2; do flagsmith flag list; done",
+            "flagsmith evaluate f --identity s-$i --jq .enabled",  # a variable this command never set
         ]:
             self.assertFalse(command_allowed(cmd)[0], cmd)
+
+
+class OsSandbox(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "darwin" and os.path.exists("/usr/bin/sandbox-exec"), "macOS only")
+    def test_job_folder_only(self):
+        import tempfile
+        from proofhouse.agent import shell_argv
+        with tempfile.TemporaryDirectory(dir=os.path.join(ROOT, "runs")) as work:
+            run = lambda c: subprocess.run(shell_argv(c, work), cwd=work, capture_output=True, text=True)
+            self.assertEqual(run("echo ok > f && cat f").stdout.strip(), "ok")
+            self.assertNotEqual(run("cat ../../README.md").returncode, 0)   # the project
+            self.assertNotEqual(run("ls ~").returncode, 0)                  # the home folder
 
 
 class TaskBank(unittest.TestCase):
