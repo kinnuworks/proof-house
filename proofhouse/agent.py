@@ -19,7 +19,7 @@ ALLOWED = {
     "wc", "tr", "cut", "ls", "test", "true", "false", "seq", "xargs", "tee",
 }
 # Programs xargs may launch: the allowlist minus anything that can run another program.
-XARGS_TARGETS = ALLOWED - {"xargs"}
+XARGS_TARGETS = {"flagsmith", "echo", "printf"}
 SHELLS = {"sh", "bash", "zsh", "dash", "fish", "env", "exec", "eval", "command", "nohup", "timeout", "nice", "time",
 }
 SYSTEM_BASE = (
@@ -109,8 +109,19 @@ def _command_lines(cmd):
     return out
 
 
-def _outside(w):
+def _outside_path(w):
     return (w.startswith("/") and not w.startswith("/api/")) or w.startswith("~") or ".." in w.split("/")
+
+
+def _outside(w):
+    """Could this word name a path outside the job folder, on its own or glued to an option
+    (`-o../x`, `--file=/etc/x`) or after an @ (`-d @/etc/x`)?"""
+    parts = [w]
+    if w.startswith("-") and not w.startswith("--"):
+        parts.append(w[2:])
+    if "=" in w:
+        parts.append(w.split("=", 1)[1])
+    return any(_outside_path(p.lstrip("@")) for p in parts)
 
 
 def _check_words(words):
@@ -132,6 +143,13 @@ def _check_words(words):
                 return False, "xargs takes only -I{} or -n N, then a flagsmith, echo or printf command"
         if j >= len(args) or args[j] not in XARGS_TARGETS:
             return False, "xargs takes only -I{} or -n N, then a flagsmith, echo or printf command"
+        placed = "-I{}" in args[:j] or "{}" in args[:j]
+        if args[j] == "flagsmith" and not placed:
+            return False, "with flagsmith, xargs must use -I{} so each input goes into one named place"
+        for a in args[j + 1:]:
+            # an input may only fill the end of a plain value (`--identity s-{}`), never a whole path
+            if "{}" in a and (a.startswith("{}") or a[:a.index("{}")][-1] in "/=@"):
+                return False, "xargs may only put its input after a plain prefix, like --identity s-{}"
     if prog == "sed":
         scripts = [a for a in args if not a.startswith("-")]
         if any(a not in ("-n", "-E") for a in args if a.startswith("-")) or not scripts or not SED_SCRIPT.match(scripts[0]):
@@ -223,6 +241,8 @@ def command_allowed(cmd):
             unq, _ = _scan(line)
             if "#" in unq:
                 return False, "comments are not allowed"
+            if "{" in unq.replace("{}", ""):
+                return False, "brace expansion is not allowed; put JSON in single quotes"
             for word in unq.split():
                 if any(_could_match_dotdot(part) for part in word.split("/")):
                     return False, "globs that can match `..` are not allowed"
@@ -253,17 +273,19 @@ def command_allowed(cmd):
 
 
 def _sandbox_profile(workdir):
-    """macOS sandbox: no reads or writes in the project or the home folder except the job folder,
-    and no network except localhost (the self-hosted Flagsmith)."""
+    """macOS sandbox: writes only inside the job folder; no reads in the project or the home folder
+    except the job folder; no network except localhost (the self-hosted Flagsmith)."""
     root = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
     home = os.path.realpath(os.path.expanduser("~"))
     work = os.path.realpath(workdir)
     q = lambda p: '"' + p.replace("\\", "\\\\").replace('"', '\\"') + '"'
     return (
         "(version 1)(allow default)"
-        f"(deny file-read* file-write* (subpath {q(root)}))"
-        f"(deny file-read* file-write* (subpath {q(home)}))"
+        f"(deny file-read* (subpath {q(root)}))"
+        f"(deny file-read* (subpath {q(home)}))"
+        "(deny file-write*)"
         f"(allow file-read* file-write* (subpath {q(work)}))"
+        '(allow file-write* (literal "/dev/null") (literal "/dev/tty") (literal "/dev/stdout") (literal "/dev/stderr") (regex #"^/dev/fd/"))'
         "(allow file-read-metadata)"
         "(deny network-outbound)(allow network-outbound (remote ip \"localhost:*\"))"
     )
@@ -281,6 +303,9 @@ def run_command(cmd, workdir, env, timeout=60):
     if not ok:
         return f"refused: {why}"
     try:
+        tmp = os.path.join(workdir, ".tmp")
+        os.makedirs(tmp, exist_ok=True)
+        env = {**env, "TMPDIR": tmp}
         p = subprocess.run(shell_argv(cmd, workdir), cwd=workdir, env=env, capture_output=True, text=True, timeout=timeout)
         out = (p.stdout or "") + (p.stderr or "")
         if p.returncode:
