@@ -14,29 +14,35 @@ permissions:
 
 jobs:
   duel:
+    # Pull requests from forks get no secrets, so they skip cleanly.
+    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Self-hosted Flagsmith
         run: |
-          curl -fsSL -o docker-compose.yml https://raw.githubusercontent.com/Flagsmith/flagsmith/main/docker-compose.yml
+          curl -fsSL -o docker-compose.yml https://raw.githubusercontent.com/Flagsmith/flagsmith/v2.295.0/docker-compose.yml
           docker compose up -d
       - name: Flagsmith CLI
         run: |
-          curl -fsSL https://get.flagsmith.com | sh
+          curl -fsSL -o install-flagsmith.sh https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/install.sh
+          sh install-flagsmith.sh --version v2.0.0 --no-modify-path
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
       - name: Install
         run: pip install -e .
       - name: Bootstrap the sandbox
         run: python bench/bootstrap.py
       - name: Base skill
-        run: git show "origin/${{ github.base_ref }}:skills/proof-house/SKILL.md" > base-SKILL.md
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: git show "origin/$BASE_REF:skills/proof-house/SKILL.md" > base-SKILL.md
       - name: Duel
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -46,5 +52,6 @@ jobs:
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
-          [ -f duel-summary.md ] && gh pr comment "${{ github.event.pull_request.number }}" --body-file duel-summary.md || true
+          [ -f duel-summary.md ] && gh pr comment "$PR" --body-file duel-summary.md || true

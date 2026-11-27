@@ -9,6 +9,7 @@ import os
 import re
 import shlex
 import subprocess
+import sys
 import time
 
 import anthropic
@@ -42,90 +43,237 @@ TOOLS = [
 ]
 
 
+HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1[ \t]*$")
+SAFE_VALUE = re.compile(r"^[A-Za-z0-9_.:@,+=/-]*$")
+NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+RESERVED = {"PATH", "IFS", "HOME", "SHELL", "ENV", "BASH_ENV", "CDPATH", "PS4", "PWD", "OLDPWD", "TMPDIR"}
+SED_SCRIPT = re.compile(r"^(\d+(,\d+)?p|\d+q|/[^/]*/p|s/[^/]*/[^/]*/g?)$")
+
+
+def _scan(line):
+    """Split a line by quoting. Returns (unquoted, outside_single): the line with every quoted
+    character replaced by a space (for `<<`, `#`, globs), and with only single-quoted characters
+    replaced (where `$` still expands). Raises ValueError on an unterminated quote."""
+    unq, nsq, state, i = [], [], None, 0
+    while i < len(line):
+        c = line[i]
+        if state is None:
+            if c == "\\":
+                if i + 1 >= len(line):
+                    raise ValueError("a backslash at the end of a line is not allowed")
+                unq.append("  "); nsq.append("  ")
+                i += 2
+                continue
+            if c in "'\"":
+                state = c
+                unq.append(" "); nsq.append(" ")
+            else:
+                unq.append(c); nsq.append(c)
+        elif state == "'":
+            unq.append(" "); nsq.append(" ")
+            if c == "'":
+                state = None
+        else:
+            unq.append(" ")
+            nsq.append(c if c != '"' else " ")
+            if c == '"':
+                state = None
+        i += 1
+    if state:
+        raise ValueError("unterminated quote")
+    return "".join(unq), "".join(nsq)
+
+
 def _command_lines(cmd):
-    """The lines that are commands, with heredoc bodies (data) removed. A heredoc started with
-    <<WORD, <<'WORD' or <<"WORD" ends at the line that is exactly WORD; every other line is checked."""
+    """The lines that are commands, with heredoc bodies (data) removed. Only a heredoc that ends its
+    line, outside any quotes (`... <<'WORD'`), starts a body; the body ends at the line that is
+    exactly WORD. Any other `<<` is refused, so quoted or commented text can't hide lines."""
     lines, out, i = cmd.split("\n"), [], 0
     while i < len(lines):
         line = lines[i]
-        out.append(line)
-        m = re.search(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?", line)
         i += 1
-        if m:
-            word = m.group(1)
-            while i < len(lines) and lines[i].strip() != word:
-                i += 1
-            i += 1  # skip the terminator
+        unq, _ = _scan(line)
+        if "<<" not in unq:
+            out.append(line)
+            continue
+        m = HEREDOC.search(line)
+        if "<<<" in unq or unq.count("<<") != 1 or not m or unq.index("<<") != m.start():
+            raise ValueError("a heredoc must end its line, like `--input - <<'EOF'`")
+        out.append(line[:m.start()])
+        word = m.group(2)
+        while i < len(lines) and lines[i] != word:
+            i += 1
+        if i >= len(lines):
+            raise ValueError(f"the heredoc has no closing `{word}` line")
+        i += 1  # the terminator
     return out
+
+
+def _outside(w):
+    return (w.startswith("/") and not w.startswith("/api/")) or w.startswith("~") or ".." in w.split("/")
 
 
 def _check_words(words):
     """words: one simple command without redirections or assignments."""
-    prog = os.path.basename(words[0])
+    prog = words[0]
     if prog not in ALLOWED:
         return False, f"`{prog}` is not allowed here; allowed: {', '.join(sorted(ALLOWED))}"
+    args = words[1:]
     if prog == "xargs":
-        rest = [w for w in words[1:]]
-        # skip xargs options (and the values of -I, -n, -P, -L, -s, -d)
         j = 0
-        while j < len(rest) and rest[j].startswith("-"):
-            j += 2 if rest[j] in ("-I", "-n", "-P", "-L", "-s", "-d", "-E") else 1
-        target = os.path.basename(rest[j]) if j < len(rest) else "echo"
-        if target in SHELLS or target not in XARGS_TARGETS:
-            return False, f"xargs may only run {', '.join(sorted(XARGS_TARGETS))}"
-    for w in words[1:]:
-        if (w.startswith("/") and not w.startswith("/api/")) or w.startswith("~") or ".." in w.split("/"):
+        while j < len(args) and args[j].startswith("-"):
+            if args[j] in ("-I{}", "-n1"):
+                j += 1
+            elif args[j] == "-I" and j + 1 < len(args) and args[j + 1] == "{}":
+                j += 2
+            elif args[j] == "-n" and j + 1 < len(args) and args[j + 1].isdigit():
+                j += 2
+            else:
+                return False, "xargs takes only -I{} or -n N, then a flagsmith, echo or printf command"
+        if j >= len(args) or args[j] not in XARGS_TARGETS:
+            return False, "xargs takes only -I{} or -n N, then a flagsmith, echo or printf command"
+    if prog == "sed":
+        scripts = [a for a in args if not a.startswith("-")]
+        if any(a not in ("-n", "-E") for a in args if a.startswith("-")) or not scripts or not SED_SCRIPT.match(scripts[0]):
+            return False, "sed may only print lines (`sed -n 1,20p`) or make a simple s/a/b/ substitution"
+    if prog == "sort" and any(a.startswith("--compress") for a in args):
+        return False, "that sort option is not allowed"
+    for w in args:
+        if _outside(w):
             return False, "paths outside the job folder are not allowed"
+        if "://" in w:
+            return False, "URLs are not allowed; use API paths like api/v1/..."
     return True, ""
+
+
+def _could_match_dotdot(part):
+    """Could this unquoted path part, as a glob, expand to `..`?"""
+    if not any(g in part for g in "*?["):
+        return False
+    units, i = [], 0
+    while i < len(part) and len(units) < 3:
+        if part[i] == "[":
+            j = part.find("]", i + 2)
+            j = len(part) - 1 if j < 0 else j
+            units.append(part[i:j + 1]); i = j + 1
+        else:
+            units.append(part[i]); i += 1
+    dot = lambda u: u in (".", "?", "*") or (u.startswith("[") and any(c in u for c in ".!^-"))
+    return len(units) >= 2 and dot(units[0]) and dot(units[1]) and (units[0] != "*")
+
+
+def _split(line):
+    lex = shlex.shlex(line, posix=True, punctuation_chars=";&|<>")
+    lex.whitespace_split = True
+    commands, current = [], []
+    for tok in lex:
+        if tok in (";", "&&", "||", "|", "&"):
+            if tok == "&":
+                raise ValueError("background jobs are not allowed")
+            commands.append(current)
+            current = []
+        else:
+            current.append(tok)
+    commands.append(current)
+    return commands
+
+
+def _is_assignment(w):
+    return "=" in w and bool(NAME.match(w.split("=", 1)[0]))
 
 
 def command_allowed(cmd):
     """Every command on every line, in a pipeline or && / || / ; chain, must start with an allowed
-    program; no command substitution, background jobs, sudo, or paths outside the job folder. Quotes
-    are respected (a jq filter like '.[] | {id}' is one argument), and heredoc bodies are data."""
+    program; no command substitution, background jobs, sudo, comments, globs that can reach `..`, or
+    paths outside the job folder. Quotes are respected (a jq filter like '.[] | {id}' is one
+    argument) and heredoc bodies are data. A shell variable may be used only if the same command
+    sets it, on its own, to a plain value (`E=abc123; flagsmith api api/v1/environments/$E/`); its
+    value is put in place before the paths are checked.
+
+    This is a guard against mistakes, not the security boundary: on macOS every command also runs
+    inside an OS sandbox that can only read and write the job folder and reach localhost."""
     if re.search(r"\$\(|`|<\(|>\(|\bsudo\b", cmd):
         return False, "command substitution, process substitution and sudo are not allowed"
-    for line in _command_lines(cmd):
-        if not line.strip() or line.strip().startswith("#"):
-            continue
-        try:
-            lex = shlex.shlex(line, posix=True, punctuation_chars=";&|<>")
-            lex.whitespace_split = True
-            tokens = list(lex)
-        except ValueError as e:
-            return False, f"could not parse the command: {e}"
-        commands, current = [], []
-        for tok in tokens:
-            if tok in (";", "&&", "||", "|", "&"):
-                if tok == "&":
-                    return False, "background jobs are not allowed"
-                commands.append(current)
-                current = []
-            else:
-                current.append(tok)
-        commands.append(current)
-        for words in commands:
-            clean, skip = [], False
-            for w in words:
-                if skip:
-                    skip = False
-                    if w.startswith("/") or w.startswith("~") or ".." in w.split("/"):
-                        return False, "paths outside the job folder are not allowed"
-                    continue
-                if w in (">", ">>", "<", "<<", "<<<", "2>", "&>") or re.fullmatch(r"\d?>>?", w):
-                    skip = True
-                    continue
-                clean.append(w)
-            while clean and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", clean[0]):
-                clean = clean[1:]
-            if not clean:
-                continue
-            if clean[0] in ("for", "do", "done", "while", "if", "then", "fi", "else"):
+    try:
+        lines = [l for l in _command_lines(cmd) if l.strip()]
+        values = {}
+        for line in lines:  # pass 1: plain assignments made on their own
+            for words in _split(line):
+                if words and all(_is_assignment(w) for w in words):
+                    for w in words:
+                        name, value = w.split("=", 1)
+                        if name in RESERVED or name.startswith(("LD_", "DYLD_", "FLAGSMITH", "BASH")):
+                            return False, f"setting {name} is not allowed"
+                        if not SAFE_VALUE.match(value) or _outside(value):
+                            return False, "a variable may only hold a plain value or a relative API path"
+                        if values.get(name, value) != value:
+                            return False, f"{name} is set to two different values; use two names"
+                        values[name] = value
+        for line in lines:  # pass 2: put the values in place, then check every command
+            unq, nsq = _scan(line)
+            if re.search(r"(^|[;&|(]\s*)(for|while|until|if|case)\s", unq):
                 return False, "shell loops and conditionals are not allowed; run the commands one by one"
-            ok, why = _check_words(clean)
-            if not ok:
-                return ok, why
+            for m in reversed(list(re.finditer(r"\$(?:\{([A-Za-z_][A-Za-z0-9_]*)\}|([A-Za-z_][A-Za-z0-9_]*)|(\?)|)", nsq))):
+                if m.group(3):
+                    continue
+                name = m.group(1) or m.group(2)
+                if not name or name not in values:
+                    return False, "a variable may be used only after this command sets it to a plain value"
+                line = line[:m.start()] + values[name] + line[m.end():]
+            unq, _ = _scan(line)
+            if "#" in unq:
+                return False, "comments are not allowed"
+            for word in unq.split():
+                if any(_could_match_dotdot(part) for part in word.split("/")):
+                    return False, "globs that can match `..` are not allowed"
+            for words in _split(line):
+                clean, skip = [], False
+                for w in words:
+                    if skip:
+                        skip = False
+                        if _outside(w) or "://" in w:
+                            return False, "paths outside the job folder are not allowed"
+                        continue
+                    if w in (">", ">>", "<", "<<", "<<<", "2>", "&>", ">&", "<&") or re.fullmatch(r"\d?>>?", w):
+                        skip = True
+                        continue
+                    clean.append(w)
+                if not clean or all(_is_assignment(w) for w in clean):
+                    continue
+                if _is_assignment(clean[0]):
+                    return False, "setting variables in front of a command is not allowed; set it on its own first"
+                if clean[0] in ("for", "do", "done", "while", "if", "then", "fi", "else"):
+                    return False, "shell loops and conditionals are not allowed; run the commands one by one"
+                ok, why = _check_words(clean)
+                if not ok:
+                    return ok, why
+    except ValueError as e:
+        return False, f"could not parse the command: {e}" if "quot" in str(e) or "escap" in str(e) else str(e)
     return True, ""
+
+
+def _sandbox_profile(workdir):
+    """macOS sandbox: no reads or writes in the project or the home folder except the job folder,
+    and no network except localhost (the self-hosted Flagsmith)."""
+    root = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    home = os.path.realpath(os.path.expanduser("~"))
+    work = os.path.realpath(workdir)
+    q = lambda p: '"' + p.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return (
+        "(version 1)(allow default)"
+        f"(deny file-read* file-write* (subpath {q(root)}))"
+        f"(deny file-read* file-write* (subpath {q(home)}))"
+        f"(allow file-read* file-write* (subpath {q(work)}))"
+        "(allow file-read-metadata)"
+        "(deny network-outbound)(allow network-outbound (remote ip \"localhost:*\"))"
+    )
+
+
+def shell_argv(cmd, workdir):
+    """How a command is started: inside the OS sandbox where there is one (macOS sandbox-exec)."""
+    if sys.platform == "darwin" and os.path.exists("/usr/bin/sandbox-exec") and os.environ.get("PROOFHOUSE_OS_SANDBOX", "1") != "0":
+        return ["/usr/bin/sandbox-exec", "-p", _sandbox_profile(workdir), "/bin/sh", "-c", cmd]
+    return ["/bin/sh", "-c", cmd]
 
 
 def run_command(cmd, workdir, env, timeout=60):
@@ -133,7 +281,7 @@ def run_command(cmd, workdir, env, timeout=60):
     if not ok:
         return f"refused: {why}"
     try:
-        p = subprocess.run(cmd, shell=True, cwd=workdir, env=env, capture_output=True, text=True, timeout=timeout)
+        p = subprocess.run(shell_argv(cmd, workdir), cwd=workdir, env=env, capture_output=True, text=True, timeout=timeout)
         out = (p.stdout or "") + (p.stderr or "")
         if p.returncode:
             out += f"\n(exit code {p.returncode})"
