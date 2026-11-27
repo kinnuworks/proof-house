@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-26 22:42 UTC",
+ "generated_at": "2026-11-27 21:22 UTC",
  "control": "control",
  "variant": "proof_house",
  "target": 150,
@@ -4132,6 +4132,43 @@
    "failures": []
   }
  ],
+ "hypothesis": "with the Proof House skill, coding agents use fewer tokens per Flagsmith job than with Flagsmith's own agent docs, without finishing fewer jobs and without changing Production when the job didn't ask for it.",
+ "why": {
+  "commands": [
+   7.1,
+   4.4
+  ],
+  "seconds": [
+   29.6,
+   19.5
+  ],
+  "context": [
+   74937,
+   17960
+  ],
+  "kb": [
+   14.5,
+   5.2
+  ],
+  "help": [
+   [
+    157,
+    171
+   ],
+   [
+    0,
+    149
+   ]
+  ]
+ },
+ "live": {
+  "api": "https://edge.api.flagsmith.com/api/v1/",
+  "env_key": "LksNETWK6WSQ8Totys2Lya",
+  "flag": "agent_skill",
+  "skill_name": "flagsmith-jobs",
+  "docs_name": "flagsmith-docs",
+  "curl": "mkdir -p ~/.claude/skills/flagsmith-jobs && curl -s https://edge.api.flagsmith.com/api/v1/identities/ -H 'X-Environment-Key: LksNETWK6WSQ8Totys2Lya' -H 'Content-Type: application/json' -d '{\"identifier\":\"my-agent\",\"transient\":true}' | jq -r '.flags[] | select(.feature.name==\"agent_skill\") | .feature_state_value' > ~/.claude/skills/flagsmith-jobs/SKILL.md"
+ },
  "replication": {
   "ours": {
    "arms": {

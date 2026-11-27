@@ -154,6 +154,17 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
   .stats{grid-template-columns:1fr}
   .stat+.stat{border-left:0;border-top:1px solid var(--rule)}
 }
+
+/* live: the flag answering in the reader's browser */
+.live{border:1px solid var(--rule);border-radius:12px;background:var(--sheet);padding:20px;margin-top:20px}
+.live pre{margin:12px 0 0;padding:14px;border-radius:8px;background:var(--band);color:var(--band-ink);font-size:13px;line-height:1.5;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.live .row{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.live button,.live a.btn{font:inherit;font-size:15px;border:0;border-radius:8px;padding:10px 14px;cursor:pointer;background:var(--sheet-2);color:var(--ink);text-decoration:none}
+.live button.primary{background:var(--band);color:var(--act)}
+.live button:focus-visible,.live a.btn:focus-visible{outline:2px solid var(--focus);outline-offset:3px}
+.why-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px;margin:16px 0}
+.why-grid div{border-top:1px solid var(--rule);padding-top:10px}
+.why-grid b{display:block;font-family:var(--font-display);font-weight:300;font-size:26px;line-height:1.15;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -187,6 +198,32 @@ function drawFigure(runs) {
   fig.innerHTML = figure(runs, Math.round(fig.clientWidth), Math.round(fig.clientHeight));
 }
 
+
+async function askFlagsmith(box, live, force) {
+  box.innerHTML = `<p>Asking Flagsmith…</p>`;
+  const id = "page-visitor-" + Math.random().toString(36).slice(2, 10);
+  try {
+    if (force === "live-error") throw new Error("forced");
+    const r = await fetch(live.api + "identities/", {method: "POST", headers: {"X-Environment-Key": live.env_key, "Content-Type": "application/json"}, body: JSON.stringify({identifier: id, transient: true})});
+    if (!r.ok) throw new Error(r.status);
+    const flags = (await r.json()).flags || [];
+    const f = flags.find(x => x.feature && x.feature.name === live.flag);
+    if (!f || typeof f.feature_state_value !== "string") throw new Error("flag missing");
+    const text = f.feature_state_value;
+    const name = (text.match(/^name:\s*(.+)$/m) || [])[1] || "unknown";
+    const which = name === live.skill_name ? "the Proof House skill (the winner)" : name === live.docs_name ? "Flagsmith's docs (control)" : "a skill named " + name;
+    const when = new Date().toTimeString().slice(0, 8);
+    box.innerHTML = `<p><b>Flagsmith just served ${html(which)}</b> to a brand-new identity, <code>${html(id)}</code>, at ${html(when)} your time. That is the rollout at work: any agent that asks the flag now gets this file.</p>
+      <pre>${html(text.split("\n").slice(0, 9).join("\n"))}\n…</pre>
+      <div class="row"><button class="primary" type="button" data-act="dl">Download SKILL.md from the flag</button><button type="button" data-act="again">Ask again as a new identity</button></div>
+      <p class="note">The same request from a terminal: <code>${html(live.curl)}</code></p>`;
+    box.querySelector('[data-act="dl"]').onclick = () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type: "text/markdown"})); a.download = "SKILL.md"; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); };
+    box.querySelector('[data-act="again"]').onclick = () => askFlagsmith(box, live);
+  } catch (e) {
+    box.innerHTML = `<p role="alert"><b>Flagsmith couldn't be reached from your browser just now.</b> Nothing else on this page depends on it. The winning skill is also in the repository: <a href="skills/proof-house/SKILL.md">skills/proof-house/SKILL.md</a>.</p><div class="row"><button type="button" data-act="again">Try again</button></div>`;
+    box.querySelector('[data-act="again"]').onclick = () => askFlagsmith(box, live);
+  }
+}
 async function main() {
   const q = new URLSearchParams(location.search).get("state");
   const app = document.getElementById("app");
@@ -245,9 +282,16 @@ async function main() {
   ${types ? `<div class="strip"><div class="page">${types}</div></div>` : ""}
   ${N ? `<div class="band"><figure class="fig"></figure><div class="page"><p class="key"><span><b>Every run, in the order they ran.</b> Higher means more tokens used.</span><span class="k-doc"><i></i>Flagsmith's docs (control)</span><span class="k-skill"><i></i>Proof House skill</span></p></div></div>` : ""}
   <section class="stats-sec"><div class="page narrow">${stats}</div></section>${status}
+  ${d.live && !running ? `<section class="sec" id="live"><div class="page narrow">
+    <p class="label">Live from Flagsmith</p>
+    <h2>Ask the flag which skill it ships right now.</h2>
+    <p>This page sends one request to Flagsmith's edge API with the experiment environment's public client key, as a new identity that Flagsmith forgets straight after. The reply is whatever <code>${html(d.live.flag)}</code> serves today.</p>
+    <div class="live" aria-live="polite"></div>
+  </div></section>` : ""}
   <section class="sec" id="experiment"><div class="page narrow">
     <p class="label">The experiment</p>
     <h2>One Flagsmith multivariate flag, <code>agent_skill</code>, holds two versions of the instructions a coding agent loads before it works on Flagsmith.</h2>
+    <p><b>Hypothesis, written down before the run:</b> ${html(d.hypothesis)}</p>
     <p>Control is Flagsmith's own published agent docs (the CLI page and the "set up an experiment with a coding agent" page). The variation is the Proof House skill. Each agent run is one Flagsmith identity: Flagsmith assigns the skill, the agent does a whole Flagsmith job in its own fresh sandbox, and the result goes back as events: <code>tokens</code> (primary, lower is better), <code>job_done</code> and <code>prod_write</code> (guardrails).</p>
     <p>A job counts as done only when Flagsmith's own server resolves every checked identity and trait the way the job asked. No AI grades anything.</p>
     ${armTable}
@@ -257,6 +301,17 @@ async function main() {
     <h2>By kind of job</h2>
     ${typeTable}
   </div></section>
+  ${d.why && N ? `<section class="sec" id="why"><div class="page narrow">
+    <p class="label">Why it wins</p>
+    <h2>Fewer commands, and less to re-read at every step.</h2>
+    <div class="why-grid">
+      <div><b>${d.why.commands[1]} vs ${d.why.commands[0]}</b><span>commands per job, skill vs docs</span></div>
+      <div><b>${d.why.seconds[1]} s vs ${d.why.seconds[0]} s</b><span>per job, skill vs docs</span></div>
+      <div><b>${fmt(d.why.context[1])} vs ${fmt(d.why.context[0])}</b><span>tokens of instructions and output re-read per job</span></div>
+      <div><b>${d.why.kb[1]} KB vs ${d.why.kb[0]} KB</b><span>instruction file, skill vs docs</span></div>
+    </div>
+    <p>An agent re-sends its instructions and everything it has read at every step. Flagsmith's docs explain everything the CLI can do but not the exact command for each job, so agents went looking${d.why.help ? `: in ${d.why.help[0][0]} of ${d.why.help[0][1]} runs with the docs the agent read <code>--help</code> pages, against ${d.why.help[1][0]} of ${d.why.help[1][1]} with the skill` : ""}. The skill gives the exact commands for each kind of job, including the <code>flagsmith api</code> calls for experiments, which the CLI has no commands for, and ends every job by checking the result with <code>flagsmith evaluate</code>.</p>
+  </div></section>` : ""}
   <section class="sec" id="flagsmith-read"><div class="page narrow">
     <p class="label">Experiment ${fs.experiment ?? "–"}</p>
     <h2>Flagsmith's own read</h2>
@@ -292,6 +347,8 @@ async function main() {
     </div></div>
   </footer>`;
   drawFigure(runs);
+  const liveBox = app.querySelector(".live");
+  if (liveBox && d.live) askFlagsmith(liveBox, d.live, q);
   let lastW = innerWidth, t;
   addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { if (innerWidth !== lastW) { lastW = innerWidth; drawFigure(runs); } }, 150); });
   const show = () => { app.classList.add("no-tr"); app.removeAttribute("data-shown"); void app.offsetWidth; app.classList.remove("no-tr"); requestAnimationFrame(() => requestAnimationFrame(() => app.setAttribute("data-shown",""))); };
@@ -313,6 +370,55 @@ METHOD = (
     "Each job ran in its own Flagsmith organisation on a self-hosted Flagsmith, so jobs never saw each other; "
     "the experiment itself ran on Flagsmith Cloud. An A/A burn-in with the same text in both arms showed no difference first."
 )
+
+
+HYPOTHESIS = (
+    "with the Proof House skill, coding agents use fewer tokens per Flagsmith job than with Flagsmith's own agent docs, "
+    "without finishing fewer jobs and without changing Production when the job didn't ask for it."
+)
+
+
+def install_command(env_key, flag="agent_skill"):
+    """One terminal command that asks the flag for the skill and saves it where Claude Code looks for skills."""
+    return (
+        "mkdir -p ~/.claude/skills/flagsmith-jobs && curl -s https://edge.api.flagsmith.com/api/v1/identities/ "
+        f"-H 'X-Environment-Key: {env_key}' -H 'Content-Type: application/json' "
+        "-d '{\"identifier\":\"my-agent\",\"transient\":true}' "
+        f"| jq -r '.flags[] | select(.feature.name==\"{flag}\") | .feature_state_value' > ~/.claude/skills/flagsmith-jobs/SKILL.md"
+    )
+
+
+def why_numbers(rows, control, variant):
+    """Per-arm means behind the token gap, from the ledger: [control, variant]."""
+    def mean(arm, f):
+        xs = [f(r) for r in rows if r.get("arm") == arm and r.get("usage")]
+        return sum(xs) / len(xs) if xs else 0
+    ctx = lambda r: r["usage"].get("input", 0) + r["usage"].get("cache_read", 0) + r["usage"].get("cache_write", 0)
+    size = lambda name: round(os.path.getsize(os.path.join("skills", name, "SKILL.md")) / 1000, 1)
+    return {
+        "commands": [round(mean(a, lambda r: r.get("commands", 0)), 1) for a in (control, variant)],
+        "seconds": [round(mean(a, lambda r: r.get("seconds", 0)), 1) for a in (control, variant)],
+        "context": [round(mean(a, ctx)) for a in (control, variant)],
+        "kb": [size("baseline"), size("proof-house")],
+        "help": help_reads(rows, control, variant),
+    }
+
+
+def help_reads(rows, control, variant):
+    """[[runs that read --help pages, runs with a transcript], ...] per arm, from the local
+    transcripts (not committed: they hold sandbox keys). None when they aren't here."""
+    out = []
+    for arm in (control, variant):
+        k = n = 0
+        for r in rows:
+            f = os.path.join("runs", r.get("label", "main"), r["run_id"], "transcript.txt")
+            if r.get("arm") != arm or not os.path.exists(f):
+                continue
+            cmds = [l for l in open(f, errors="replace") if l.startswith("$ ")]
+            n += 1
+            k += any("--help" in c or " help" in c for c in cmds)
+        out.append([k, n])
+    return out if all(n for _, n in out) else None
 
 
 def main(argv=None):
@@ -339,6 +445,18 @@ def main(argv=None):
         "method": METHOD,
         "runs": [{k: r.get(k) for k in ("run_id", "task", "type", "arm", "done", "tokens", "commands", "prod_write", "stop", "failures")} for r in rows],
     }
+    data["hypothesis"] = HYPOTHESIS
+    data["why"] = why_numbers(rows, args.control, args.variant)
+    live_key = os.environ.get("FLAGSMITH_EXPERIMENT_ENV_KEY", "")
+    if live_key and not live_key.startswith("ser."):  # a client-side key only: public by design, read-only
+        data["live"] = {
+            "api": "https://edge.api.flagsmith.com/api/v1/",
+            "env_key": live_key,
+            "flag": args.flag,
+            "skill_name": "flagsmith-jobs",
+            "docs_name": "flagsmith-docs",
+            "curl": install_command(live_key, args.flag),
+        }
     rep_label = "replication-r2"
     if os.path.exists(os.path.join("runs", rep_label, "ledger.jsonl")):
         rep_ours = summarise(load(rep_label), args.control, args.variant)

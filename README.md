@@ -12,7 +12,15 @@ It needs Flagsmith because the skill text is the flag's value. Experimentation a
 
 In one line: on 321 agent runs decided by a Flagsmith experiment, the Proof House skill did Flagsmith jobs with 75.5% fewer tokens than Flagsmith's own agent docs, and finished more of them.
 
-**Try it in 30 seconds:** open the live results page above. To give your own coding agent the winning skill, copy [`skills/proof-house/SKILL.md`](skills/proof-house/SKILL.md) into its skills folder under the skill's name, `flagsmith-jobs` (for Claude Code: `~/.claude/skills/flagsmith-jobs/SKILL.md`; the Agent Skills spec wants the folder named after the skill).
+**Try it in 30 seconds:** open the live results page above and scroll to "Live from Flagsmith": the page asks the `agent_skill` flag, as a new identity, which skill it ships today, and shows the answer. To give your own coding agent that skill, ask the flag from a terminal (this uses the experiment environment's public client key, which Flagsmith designs to be shared, and needs `jq`):
+
+```bash
+mkdir -p ~/.claude/skills/flagsmith-jobs && curl -s https://edge.api.flagsmith.com/api/v1/identities/ -H 'X-Environment-Key: LksNETWK6WSQ8Totys2Lya' -H 'Content-Type: application/json' -d '{"identifier":"my-agent","transient":true}' | jq -r '.flags[] | select(.feature.name=="agent_skill") | .feature_state_value' > ~/.claude/skills/flagsmith-jobs/SKILL.md
+```
+
+That saves the winning skill under its Agent Skills name, `flagsmith-jobs`, in the skills folder your agent reads (change the path for yours). It's the same file as [`skills/proof-house/SKILL.md`](skills/proof-house/SKILL.md). If we ever ship a better skill, it goes out as a new Flagsmith experiment and rollout, and the same command gets it.
+
+**Hypothesis, written down before the run:** with the Proof House skill, coding agents use fewer tokens per Flagsmith job than with Flagsmith's own agent docs, without finishing fewer jobs and without changing Production when the job didn't ask for it ([`evidence/EVAL_PLAN.md`](evidence/EVAL_PLAN.md), every change dated).
 
 ## The result
 
@@ -42,12 +50,37 @@ Evidence, stated plainly: no real users yet; it was built for this hackathon. In
 
 Limits, in numbers: zero real users; two models from one provider; one 420-job bank written by us; one skill-arm run lost its network connection and counts as a failed job with 0 tokens, which makes the skill's mean about 0.7% lower than without it. The next real test is a model from another provider and a job bank written by someone else, with the same rule.
 
+## Why it wins
+
+An agent re-sends its instructions and everything it has read at every step, so a long instruction file and extra commands cost twice. From the same 321 runs (the ledger, plus the local transcripts for the last line):
+
+| | Flagsmith's docs | Proof House skill |
+|---|---|---|
+| Commands per job | 7.1 | 4.4 |
+| Seconds per job | 29.6 | 19.5 |
+| Tokens re-read per job (instructions and output so far) | 74,937 | 17,960 |
+| Instruction file | 14.5 KB | 5.2 KB |
+| Runs that read `--help` pages | 157 of 171 | 0 of 149 |
+
+Flagsmith's docs explain everything the CLI can do, but not the exact command for each job, so agents went looking. The skill gives the commands for each kind of job, including the `flagsmith api` calls for experiments, which the CLI v2 has no commands for, and ends every job by checking the result with `flagsmith evaluate`.
+
+## Test your own skill against it
+
+Think your team's skill or prompt does Flagsmith jobs better? Put it up against the winner on the same jobs, graded the same way:
+
+```bash
+.venv/bin/proof-house duel --base skills/proof-house/SKILL.md --head path/to/your/SKILL.md --per-type 2
+```
+
+It runs two building-slice jobs of each of the seven kinds with each skill, each in its own Flagsmith sandbox, and prints jobs done and tokens per side (setup under "Run it" below). If yours looks better, run it as a Flagsmith experiment the way the main result was run, and let Flagsmith decide.
+
 ## How it uses Flagsmith
 
 - **A multivariate flag holds the skill.** `agent_skill`'s control value is Flagsmith's own agent docs and its `proof_house` variation is the Proof House skill, both byte for byte ([`proofhouse/experiment.py`](proofhouse/experiment.py)).
 - **Experimentation decides.** Each agent run is one identity. `get_experiment_flag` returns the skill and records the exposure; `track_event` sends `tokens` (the primary metric, lower is better), `job_done` and `prod_write` (guardrails) for the same identity ([`proofhouse/runner.py`](proofhouse/runner.py)).
 - **Flagsmith grades every job.** A job is done only when the Flagsmith server resolves every checked identity and trait the way the job asked ([`proofhouse/grade.py`](proofhouse/grade.py)). No AI grades anything.
 - **The jobs run on self-hosted Flagsmith.** Each run gets its own organisation, project, Development and Production environments and CLI key, so runs never see each other ([`proofhouse/sandbox.py`](proofhouse/sandbox.py)). The agent works only through the Flagsmith CLI v2, including `flagsmith api` for experiments, which the CLI has no commands for.
+- **The flag ships the skill.** The live page and the install command above ask Flagsmith's edge API for `agent_skill` as a new, transient identity and get whatever the rollout serves ([`proofhouse/site.py`](proofhouse/site.py)).
 - **A person approves the rollout.** `proof-house experiment approve` shows the pre-registered rule's verdict and completes the experiment with the winner rolled out only when someone types the approval phrase (choose-the-rollout-on-complete, Flagsmith v2.295.0). `proof-house experiment install` writes whatever skill the flag now serves into an agent's skills folder.
 
 ## Check it yourself
@@ -61,6 +94,7 @@ Limits, in numbers: zero real users; two models from one provider; one 420-job b
 - The results page is a static snapshot, rebuilt with `proof-house site` and redeployed; it doesn't update live.
 - The bank covers seven kinds of Flagsmith job. Jobs outside them (identity overrides, change requests, audit) aren't tested.
 - The experiment ran on two models from one provider; other agents and models are untested.
+- On macOS every agent command runs inside an OS sandbox (`sandbox-exec`: the job folder and localhost only) as well as the command filter. On Linux, including the pull-request Action, only the command filter guards the agent.
 
 ## Run it
 
