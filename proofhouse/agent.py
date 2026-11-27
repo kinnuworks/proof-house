@@ -43,7 +43,7 @@ TOOLS = [
 ]
 
 
-HEREDOC = re.compile(r"<<-?[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1[ \t]*$")
+HEREDOC = re.compile(r"<<[ \t]*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1[ \t]*$")
 SAFE_VALUE = re.compile(r"^[A-Za-z0-9_.:@,+=/-]*$")
 NAME = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 RESERVED = {"PATH", "IFS", "HOME", "SHELL", "ENV", "BASH_ENV", "CDPATH", "PS4", "PWD", "OLDPWD", "TMPDIR"}
@@ -97,7 +97,7 @@ def _command_lines(cmd):
             out.append(line)
             continue
         m = HEREDOC.search(line)
-        if "<<<" in unq or unq.count("<<") != 1 or not m or unq.index("<<") != m.start():
+        if "<<<" in unq or "<<-" in unq or unq.count("<<") != 1 or not m or unq.index("<<") != m.start():
             raise ValueError("a heredoc must end its line, like `--input - <<'EOF'`")
         out.append(line[:m.start()])
         word = m.group(2)
@@ -118,7 +118,7 @@ def _outside(w):
     (`-o../x`, `--file=/etc/x`) or after an @ (`-d @/etc/x`)?"""
     parts = [w]
     if w.startswith("-") and not w.startswith("--"):
-        parts.append(w[2:])
+        parts += [w[i:] for i in range(2, len(w))]  # -uo../x: any letters can come before the path
     if "=" in w:
         parts.append(w.split("=", 1)[1])
     return any(_outside_path(p.lstrip("@")) for p in parts)
@@ -241,7 +241,7 @@ def command_allowed(cmd):
             unq, _ = _scan(line)
             if "#" in unq:
                 return False, "comments are not allowed"
-            if "{" in unq.replace("{}", ""):
+            if any(c in word.replace("{}", "") for word in unq.split() for c in "{}"):
                 return False, "brace expansion is not allowed; put JSON in single quotes"
             for word in unq.split():
                 if any(_could_match_dotdot(part) for part in word.split("/")):
