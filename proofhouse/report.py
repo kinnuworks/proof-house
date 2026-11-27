@@ -165,8 +165,8 @@ def main(argv=None):
         return
     for name, v in ours["arms"].items():
         lo, hi = v["done_wilson"]
-        print(f"{name:>14}: n={v['n']:>3} done {v['done']}/{v['n']} ({lo:.0%}-{hi:.0%}) mean tokens {v['tokens_mean']:,.0f} "
-              f"median {v['tokens_median']:,.0f} commands {v['commands_mean']:.1f} prod_write {v['prod_write']} errors {v['errors']}")
+        print(f"{name:>14}: n={v['n']:>3} done {v['done']}/{v['n']} ({lo:.0%}-{hi:.0%}) mean tokens {math.floor(v['tokens_mean'] + 0.5):,} "
+              f"median {math.floor(v['tokens_median'] + 0.5):,} commands {v['commands_mean']:.1f} prod_write {v['prod_write']} errors {v['errors']}")
     if "token_ratio" in ours:
         lo, hi = ours["token_ratio_ci"]
         dlo, dhi = ours["done_diff_ci"]
