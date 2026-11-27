@@ -24,6 +24,8 @@ That saves the winning skill under its Agent Skills name, `flagsmith-jobs`, in t
 
 ## The result
 
+![Flagsmith's own results page for experiment 794: Winner Probability over 99% confirmed, proof_house outperforming control by -75.5% on tokens, 321 enrolled, proof_house rolled out to everyone.](media/flagsmith/experiment-794-result.jpg)
+
 Evidence, stated plainly: no real users yet; it was built for this hackathon. Instead: AI agent test sessions (automated, not people) on our own Flagsmith projects, with the sample size, metrics and success rule written down before the run, and an A/A burn-in first. Each one reruns from the repo with one command.
 
 > Claim: with the Proof House skill, coding agents used 75.5% fewer tokens per Flagsmith job than with Flagsmith's own agent docs.
@@ -87,6 +89,7 @@ It runs two building-slice jobs of each of the seven kinds with each skill, each
 
 - The live page and every run's ledger line: https://proof-house-roan.vercel.app and [`runs/main/ledger.jsonl`](runs/main/ledger.jsonl)
 - The plan, committed before the run, with every change dated: [`evidence/EVAL_PLAN.md`](evidence/EVAL_PLAN.md)
+- Flagsmith's own results pages, captured 28 Nov 2026: [experiment 794](media/flagsmith/experiment-794-result.jpg) ([analysis table](media/flagsmith/experiment-794-analysis.jpg)) and [the replication, 814](media/flagsmith/experiment-814-replication.jpg)
 - The two skills under test: [`skills/baseline/SKILL.md`](skills/baseline/SKILL.md) and [`skills/proof-house/SKILL.md`](skills/proof-house/SKILL.md)
 
 ## What doesn't work yet
