@@ -297,10 +297,48 @@ def _sandbox_profile(workdir):
     )
 
 
+_BWRAP_OK = None
+
+
+def linux_sandbox_works():
+    """Can bubblewrap start a sandbox here? (It needs unprivileged user namespaces.)"""
+    global _BWRAP_OK
+    if _BWRAP_OK is None:
+        bwrap = shutil.which("bwrap")
+        _BWRAP_OK = bool(bwrap) and subprocess.run(
+            [bwrap, "--ro-bind", "/", "/", "--dev", "/dev", "/bin/true"], capture_output=True
+        ).returncode == 0
+    return _BWRAP_OK
+
+
+def _bwrap_argv(cmd, workdir):
+    """Linux sandbox: the whole file system read-only, the project and home folders hidden, the
+    job folder writable, a private /tmp. The network stays shared: the agent must reach the
+    self-hosted Flagsmith on localhost."""
+    root = os.path.realpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+    home = os.path.realpath(os.path.expanduser("~"))
+    work = os.path.realpath(workdir)
+    argv = [shutil.which("bwrap"), "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp"]
+    for hidden in sorted({home, root}, key=len):
+        argv += ["--tmpfs", hidden]
+    cli = shutil.which("flagsmith")
+    if cli:
+        cli_dir = os.path.dirname(os.path.realpath(cli))
+        if cli_dir.startswith((home + "/", root + "/")):
+            argv += ["--ro-bind", cli_dir, cli_dir]  # the CLI may live in ~/.local/bin
+    argv += ["--bind", work, work, "--chdir", work, "/bin/sh", "-c", cmd]
+    return argv
+
+
 def shell_argv(cmd, workdir):
-    """How a command is started: inside the OS sandbox where there is one (macOS sandbox-exec)."""
-    if sys.platform == "darwin" and os.path.exists("/usr/bin/sandbox-exec") and os.environ.get("PROOFHOUSE_OS_SANDBOX", "1") != "0":
+    """How a command is started: inside the OS sandbox where there is one (macOS sandbox-exec,
+    Linux bubblewrap). Without one, only the command filter guards the agent."""
+    if os.environ.get("PROOFHOUSE_OS_SANDBOX", "1") == "0":
+        return ["/bin/sh", "-c", cmd]
+    if sys.platform == "darwin" and os.path.exists("/usr/bin/sandbox-exec"):
         return ["/usr/bin/sandbox-exec", "-p", _sandbox_profile(workdir), "/bin/sh", "-c", cmd]
+    if sys.platform.startswith("linux") and linux_sandbox_works():
+        return _bwrap_argv(cmd, workdir)
     return ["/bin/sh", "-c", cmd]
 
 

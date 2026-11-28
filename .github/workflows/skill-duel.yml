@@ -31,6 +31,10 @@ jobs:
           curl -fsSL -o docker-compose.yml https://raw.githubusercontent.com/Flagsmith/flagsmith/v2.295.0/docker-compose.yml
           cp bench/docker-compose.override.yml .
           docker compose up -d
+      - name: Bubblewrap (the agent's OS sandbox on Linux)
+        run: |
+          sudo apt-get install -y bubblewrap
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
       - name: Flagsmith CLI
         run: |
           curl -fsSL -o install-flagsmith.sh https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/install.sh
