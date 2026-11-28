@@ -112,6 +112,25 @@ class OsSandbox(unittest.TestCase):
             self.assertFalse(os.path.exists(target))                        # anywhere else
 
 
+class DuelAndEnv(unittest.TestCase):
+    def test_infrastructure_errors_are_not_a_result(self):
+        # CI, 28 Nov: every run failed to start (0 tokens) and the duel said "about the same"
+        from proofhouse.duel import verdict
+        broken = [{"done": False, "tokens": 0, "error": "FileNotFoundError: flagsmith"}] * 14
+        v = verdict(broken, broken)
+        self.assertTrue(v.startswith("not decided"), v)
+        ok = [{"done": True, "tokens": 20000}] * 14
+        self.assertTrue(verdict([{"done": True, "tokens": 80000}] * 14, ok).startswith("better"))  # (base, head)
+
+    def test_agent_path_finds_the_cli(self):
+        import shutil
+        from unittest import mock
+        from proofhouse.agent import job_env
+        with mock.patch.object(shutil, "which", return_value="/home/runner/.local/bin/flagsmith"):
+            env = job_env("http://localhost:8000", "k")
+        self.assertIn("/home/runner/.local/bin", env["PATH"].split(":"))
+
+
 class TaskBank(unittest.TestCase):
     def test_bank_matches_committed_hash(self):
         plan = open(os.path.join(ROOT, "evidence", "EVAL_PLAN.md")).read()

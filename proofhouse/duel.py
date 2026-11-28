@@ -27,6 +27,29 @@ def pick(tasks, per_type):
     return out
 
 
+def stats(rs):
+    toks = [r.get("tokens", 0) for r in rs]
+    return sum(1 for r in rs if r["done"]), len(rs), statistics.mean(toks) if toks else 0
+
+
+def verdict(base, head):
+    """The duel's call. Runs that failed to start (an infrastructure error) aren't evidence either
+    way, so any of them makes the duel "not decided" rather than quietly counting as failures."""
+    errors = sum(1 for r in base + head if r.get("error"))
+    if errors:
+        return f"not decided: {errors} of {len(base) + len(head)} runs failed to start (infrastructure, not the skill)"
+    bd, _, bt = stats(base)
+    hd, _, ht = stats(head)
+    ratio = ht / bt if bt else float("nan")
+    if hd < bd:
+        return "worse: the new skill finished fewer jobs"
+    if ratio < 0.8:
+        return "better: same or more jobs done with at least 20% fewer tokens"
+    if ratio > 1.2:
+        return "worse: at least 20% more tokens per job"
+    return "about the same"
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="proof-house duel")
     ap.add_argument("--base", required=True)
@@ -49,21 +72,13 @@ def main(argv=None):
             results[side].append(rec)
             print(f"{side} {t['id']} {t['type']:<20} done={rec['done']} tokens={rec.get('tokens', 0)}", flush=True)
 
-    def stats(rs):
-        toks = [r.get("tokens", 0) for r in rs]
-        return sum(1 for r in rs if r["done"]), len(rs), statistics.mean(toks) if toks else 0
-
     bd, bn, bt = stats(results["base"])
     hd, hn, ht = stats(results["head"])
     ratio = ht / bt if bt else float("nan")
-    if hd < bd:
-        verdict = "worse: the new skill finished fewer jobs"
-    elif ratio < 0.8:
-        verdict = "better: same or more jobs done with at least 20% fewer tokens"
-    elif ratio > 1.2:
-        verdict = "worse: at least 20% more tokens per job"
-    else:
-        verdict = "about the same"
+    v = verdict(results["base"], results["head"])
+    errors = [r for r in results["base"] + results["head"] if r.get("error")]
+    for r in errors[:3]:
+        print(f"run {r.get('run_id')} failed to start: {r['error']}", file=sys.stderr)
     lines = [
         "## Proof House skill duel",
         "",
@@ -74,7 +89,7 @@ def main(argv=None):
         f"| base `{args.base}` | {bd}/{bn} | {bt:,.0f} |",
         f"| head `{args.head}` | {hd}/{hn} | {ht:,.0f} |",
         "",
-        f"Token ratio head/base: {ratio:.2f}. Verdict: **{verdict}**.",
+        f"Token ratio head/base: {ratio:.2f}. Verdict: **{v}**.",
         "",
         "| Job type | Done (head / base) | Mean tokens (head / base) |",
         "|---|---|---|",
@@ -90,7 +105,7 @@ def main(argv=None):
     open(args.out, "w").write(text)
     print(text)
     json.dump(results, open(os.path.join(out_dir, "duel.json"), "w"), default=str)
-    sys.exit(1 if verdict.startswith("worse") else 0)
+    sys.exit(2 if v.startswith("not decided") else 1 if v.startswith("worse") else 0)
 
 
 if __name__ == "__main__":
