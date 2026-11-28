@@ -160,6 +160,30 @@ class OsSandboxLinux(unittest.TestCase):
                 self.assertEqual(run("flagsmith --version").returncode, 0)   # the CLI still runs
 
 
+class Reproducibility(unittest.TestCase):
+    """Found by the rubric review, 29 Nov: commands a judge runs from the README must work as written."""
+
+    def test_blank_model_setting_means_the_default(self):
+        from unittest import mock
+        from proofhouse.runner import DEFAULT_MODEL, default_model
+        with mock.patch.dict(os.environ, {"PROOFHOUSE_MODEL": ""}):
+            self.assertEqual(default_model(), DEFAULT_MODEL)
+        self.assertEqual(DEFAULT_MODEL, "claude-sonnet-5-5")  # the model of the main run
+
+    def test_offline_report_uses_flagsmiths_saved_read(self):
+        from proofhouse.report import decide, saved_flagsmith
+        saved = json.loads(read(os.path.join(ROOT, "site", "data.json")))
+        fs = saved_flagsmith("main")
+        self.assertEqual(fs["experiment"], 794)
+        self.assertEqual(decide(saved["ours"], fs, "proof_house", 150)["decision"], "skill wins")
+        self.assertEqual(saved_flagsmith("replication-r2")["experiment"], 814)
+        self.assertIsNone(saved_flagsmith("some-other-label"))
+
+    def test_setup_has_the_preregistered_hypothesis_by_default(self):
+        from proofhouse.experiment import DEFAULT_HYPOTHESIS
+        self.assertIn("fewer tokens per Flagsmith job", DEFAULT_HYPOTHESIS)
+
+
 class TaskBank(unittest.TestCase):
     def test_bank_matches_committed_hash(self):
         plan = read(os.path.join(ROOT, "evidence", "EVAL_PLAN.md"))
