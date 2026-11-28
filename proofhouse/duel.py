@@ -15,7 +15,7 @@ import os
 import statistics
 import sys
 
-from .runner import load_env, load_tasks, one_run
+from .runner import default_model, load_env, load_tasks, one_run
 
 
 def pick(tasks, per_type):
@@ -61,7 +61,7 @@ def main(argv=None):
     ap.add_argument("--out", default="duel-summary.md")
     args = ap.parse_args(argv)
     load_env()
-    model = args.model or os.environ.get("PROOFHOUSE_MODEL", "claude-sonnet-5-5")
+    model = args.model or default_model()
     tasks = pick(load_tasks(args.tasks, "build"), args.per_type)
     out_dir = os.path.join("runs", args.label)
     results = {"base": [], "head": []}

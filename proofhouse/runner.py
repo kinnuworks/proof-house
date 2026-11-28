@@ -29,6 +29,14 @@ from .fs import read_env_file
 RUNS_DIR = "runs"
 
 
+DEFAULT_MODEL = "claude-sonnet-5-5"  # the model of the pre-registered main run
+
+
+def default_model():
+    """PROOFHOUSE_MODEL, or the main run's model when it's unset or blank."""
+    return os.environ.get("PROOFHOUSE_MODEL") or DEFAULT_MODEL
+
+
 def load_env():
     for k, v in read_env_file(".env.local").items():
         os.environ.setdefault(k, v)
@@ -132,7 +140,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
 
     load_env()
-    model = args.model or os.environ.get("PROOFHOUSE_MODEL", "claude-haiku-5-5")
+    model = args.model or default_model()
     tasks = load_tasks(args.tasks, args.slice)
     if args.types:
         keep = set(args.types.split(","))

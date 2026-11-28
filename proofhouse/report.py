@@ -143,6 +143,26 @@ def decide(ours, fs, variant, target):
     return {"decision": "skill wins" if won else "not decided", "checks": checks, "reasons": reasons}
 
 
+SAVED_READS = {"main": ("flagsmith",), "replication-r2": ("replication", "flagsmith")}
+
+
+def saved_flagsmith(label, path=os.path.join("site", "data.json")):
+    """Flagsmith's own read as saved in the results snapshot, for rerunning the report without a
+    Flagsmith Cloud key. None for a label the snapshot doesn't hold."""
+    keys = SAVED_READS.get(label)
+    if not keys:
+        return None
+    if not os.path.isabs(path):
+        path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), path)
+    if not os.path.exists(path):
+        return None
+    with open(path) as f:
+        node = json.load(f)
+    for k in keys:
+        node = (node or {}).get(k)
+    return node or None
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="proof-house report")
     ap.add_argument("--label", required=True)
@@ -150,14 +170,15 @@ def main(argv=None):
     ap.add_argument("--control", default="control")
     ap.add_argument("--variant", default="proof_house")
     ap.add_argument("--target", type=int, default=150)
-    ap.add_argument("--no-flagsmith", action="store_true")
+    ap.add_argument("--no-flagsmith", action="store_true",
+                    help="don't call Flagsmith Cloud; use Flagsmith's read saved in site/data.json")
     ap.add_argument("--json", action="store_true")
     args = ap.parse_args(argv)
     from .runner import load_env
 
     load_env()
     ours = summarise(load(args.label), args.control, args.variant)
-    fs = None if args.no_flagsmith else flagsmith_inference(args.flag)
+    fs = saved_flagsmith(args.label) if args.no_flagsmith else flagsmith_inference(args.flag)
     verdict = decide(ours, fs, args.variant, args.target)
     out = {"ours": ours, "flagsmith": fs, "rule": verdict}
     if args.json:
@@ -174,7 +195,8 @@ def main(argv=None):
         print(f"done-share difference: {ours['done_diff']:+.3f} (95% bootstrap {dlo:+.3f} to {dhi:+.3f})")
         print(f"sample ratio check: p = {ours['srm_p']:.3f}")
     if fs:
-        print(f"Flagsmith experiment {fs['experiment']} as of {fs['as_of']} (final={fs['is_final']}, srm_p_value={fs['srm_p_value']})")
+        source = "saved in site/data.json, not fetched live" if args.no_flagsmith else "fetched live"
+        print(f"Flagsmith experiment {fs['experiment']} as of {fs['as_of']} ({source}; final={fs['is_final']}, srm_p_value={fs['srm_p_value']})")
         for m, d in fs["metrics"].items():
             ns = {k: v["n"] for k, v in d["variants"].items()}
             print(f"  {m}: n={ns} inference={json.dumps(d['inference'])}")

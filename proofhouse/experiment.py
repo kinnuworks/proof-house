@@ -18,6 +18,14 @@ import sys
 from .fs import FlagsmithError, cloud_admin, read_env_file
 
 
+
+# Written down before the main run (evidence/EVAL_PLAN.md); used when --hypothesis isn't given.
+DEFAULT_HYPOTHESIS = (
+    "Coding agents given the Proof House skill use fewer tokens per Flagsmith job than agents given "
+    "Flagsmith's own agent docs, without finishing fewer jobs or changing Production when the job "
+    "didn't ask for it."
+)
+
 def env():
     vals = {**read_env_file(".env.local"), **os.environ}
     return vals["FLAGSMITH_EXPERIMENT_ENV_KEY"], int(vals["FLAGSMITH_EXPERIMENT_PROJECT"])
@@ -182,7 +190,7 @@ def main(argv=None):
     s.add_argument("--control", required=True)
     s.add_argument("--variant", required=True, help="key=path")
     s.add_argument("--name", required=True)
-    s.add_argument("--hypothesis", default="")
+    s.add_argument("--hypothesis", default=DEFAULT_HYPOTHESIS)
     s.add_argument("--description", default="")
     s.add_argument("--start", action="store_true")
     r = sub.add_parser("results")
