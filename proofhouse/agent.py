@@ -181,11 +181,16 @@ def _could_match_dotdot(part):
     return len(units) >= 2 and dot(units[0]) and dot(units[1]) and (units[0] != "*")
 
 
+KNOWN_OPERATORS = {";", "&&", "||", "|", "&", ">", ">>", "<", "<<", "<<<", ">&", "<&", "&>"}
+
+
 def _split(line):
     lex = shlex.shlex(line, posix=True, punctuation_chars=";&|<>")
     lex.whitespace_split = True
     commands, current = [], []
     for tok in lex:
+        if tok and all(c in ";&|<>" for c in tok) and tok not in KNOWN_OPERATORS:
+            raise ValueError(f"the shell operator `{tok}` is not allowed")
         if tok in (";", "&&", "||", "|", "&"):
             if tok == "&":
                 raise ValueError("background jobs are not allowed")
