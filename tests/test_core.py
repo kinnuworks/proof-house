@@ -15,6 +15,11 @@ from proofhouse.agent import command_allowed  # noqa: E402
 from proofhouse.report import srm_p, wilson  # noqa: E402
 
 
+def read(path, mode="r"):
+    with open(path, mode) as f:
+        return f.read()
+
+
 class CommandFilter(unittest.TestCase):
     def test_allowed(self):
         for cmd in [
@@ -135,9 +140,9 @@ class DuelAndEnv(unittest.TestCase):
 
 class TaskBank(unittest.TestCase):
     def test_bank_matches_committed_hash(self):
-        plan = open(os.path.join(ROOT, "evidence", "EVAL_PLAN.md")).read()
+        plan = read(os.path.join(ROOT, "evidence", "EVAL_PLAN.md"))
         want = re.search(r"bench/tasks\.jsonl \(420 tasks.*?SHA-256 ([0-9a-f]{64})", plan).group(1)
-        got = hashlib.sha256(open(os.path.join(ROOT, "bench", "tasks.jsonl"), "rb").read()).hexdigest()
+        got = hashlib.sha256(read(os.path.join(ROOT, "bench", "tasks.jsonl"), "rb")).hexdigest()
         self.assertEqual(got, want)
 
     def test_generator_reproduces_bank(self):
@@ -145,11 +150,11 @@ class TaskBank(unittest.TestCase):
             [sys.executable, os.path.join(ROOT, "bench", "tasks.py"), "--seed", "2026", "--per-type", "60"],
             capture_output=True, text=True, check=True,
         ).stdout
-        self.assertEqual(out, open(os.path.join(ROOT, "bench", "tasks.jsonl")).read())
+        self.assertEqual(out, read(os.path.join(ROOT, "bench", "tasks.jsonl")))
 
     def test_every_task_is_well_formed(self):
         ids = set()
-        for line in open(os.path.join(ROOT, "bench", "tasks.jsonl")):
+        for line in read(os.path.join(ROOT, "bench", "tasks.jsonl")).splitlines():
             t = json.loads(line)
             self.assertNotIn(t["id"], ids)
             ids.add(t["id"])
