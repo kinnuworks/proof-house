@@ -1,0 +1,286 @@
+$ flagsmith --version; cat flagsmith.json 2>/dev/null; echo; flagsmith feature get video_reviews --json 2>&1 | head -c 4000
+refused: paths outside the job folder are not allowed
+$ flagsmith segment list --json 2>&1 | head -c 3000
+[
+  {
+    "id": 511,
+    "name": "staff",
+    "rules": {
+      "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+      "type": "ALL",
+      "rules": [
+        {
+          "type": "ANY",
+          "conditions": [
+            {
+              "property": "group",
+              "operator": "EQUAL",
+              "value": "staff"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
+
+$ flagsmith feature get video_reviews --json 2>&1 | head -c 4000
+{
+  "id": 531,
+  "name": "video_reviews",
+  "type": "standard",
+  "default_value": null,
+  "enabled": true
+}
+
+$ flagsmith environment list --json 2>&1 | head -c 3000
+[
+  {
+    "id": 1065,
+    "uuid": "a05bbb23-d6ca-407e-91a8-e33d9b9f92e3",
+    "name": "Development",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 533,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  },
+  {
+    "id": 1066,
+    "uuid": "77783065-4a77-4fdf-9959-74d601e31d94",
+    "name": "Production",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 533,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  }
+]
+
+$ flagsmith api "/environments/<env-key>/featurestates/?feature=531" 2>&1 | head -c 4000
+refused: paths outside the job folder are not allowed
+$ flagsmith api "/environments/<env-key>/featurestates/?feature=531" 2>&1 | head -c 4000
+refused: paths outside the job folder are not allowed
+$ flagsmith api api/v1/environments/<env-key>/featurestates/?feature=531 2>&1 | head -c 4000
+{"count":1,"next":null,"previous":null,"results":[{"id":1633,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"576ba3a1-6e90-4ad5-808a-7c88faab4345","enabled":true,"created_at":"2026-11-26T22:26:44.425355Z","updated_at":"2026-11-26T22:26:44.425366Z","live_from":"2026-11-26T22:26:44.424402Z","version":1,"feature":531,"environment":1065,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api api/v1/features/feature-segments/?feature=531 2>&1 | head -c 4000
+{"environment":["This field is required."]}
+Error: GET http://localhost:8000/api/v1/features/feature-segments/?feature=531 returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/environments/<env-key>/featurestates/?feature=531 2>&1 | head -c 4000
+{"count":1,"next":null,"previous":null,"results":[{"id":1634,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"54b84674-2d8e-46af-8463-33bd0bec140d","enabled":true,"created_at":"2026-11-26T22:26:44.430856Z","updated_at":"2026-11-26T22:26:44.430860Z","live_from":"2026-11-26T22:26:44.430339Z","version":1,"feature":531,"environment":1066,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api api/v1/features/feature-segments/?feature=531\&environment=1065 2>&1 | head -c 4000
+{"count":1,"next":null,"previous":null,"results":[{"id":574,"uuid":"bd2f7ace-ef3b-44d6-8249-1325330544d5","segment":511,"priority":0,"environment":1065,"segment_name":"staff","is_feature_specific":false,"is_system_segment":false,"segment_managed_by":""}]}
+$ flagsmith api api/v1/environments/<env-key>/featurestates/?feature_segment=574 2>&1 | head -c 4000
+{"count":1,"next":null,"previous":null,"results":[{"id":1633,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"576ba3a1-6e90-4ad5-808a-7c88faab4345","enabled":true,"created_at":"2026-11-26T22:26:44.425355Z","updated_at":"2026-11-26T22:26:44.425366Z","live_from":"2026-11-26T22:26:44.424402Z","version":1,"feature":531,"environment":1065,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith flag --help 2>&1 | head -c 3000; echo ----; flagsmith flag enable --help 2>&1 | head -c 2000
+Inspect feature flags in the current environment
+
+Usage:
+  flagsmith flag [command] [flags]
+
+Available Commands:
+  delete      Delete a flag's segment override in the current environment
+  disable     Disable a flag (shorthand for `flag update --disable`)
+  enable      Enable a flag (shorthand for `flag update --enable`)
+  get         Show a single flag's state in the current environment
+  list        List every flag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --
+$ flagsmith flag get video_reviews 2>&1 | head -c 2000; echo ----; flagsmith flag get video_reviews --segment staff 2>&1 | head -c 2000
+Feature              video_reviews
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+----
+Feature    video_reviews
+Type       standard
+Segment    staff (511)
+Priority   0
+State      on
+Value      -
+
+$ flagsmith environment --help 2>&1 | head -c 1500
+Manage environments in the current project
+
+Usage:
+  flagsmith environment [command] [flags]
+
+Aliases:
+  environment, env
+
+Available Commands:
+  clone       Clone an environment into a new one
+  create      Create an environment (mints a client-side key)
+  delete      Delete an environment
+  document    Output the environment document (JSON for local SDK evaluation)
+  get         Show an environment
+  key         Manage an environment's server-side SDK keys
+  list        List environments in the current project
+  update      Update an environment
+
+Flags:
+  -h, --help   help for environment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes             
+$ flagsmith environment get 2>&1 | head -c 1500
+Error: accepts 1 arg(s), received 0
+Usage:
+  flagsmith environment get <environment> [flags]
+
+Examples:
+  flagsmith environment get Production
+
+Flags:
+  -h, --help   help for get
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+$ flagsmith environment document --json 2>&1 | head -c 400
+{
+  "allow_client_traits": true,
+  "api_key": "<env-key>",
+  "feature_states": [
+    {
+      "django_id": 1633,
+      "enabled": true,
+      "feature": {
+        "id": 531,
+        "name": "video_reviews",
+        "type": "STANDARD"
+      },
+      "feature_segment": null,
+      "feature_state_value": null,
+      "featurestate_uuid": "576ba3a1-6e90-4ad5-808a-7c88faab4345",
+      "multi
+$ flagsmith flag disable video_reviews 2>&1 | head -c 1000; echo ----; flagsmith flag disable video_reviews --segment staff 2>&1 | head -c 1000
+Error: pass --yes to confirm "Update video_reviews in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag disable <feature> [flags]
+
+Examples:
+  flagsmith flag disable onboarding
+  flagsmith flag disable onboarding --segment 12
+
+Flags:
+  -h, --help                help for disable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-re----
+Error: pass --yes to confirm "Update video_reviews for segment staff (511) in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag disable <feature> [flags]
+
+Examples:
+  flagsmith flag disable onboarding
+  flagsmith flag disable onboarding --segment 12
+
+Flags:
+  -h, --help                help for disable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this 
+$ flagsmith flag disable video_reviews --yes 2>&1 | head -c 1000; echo ----; flagsmith flag disable video_reviews --segment staff --yes 2>&1 | head -c 1000
+✓ Disabled video_reviews in environment Development (<env-key>)
+Feature              video_reviews
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+----
+✓ Disabled video_reviews for segment staff (511) in environment Development (<env-key>)
+Feature    video_reviews
+Type       standard
+Segment    staff (511)
+Priority   0
+State      off
+Value      -
+
+$ flagsmith flag get video_reviews 2>&1 | head -c 600; echo ----; flagsmith flag get video_reviews --segment staff 2>&1 | head -c 600
+Feature              video_reviews
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+----
+Feature    video_reviews
+Type       standard
+Segment    staff (511)
+Priority   0
+State      off
+Value      -
+

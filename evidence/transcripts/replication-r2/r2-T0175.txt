@@ -1,0 +1,84 @@
+$ flagsmith --version; cat flagsmith.json 2>/dev/null; echo; flagsmith environment list 2>&1 | head -50
+refused: paths outside the job folder are not allowed
+$ flagsmith --version
+flagsmith version v2.0.0
+
+$ flagsmith environment list
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/
+[{"id":181,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:34:20.653712Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]
+$ flagsmith feature list
+No features.
+
+$ flagsmith feature create one_click_pay_test --value bold --enabled
+Feature         one_click_pay_test (631)
+Description     
+Type            standard
+Default value   bold
+Enabled         true
+✓ Created feature one_click_pay_test (631)
+
+$ flagsmith feature variant add one_click_pay_test --value grid --key variant_grid --weight 0
+✓ Added variant grid (89) to one_click_pay_test
+
+$ flagsmith feature get one_click_pay_test --json
+{
+  "id": 631,
+  "name": "one_click_pay_test",
+  "type": "multivariate",
+  "default_value": "bold",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 89,
+      "value": "grid",
+      "weight": 0,
+      "key": "variant_grid"
+    }
+  ]
+}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name": "checkout_completed identities", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "checkout_completed"}}
+EOF
+{"id":89,"name":"checkout_completed identities","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"},"experiments":[],"created_at":"2026-11-26T22:35:00.491688Z","updated_at":"2026-11-26T22:35:00.491737Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name": "probe", "aggregation": "unique", "direction": "up", "definition": {"version": 1, "event": "checkout_completed"}}
+EOF
+{"aggregation":["\"unique\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name": "probe", "aggregation": "identities", "direction": "up", "definition": {"version": 1, "event": "checkout_completed"}}
+EOF
+flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name": "probe", "aggregation": "unique_identities", "direction": "up", "definition": {"version": 1, "event": "checkout_completed"}}
+EOF
+{"aggregation":["\"identities\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+{"aggregation":["\"unique_identities\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature": 631, "name": "one_click_pay_test", "hypothesis": "Showing the checkout options as a grid (variant_grid) instead of the bold layout will increase the number of identities completing checkout.",
+"metrics": [{"metric": 89, "expected_direction": "increase"}],
+"experiment_rollout": {"enabled": true, "rollout_percentage": 100,
+"feature_state_value": {"type": "string", "value": "bold"},
+"multivariate_feature_state_values": [{"multivariate_feature_option": 89, "percentage_allocation": 50}]}}
+EOF
+{"id":89,"feature":631,"name":"one_click_pay_test","hypothesis":"Showing the checkout options as a grid (variant_grid) instead of the bold layout will increase the number of identities completing checkout.","status":"created","created_at":"2026-11-26T22:35:10.643443Z","updated_at":"2026-11-26T22:35:10.674643Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/89/start/ --input - <<'EOF'
+{}
+EOF
+flagsmith api api/v1/environments/<env-key>/experiments/89/
+{"id":89,"feature":{"id":631,"name":"one_click_pay_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":89,"uuid":"cd6e461f-42e5-4cf9-86a1-482ee8173568","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"one_click_pay_test","hypothesis":"Showing the checkout options as a grid (variant_grid) instead of the bold layout will increase the number of identities completing checkout.","status":"running","metrics":[{"id":89,"metric":89,"metric_name":"checkout_completed identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:35:10.645606Z"}],"created_at":"2026-11-26T22:35:10.643443Z","updated_at":"2026-11-26T22:35:13.137778Z","started_at":"2026-11-26T22:35:13.136587Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}{"id":89,"feature":{"id":631,"name":"one_click_pay_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":89,"uuid":"cd6e461f-42e5-4cf9-86a1-482ee8173568","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"one_click_pay_test","hypothesis":"Showing the checkout options as a grid (variant_grid) instead of the bold layout will increase the number of identities completing checkout.","status":"running","metrics":[{"id":89,"metric":89,"metric_name":"checkout_com

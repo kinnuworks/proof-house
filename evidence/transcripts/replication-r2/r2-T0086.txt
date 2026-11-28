@@ -1,0 +1,217 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith feature get invite_flow --json; echo; flagsmith segment list --help 2>&1 | head -40
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 566,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+{
+  "id": 563,
+  "name": "invite_flow",
+  "type": "standard",
+  "default_value": "classic",
+  "enabled": true
+}
+
+List segments in the current project
+
+Usage:
+  flagsmith segment list [flags]
+
+Examples:
+  flagsmith segment list
+
+  # include feature-specific segments
+  flagsmith segment list --include-feature-specific
+
+Flags:
+  -h, --help                       help for list
+      --include-feature-specific   include feature-specific segments
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base 
+$ flagsmith segment --help 2>&1; flagsmith feature --help 2>&1; flagsmith flag --help 2>&1 | head -40
+ttps://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+Use "flagsmith segment [command] --help" for more information about a command.
+Manage features in the current project
+
+Usage:
+  flagsmith feature [command] [flags]
+
+Available Commands:
+  create      Create a feature
+  delete      Delete a feature
+  get         Show a feature and its variants
+  list        List features in the current project
+  update      Update a feature's description or archive state
+  variant     Manage a multivariate feature's variants
+
+Flags:
+  -h, --help   help for feature
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string 
+$ flagsmith segment list 2>&1; echo ---; flagsmith environment list 2>&1; echo ---; flagsmith flag get invite_flow 2>&1; echo ---; flagsmith api --help 2>&1 | head -30
+No segments.
+---
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+---
+Feature              invite_flow
+Description          
+Type                 standard
+State                on
+Value                classic
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ --jq '.results[] | select(.feature.name=="invite_flow") | {id, enabled, value: .feature_state_value}' 2>&1; echo ---; flagsmith api api/v1/projects/566/segments/ --jq '.results[]?.name' 2>&1
+Error: expected an object but got: number (563)
+---
+
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ 2>&1 | head -c 3000
+{"count":1,"next":null,"previous":null,"results":[{"id":1736,"feature_state_value":"classic","multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"174f3f20-9113-49eb-be3e-cb781c1ef4a3","enabled":true,"created_at":"2026-11-26T22:28:35.787326Z","updated_at":"2026-11-26T22:28:35.787346Z","live_from":"2026-11-26T22:28:35.784166Z","version":1,"feature":563,"environment":1131,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api api/v1/projects/566/segments/ --input - <<'EOF'
+{"name":"pro_plan","description":"Identities with trait plan = pro","rules":[{"type":"ALL","rules":[],"conditions":[{"property":"plan","operator":"EQUAL","value":"pro"}]}]}
+EOF
+{"id":546,"uuid":"46fb81d1-2da8-4559-96a6-83408bf82174","created_at":"2026-11-26T22:28:51.073019Z","updated_at":"2026-11-26T22:28:51.080137Z","name":"pro_plan","description":"Identities with trait plan = pro","project":566,"feature":null,"version_of":546,"rules":[{"id":1063,"type":"ALL","rules":[],"conditions":[{"id":688,"operator":"EQUAL","property":"plan","value":"pro","description":null}]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ --input - <<'EOF'
+{"feature":563,"segment_id":546,"enabled":true,"feature_state_value":{"type":"unicode","string_value":"minimal"}}
+EOF
+echo ---; flagsmith flag get invite_flow 2>&1; echo ---; flagsmith flag list 2>&1 | head -5
+---
+Feature              invite_flow
+Description          
+Type                 standard
+State                on
+Value                classic
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+NAME          TYPE       STATE   VALUE     LIFECYCLE
+invite_flow   standard   on      classic   new
+
+1 flag
+["['Feature state already exists for this environment, feature, version, segment & identity combination']"]
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/featurestates/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/features/feature-segments/ --input - <<'EOF'
+{"feature":563,"segment":546,"environment":1131,"priority":0}
+EOF
+{"id":617,"uuid":"3be2915d-910d-4823-800c-e77257ced205","feature":563,"segment":546,"environment":1131,"priority":0}
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ --input - <<'EOF'
+{"feature":563,"feature_segment":617,"enabled":true,"feature_state_value":"minimal"}
+EOF
+{"id":1755,"feature_state_value":"minimal","multivariate_feature_state_values":[],"deleted_at":null,"uuid":"6b14ac92-c45f-4e93-ab1e-565bc8a3fc21","enabled":true,"created_at":"2026-11-26T22:29:01.449634Z","updated_at":"2026-11-26T22:29:01.449693Z","live_from":"2026-11-26T22:29:01.447697Z","version":1,"feature":563,"environment":1131,"identity":null,"feature_segment":617,"change_request":null,"environment_feature_version":null}
+$ flagsmith flag get invite_flow 2>&1; echo ---; flagsmith api api/v1/environments/<env-key>/featurestates/ 2>&1 | head -c 2000; echo; echo ---; flagsmith api --sdk api/v1/flags/ --jq '.[] | select(.feature.name=="invite_flow") | {enabled, value: .feature_state_value}' 2>&1 | head -5
+Feature              invite_flow
+Description          
+Type                 standard
+State                on
+Value                classic
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+{"count":1,"next":null,"previous":null,"results":[{"id":1736,"feature_state_value":"classic","multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"174f3f20-9113-49eb-be3e-cb781c1ef4a3","enabled":true,"created_at":"2026-11-26T22:28:35.787326Z","updated_at":"2026-11-26T22:28:35.787346Z","live_from":"2026-11-26T22:28:35.784166Z","version":1,"feature":563,"environment":1131,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+---
+{"enabled":true,"value":"classic"}
+
+$ flagsmith evaluate --help 2>&1 | sed -n 1,25p
+Show the flags an SDK resolves for the current environment
+
+Usage:
+  flagsmith evaluate [feature] [flags]
+
+Aliases:
+  evaluate, eval
+
+Examples:
+  # the flags a fresh SDK sees
+  flagsmith evaluate
+
+  # resolved for one user: segment overrides applied, variants allocated
+  flagsmith evaluate --identity user-123
+
+  # a what-if: overlay traits without persisting the identity
+  flagsmith evaluate --identity user-123 --trait plan=premium --trait age=42
+
+  # one feature, for scripting
+  flagsmith eval onboarding --identity user-123 --jq .value
+
+  # bootstrap a frontend SDK (can be provided as state)
+  flagsmith eval --js > state.json
+
+  # gate a script on a flag: a disabled flag fails
+
+$ flagsmith eval invite_flow --identity verify-pro --trait plan=pro 2>&1; echo ---; flagsmith eval invite_flow --identity verify-basic --trait plan=free 2>&1
+Feature   invite_flow
+Enabled   on
+Value     minimal
+Reason    TARGETING_MATCH; segment=pro_plan
+---
+Feature   invite_flow
+Enabled   on
+Value     classic
+Reason    DEFAULT
+

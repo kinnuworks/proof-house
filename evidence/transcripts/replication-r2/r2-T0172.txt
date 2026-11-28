@@ -1,0 +1,251 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith segment --help; flagsmith feature --help
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 631,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   ans
+$ flagsmith feature get one_click_pay --json; flagsmith segment list --json 2>&1 | head -c 3000
+{
+  "id": 628,
+  "name": "one_click_pay",
+  "type": "standard",
+  "default_value": null,
+  "enabled": false
+}
+[]
+
+$ flagsmith segment create --help; flagsmith segment update --help; flagsmith feature update --help; flagsmith api --help 2>&1 | head -30
+ith segment update beta-users --rules @rules.json
+  flagsmith segment update beta-users --description "Updated cohort"
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for update
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+Update a feature's description or archive state
+
+Usage:
+  flagsmith feature update <feature> [flags]
+
+Examples:
+  flagsmith feature update onboarding --descripti
+$ flagsmith segment create --help | head -40; flagsmith environment list 2>&1 | head -20; flagsmith feature get one_click_pay 2>&1
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ flagsmith segment create jp_ca_team --description "JP or CA, plan team" --rules '{"type":"ALL","rules":[{"type":"ALL","conditions":[{"property":"country","operator":"IN","value":"JP,CA"},{"property":"plan","operator":"EQUAL","value":"team"}],"rules":[]}]}' --json
+{
+  "id": 614,
+  "name": "jp_ca_team",
+  "description": "JP or CA, plan team",
+  "rules": {
+    "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+    "type": "ALL",
+    "rules": [
+      {
+        "type": "ALL",
+        "conditions": [
+          {
+            "property": "country",
+            "operator": "IN",
+            "value": [
+              "JP",
+              "CA"
+            ]
+          },
+          {
+            "property": "plan",
+            "operator": "EQUAL",
+            "value": "team"
+          }
+        ]
+      }
+    ]
+  }
+}
+✓ Created segment jp_ca_team (614)
+
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=628" 2>&1 | head -60
+{"count":1,"next":null,"previous":null,"results":[{"id":1939,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"666a563d-8070-473b-b9db-ff2f7a989f54","enabled":false,"created_at":"2026-11-26T22:34:02.268459Z","updated_at":"2026-11-26T22:34:02.268479Z","live_from":"2026-11-26T22:34:02.258131Z","version":1,"feature":628,"environment":1261,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api api/v1/features/feature-segments/ -F feature=628 -F segment=614 -F environment=1261 2>&1 | head -c 1500
+{"id":689,"uuid":"9bae8fde-c886-42a1-891a-20a080ac0526","feature":628,"segment":614,"environment":1261,"priority":0}
+$ printf '{"feature":628,"feature_segment":689,"enabled":true,"environment":1261}' | flagsmith api api/v1/environments/<env-key>/featurestates/ --input - 2>&1 | head -c 1500
+{"id":1950,"feature_state_value":null,"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"ab892569-cae5-4255-8d83-6b82928cf810","enabled":true,"created_at":"2026-11-26T22:34:55.657807Z","updated_at":"2026-11-26T22:34:55.657823Z","live_from":"2026-11-26T22:34:55.615588Z","version":1,"feature":628,"environment":1261,"identity":null,"feature_segment":689,"change_request":null,"environment_feature_version":null}
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=628" 2>&1 | head -c 1200; echo; flagsmith feature get one_click_pay 2>&1; flagsmith api "api/v1/features/feature-segments/?feature=628&environment=1261" 2>&1 | head -c 400
+{"count":1,"next":null,"previous":null,"results":[{"id":1939,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"666a563d-8070-473b-b9db-ff2f7a989f54","enabled":false,"created_at":"2026-11-26T22:34:02.268459Z","updated_at":"2026-11-26T22:34:02.268479Z","live_from":"2026-11-26T22:34:02.258131Z","version":1,"feature":628,"environment":1261,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+Feature         one_click_pay (628)
+Description     
+Type            standard
+Default value   -
+Enabled         false
+{"count":1,"next":null,"previous":null,"results":[{"id":689,"uuid":"9bae8fde-c886-42a1-891a-20a080ac0526","segment":614,"priority":0,"environment":1261,"segment_name":"jp_ca_team","is_feature_specific":false,"is_system_segment":false,"segment_managed_by":""}]}
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/1950/" 2>&1 | head -c 600; echo; flagsmith api "api/v1/environments/<env-key>/featurestates/?feature_segment=689" 2>&1 | head -c 600
+{"detail":"No FeatureState matches the given query."}
+Error: GET http://localhost:8000/api/v1/environments/<env-key>/featurestates/1950/ returned 404 Not Found
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+{"count":1,"next":null,"previous":null,"results":[{"id":1939,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"666a563d-8070-473b-b9db-ff2f7a989f54","enabled":false,"created_at":"2026-11-26T22:34:02.268459Z","updated_at":"2026-11-26T22:34:02.268479Z","live_from":"2026-11-26T22:34:02.258131Z","version":1,"feature":628,"environment":1261,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith environment document --json 2>&1 | jq '.feature_states[]? | select(.feature.id==628)' 2>&1 | head -60; flagsmith environment document --json 2>&1 | head -c 300
+{
+  "django_id": 1939,
+  "enabled": false,
+  "feature": {
+    "id": 628,
+    "name": "one_click_pay",
+    "type": "STANDARD"
+  },
+  "feature_segment": null,
+  "feature_state_value": null,
+  "featurestate_uuid": "666a563d-8070-473b-b9db-ff2f7a989f54",
+  "multivariate_feature_state_values": []
+}
+{
+  "allow_client_traits": true,
+  "api_key": "<env-key>",
+  "feature_states": [
+    {
+      "django_id": 1939,
+      "enabled": false,
+      "feature": {
+        "id": 628,
+        "name": "one_click_pay",
+        "type": "STANDARD"
+      },
+      "feature_segment": null,
+      "featur
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/" 2>&1 | jq -c '.results[] | {id,feature,feature_segment,enabled,deleted_at}' | head -30
+{"id":1939,"feature":628,"feature_segment":null,"enabled":false,"deleted_at":null}
+
+$ date -u; flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=628&include_deleted=true" 2>&1 | jq -c '.results[] | {id,feature_segment,enabled,deleted_at,live_from}'; flagsmith api "api/v1/features/628/featurestates/" 2>&1 | head -c 800
+refused: `date` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=628&include_deleted=true" 2>&1 | jq -c '.results[] | {id,feature_segment,enabled,deleted_at,live_from}'; flagsmith api "api/v1/features/628/featurestates/" 2>&1 | head -c 800
+{"id":1939,"feature_segment":null,"enabled":false,"deleted_at":null,"live_from":"2026-11-26T22:34:02.258131Z"}
+<!doctype html><html lang="en-GB"><head><meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><meta http-equiv="x-ua-compatible" content="ie=edge"><meta name="description" content="Manage your Feature Flags, Feature Toggles and Remote Config in your Mobile, React, React Native, Java, Javascript (Node) and Python projects."><meta property="og:image" content="https://flagsmith.com/static/aa08b77a1a9bca99643945f1f3eeb027/b2d24/social-preview.jpg"><meta property="og:title" content="Flagsmith"><script src="/config/project-overrides"></script><style>
+        @font-face {
+            font-family: 'OpenSans';
+            src: local('OpenSans'),
+            url('/stati
+$ flagsmith evaluate --help | head -30
+Show the flags an SDK resolves for the current environment
+
+Usage:
+  flagsmith evaluate [feature] [flags]
+
+Aliases:
+  evaluate, eval
+
+Examples:
+  # the flags a fresh SDK sees
+  flagsmith evaluate
+
+  # resolved for one user: segment overrides applied, variants allocated
+  flagsmith evaluate --identity user-123
+
+  # a what-if: overlay traits without persisting the identity
+  flagsmith evaluate --identity user-123 --trait plan=premium --trait age=42
+
+  # one feature, for scripting
+  flagsmith eval onboarding --identity user-123 --jq .value
+
+  # bootstrap a frontend SDK (can be provided as state)
+  flagsmith eval --js > state.json
+
+  # gate a script on a flag: a disabled flag fails
+  flagsmith eval new-pipeline --test && ./deploy.sh
+
+Flags:
+  -h, --help                help for evaluate
+  -i, --identity string     resolve for this identifier
+
+$ for args in "--trait country=JP --trait plan=team" "--trait country=CA --trait plan=team" "--trait country=US --trait plan=team" "--trait country=JP --trait plan=free"; do echo "== $args"; flagsmith eval one_click_pay --identity probe-user $args 2>&1 | head -5; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith eval one_click_pay --identity probe-user --trait country=JP --trait plan=team 2>&1 | head -5
+Feature   one_click_pay
+Enabled   on
+Value     -
+Reason    TARGETING_MATCH; segment=jp_ca_team
+
+$ flagsmith eval one_click_pay --identity probe-user --trait country=CA --trait plan=team 2>&1 | head -5
+Feature   one_click_pay
+Enabled   on
+Value     -
+Reason    TARGETING_MATCH; segment=jp_ca_team
+
+$ flagsmith eval one_click_pay --identity probe-user --trait country=US --trait plan=team 2>&1 | head -5
+Feature   one_click_pay
+Enabled   off
+Value     -
+Reason    DEFAULT
+
+$ flagsmith eval one_click_pay --identity probe-user --trait country=JP --trait plan=free 2>&1 | head -5
+Feature   one_click_pay
+Enabled   off
+Value     -
+Reason    DEFAULT
+

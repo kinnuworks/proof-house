@@ -1,0 +1,53 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 411,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+promo_ribbon   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}' && flagsmith flag update promo_ribbon --segment rollout_50_percent --enable --yes; for i in 1 2 3 4 5 6 7 8; do flagsmith evaluate promo_ribbon --identity s-$i --jq .enabled; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}'
+Error: POST http://localhost:8000/api/v1/projects/411/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}'; flagsmith segment list
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/411/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/411/segments/ --input - <<'EOF'
+{"name":"rollout_50_percent","project":411,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}]}
+EOF
+{"id":402,"uuid":"b60d03fb-5267-4f6e-baf9-9dbafc73ffa0","created_at":"2026-11-26T22:03:20.982777Z","updated_at":"2026-11-26T22:03:21.017973Z","name":"rollout_50_percent","description":null,"project":411,"feature":null,"version_of":402,"rules":[{"id":798,"type":"ALL","rules":[{"id":799,"type":"ANY","conditions":[{"id":512,"operator":"PERCENTAGE_SPLIT","property":null,"value":"50","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith flag update promo_ribbon --segment rollout_50_percent --enable --yes; flagsmith flag list; seq 1 8 | xargs -I{} flagsmith evaluate promo_ribbon --identity s-{} --jq .enabled
+Feature    promo_ribbon
+Type       standard
+Segment    rollout_50_percent (402)
+Priority   0
+State      on
+Value      -
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+promo_ribbon   standard   off     -       new
+
+1 flag
+true
+false
+false
+false
+true
+false
+false
+false
+✓ Enabled promo_ribbon for segment rollout_50_percent (402) in environment Development (<env-key>)
+

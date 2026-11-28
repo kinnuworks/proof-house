@@ -1,0 +1,59 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 443,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+dark_mode   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_10_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"10"}]}]}' && flagsmith flag update dark_mode --segment rollout_10_percent --enable --yes; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do flagsmith evaluate dark_mode --identity s-$i --jq .enabled; done | sort | uniq -c
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith segment create rollout_10_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"10"}]}]}'
+Error: POST http://localhost:8000/api/v1/projects/443/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith flag list
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+dark_mode   standard   off     -       new
+
+1 flag
+
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create rollout_10_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"10"}]}]}'; flagsmith segment list
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/443/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/443/segments/ --input - <<'EOF'
+{"name":"rollout_10_percent","project":443,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"10"}]}]}]}
+EOF
+{"id":430,"uuid":"9250bc3f-e50a-4973-934e-6d119c1fe27b","created_at":"2026-11-26T22:10:59.106392Z","updated_at":"2026-11-26T22:10:59.110653Z","name":"rollout_10_percent","description":null,"project":443,"feature":null,"version_of":430,"rules":[{"id":854,"type":"ALL","rules":[{"id":855,"type":"ANY","conditions":[{"id":548,"operator":"PERCENTAGE_SPLIT","property":null,"value":"10","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith flag update dark_mode --segment rollout_10_percent --enable --yes; flagsmith flag list; flagsmith evaluate dark_mode --identity s-1 --jq .enabled; flagsmith evaluate dark_mode --identity s-2 --jq .enabled;  flagsmith evaluate dark_mode --identity s-3 --jq .enabled; flagsmith evaluate dark_mode --identity s-4 --jq .enabled
+Feature    dark_mode
+Type       standard
+Segment    rollout_10_percent (430)
+Priority   0
+State      on
+Value      -
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+dark_mode   standard   off     -       new
+
+1 flag
+false
+false
+false
+false
+✓ Enabled dark_mode for segment rollout_10_percent (430) in environment Development (<env-key>)
+
+$ seq 1 30 | xargs -I{} flagsmith evaluate dark_mode --identity u-{} --jq .enabled | sort | uniq -c
+  28 false
+   2 true
+

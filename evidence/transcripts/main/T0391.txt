@@ -1,0 +1,56 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 463,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+invite_flow   standard   off     -       new
+
+1 flag
+NAME             ID    CONDITIONS   DESCRIPTION
+internal_staff   443   1            
+
+1 segment
+
+$ flagsmith flag update invite_flow --enable --yes; F=$(flagsmith feature get invite_flow --jq .id); E=$(flagsmith api api/v1/environments/<env-key>/ --jq .id); echo $F $E; flagsmith api "api/v1/features/feature-segments/?feature=$F&environment=$E" --jq '.results[] | {id, segment}'
+refused: command substitution, process substitution and sudo are not allowed
+$ flagsmith flag update invite_flow --enable --yes; flagsmith feature get invite_flow --jq .id; flagsmith api api/v1/environments/<env-key>/ --jq .id
+Feature              invite_flow
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+461
+925
+✓ Enabled invite_flow in environment Development (<env-key>)
+
+$ flagsmith api "api/v1/features/feature-segments/?feature=461&environment=925" --jq '.results[] | {id, segment}'
+{"id":496,"segment":443}
+
+$ flagsmith api api/v1/features/feature-segments/496/ -X DELETE; flagsmith evaluate invite_flow --identity a --trait staff=true --jq '{enabled, value}'; flagsmith evaluate invite_flow --identity b --jq '{enabled, value}'; flagsmith feature get invite_flow | grep overrides
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+
+(exit code 1)
+$ flagsmith feature get invite_flow | grep -i overrides
+
+(exit code 1)
+$ flagsmith feature get invite_flow
+Feature         invite_flow (461)
+Description     
+Type            standard
+Default value   -
+Enabled         false
+
+$ flagsmith flag list
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+invite_flow   standard   on      -       new
+
+1 flag
+

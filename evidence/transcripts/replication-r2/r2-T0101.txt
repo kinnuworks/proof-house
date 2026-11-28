@@ -1,0 +1,273 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith segment --help; flagsmith feature --help; flagsmith feature get video_reviews --json
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 575,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   ans
+$ flagsmith segment create --help; flagsmith segment update --help; flagsmith segment list --json; flagsmith environment list --help | head -20; flagsmith flag --help 2>&1 | head -30
+date <segment> [flags]
+
+Examples:
+  # --rules replaces the whole tree
+  flagsmith segment update beta-users --rules @rules.json
+  flagsmith segment update beta-users --description "Updated cohort"
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for update
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+[]
+List environments in the current project
+
+Usage:
+  flagsmith environment list [f
+$ flagsmith segment create --help | head -25; flagsmith flag update --help | head -40; flagsmith environment list; flagsmith flag list
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+Change a flag's state in the current environment
+
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a
+$ flagsmith segment create rollout_25_percent --rules '{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"","value":"25"}],"rules":[]}' --description "25% percentage split for video_reviews gradual rollout" && flagsmith segment get rollout_25_percent
+Error: POST http://localhost:8000/api/v1/projects/575/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith segment list; flagsmith segment create rollout_25_percent --rules '{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","value":"25"}],"rules":[]}'; flagsmith segment list
+No segments.
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/575/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith segment create rollout_25_percent_test; flagsmith segment list
+No segments.
+Error: a segment needs a rule tree — pass --rules
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API bas
+$ flagsmith segment create probe_seg --rules '{"type":"ALL","conditions":[{"operator":"EQUAL","property":"plan","value":"x"}],"rules":[]}'; flagsmith segment list; flagsmith api /projects/575/segments/ --help 2>&1 | head -5
+refused: paths outside the job folder are not allowed
+$ flagsmith segment list; flagsmith api projects/575/segments/ 2>&1 | head -30
+No segments.
+<!doctype html><html lang="en-GB"><head><meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><meta http-equiv="x-ua-compatible" content="ie=edge"><meta name="description" content="Manage your Feature Flags, Feature Toggles and Remote Config in your Mobile, React, React Native, Java, Javascript (Node) and Python projects."><meta property="og:image" content="https://flagsmith.com/static/aa08b77a1a9bca99643945f1f3eeb027/b2d24/social-preview.jpg"><meta property="og:title" content="Flagsmith"><script src="/config/project-overrides"></script><style>
+        @font-face {
+            font-family: 'OpenSans';
+            src: local('OpenSans'),
+            url('/static/fonts/OpenSans-Regular.ttf') format('ttf'),
+            url('/static/fonts/OpenSans-Regular.woff2') format('woff2'),
+            url('/static/fonts/OpenSans-Regular.woff') format('woff');
+            font-weight: normal;
+            font-display:swap;
+        }
+
+        @font-face {
+            font-family: 'OpenSans';
+            src: local('OpenSans'),
+            url('/static/fonts/OpenSans-Regular.woff2') format('woff2'),
+            url('/static/fonts/OpenSans-Regular.woff') format('woff');
+            font-weight: 400;
+            font-display:swap;
+        }
+
+        @font-face {
+            font-family: 'OpenSans';
+            src: local('OpenSans'),
+            url('/
+$ flagsmith api api/v1/projects/575/segments/ 2>&1 | head -c 1500; echo; flagsmith api api/v1/projects/575/segments/ --help 2>&1 | head -20
+{"count":0,"next":null,"previous":null,"results":[]}
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+
+$ flagsmith segment create rollout_25_percent --rules '[{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"25"}],"rules":[]}]'; echo "---"; flagsmith segment list
+---
+No segments.
+Error: parsing --rules: json: cannot unmarshal array into Go value of type api.SegmentRule
+
+$ echo '{"name":"rollout_25_percent","project":575,"rules":[{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"25"}],"rules":[]}]}' | flagsmith api api/v1/projects/575/segments/ --input - 2>&1 | head -c 1500; echo; flagsmith segment list
+{"id":559,"uuid":"36925955-1660-4128-8c27-10410b14af0a","created_at":"2026-11-26T22:29:38.760453Z","updated_at":"2026-11-26T22:29:38.763633Z","name":"rollout_25_percent","description":null,"project":575,"feature":null,"version_of":559,"rules":[{"id":1084,"type":"ALL","rules":[],"conditions":[{"id":703,"operator":"PERCENTAGE_SPLIT","property":null,"value":"25","description":null}]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_25_percent   559   1            
+
+1 segment
+
+$ flagsmith flag update video_reviews --enable --segment rollout_25_percent && flagsmith flag get video_reviews; flagsmith environment list >/dev/null; flagsmith api api/v1/environments/<env-key>/featurestates/ 2>&1 | head -c 1200
+refused: paths outside the job folder are not allowed
+$ flagsmith flag update video_reviews --enable --segment rollout_25_percent; flagsmith flag get video_reviews; flagsmith flag list
+Feature              video_reviews
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+video_reviews   standard   off     -       new
+
+1 flag
+Error: pass --yes to confirm "Update video_reviews for segment rollout_25_percent (559) in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment defa
+$ flagsmith flag update video_reviews --enable --segment rollout_25_percent --yes && flagsmith flag get video_reviews && flagsmith flag list && flagsmith environment list
+Feature    video_reviews
+Type       standard
+Segment    rollout_25_percent (559)
+Priority   0
+State      on
+Value      -
+Feature              video_reviews
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+video_reviews   standard   off     -       new
+
+1 flag
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+✓ Enabled video_reviews for segment rollout_25_percent (559) in environment Development (<env-key>)
+

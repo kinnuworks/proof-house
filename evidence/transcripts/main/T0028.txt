@@ -1,0 +1,49 @@
+$ flagsmith --version; cat flagsmith.json; ls
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 169,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith.json
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/; flagsmith feature create quick_reorder_test --value spotlight --enabled
+[{"id":45,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T21:41:15.833605Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]Feature         quick_reorder_test (170)
+Description     
+Type            standard
+Default value   spotlight
+Enabled         true
+✓ Created feature quick_reorder_test (170)
+
+$ flagsmith feature variant add quick_reorder_test --value cards --key variant_cards --weight 0; flagsmith feature get quick_reorder_test --json
+{
+  "id": 170,
+  "name": "quick_reorder_test",
+  "type": "multivariate",
+  "default_value": "spotlight",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 22,
+      "value": "cards",
+      "weight": 0,
+      "key": "variant_cards"
+    }
+  ]
+}
+✓ Added variant cards (22) to quick_reorder_test
+
+$ E=<env-key>
+echo '{"name":"Item added","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input -
+{"id":22,"name":"Item added","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"},"experiments":[],"created_at":"2026-11-26T21:41:23.371168Z","updated_at":"2026-11-26T21:41:23.371175Z"}
+$ E=<env-key>
+echo '{"feature":170,"name":"Quick reorder: cards vs spotlight","hypothesis":"Showing quick reorder as cards instead of a spotlight will make it easier to add items, increasing the number of identities that add an item.","metrics":[{"metric":22,"expected_direction":"increase"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"spotlight"},"multivariate_feature_state_values":[{"multivariate_feature_option":22,"percentage_allocation":50}]}}' | flagsmith api api/v1/environments/$E/experiments/ --input -
+{"id":22,"feature":170,"name":"Quick reorder: cards vs spotlight","hypothesis":"Showing quick reorder as cards instead of a spotlight will make it easier to add items, increasing the number of identities that add an item.","status":"created","created_at":"2026-11-26T21:41:26.401727Z","updated_at":"2026-11-26T21:41:26.421049Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>
+flagsmith api api/v1/environments/$E/experiments/22/
+{"id":22,"feature":{"id":170,"name":"quick_reorder_test","type":"MULTIVARIATE","initial_value":"spotlight","multivariate_options":[{"id":22,"uuid":"858f3588-0816-4e5c-8029-3b92ff5b3ef3","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"Quick reorder: cards vs spotlight","hypothesis":"Showing quick reorder as cards instead of a spotlight will make it easier to add items, increasing the number of identities that add an item.","status":"created","metrics":[{"id":22,"metric":22,"metric_name":"Item added","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:41:26.404373Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"spotlight"},"multivariate_feature_state_values":[{"multivariate_feature_option":22,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-26T21:41:26.401727Z","updated_at":"2026-11-26T21:41:26.421049Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>
+flagsmith api api/v1/environments/$E/experiments/22/start/ -X POST; flagsmith api api/v1/environments/$E/experiments/22/ --jq .status
+{"id":22,"feature":{"id":170,"name":"quick_reorder_test","type":"MULTIVARIATE","initial_value":"spotlight","multivariate_options":[{"id":22,"uuid":"858f3588-0816-4e5c-8029-3b92ff5b3ef3","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"Quick reorder: cards vs spotlight","hypothesis":"Showing quick reorder as cards instead of a spotlight will make it easier to add items, increasing the number of identities that add an item.","status":"running","metrics":[{"id":22,"metric":22,"metric_name":"Item added","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:41:26.404373Z"}],"created_at":"2026-11-26T21:41:26.401727Z","updated_at":"2026-11-26T21:41:30.587223Z","started_at":"2026-11-26T21:41:30.583226Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}running
+

@@ -1,0 +1,41 @@
+$ cat flagsmith.json; echo; flagsmith flag list; echo; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 700,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+No flags.
+
+No segments.
+
+$ flagsmith feature create invite_flow_test --value compact --enabled && flagsmith feature variant add invite_flow_test --value spotlight --key variant_spotlight --weight 0 && flagsmith feature get invite_flow_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         invite_flow_test (699)
+Description     
+Type            standard
+Default value   compact
+Enabled         true
+✓ Created feature invite_flow_test (699)
+✓ Added variant spotlight (99) to invite_flow_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get invite_flow_test --jq '.' | head -c 3000
+{"default_value":"compact","enabled":true,"id":699,"name":"invite_flow_test","type":"multivariate","variants":[{"id":99,"key":"variant_spotlight","value":"spotlight","weight":0}]}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"plan_upgraded","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"}}
+EOF
+{"id":99,"name":"plan_upgraded","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"},"experiments":[],"created_at":"2026-11-26T22:41:29.883312Z","updated_at":"2026-11-26T22:41:29.883319Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":699,"name":"invite_flow_test test","hypothesis":"Showing the spotlight invite layout instead of the compact one will increase identities who upgrade their plan (plan_upgraded events).","metrics":[{"metric":99,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"compact"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":99,"percentage_allocation":50}]}}
+EOF
+{"id":99,"feature":699,"name":"invite_flow_test test","hypothesis":"Showing the spotlight invite layout instead of the compact one will increase identities who upgrade their plan (plan_upgraded events).","status":"created","created_at":"2026-11-26T22:41:32.336033Z","updated_at":"2026-11-26T22:41:32.354343Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/99/start/ -X POST; echo; flagsmith api api/v1/environments/<env-key>/experiments/99/ --jq .status; flagsmith evaluate invite_flow_test --identity check-1 --jq '{enabled, value}'
+{"id":99,"feature":{"id":699,"name":"invite_flow_test","type":"MULTIVARIATE","initial_value":"compact","multivariate_options":[{"id":99,"uuid":"f4b0fff4-0102-4ced-97ee-683db201617f","type":"unicode","integer_value":null,"string_value":"spotlight","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_spotlight"}]},"name":"invite_flow_test test","hypothesis":"Showing the spotlight invite layout instead of the compact one will increase identities who upgrade their plan (plan_upgraded events).","status":"running","metrics":[{"id":99,"metric":99,"metric_name":"plan_upgraded","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:41:32.337267Z"}],"created_at":"2026-11-26T22:41:32.336033Z","updated_at":"2026-11-26T22:41:33.767576Z","started_at":"2026-11-26T22:41:33.766828Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+running
+{"enabled":true,"value":"spotlight"}
+

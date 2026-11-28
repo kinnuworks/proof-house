@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 442,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+fast_cart   standard   on      list    new
+
+1 flag
+No segments.
+
+$ flagsmith segment create pro_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update fast_cart --segment pro_plan --enable --value bold --yes
+flagsmith evaluate fast_cart --identity c1 --trait plan=pro --jq '{enabled, value}'; flagsmith evaluate fast_cart --identity c2 --trait plan=free --jq '{enabled, value}'
+Segment       pro_plan (426)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  pro
+Feature    fast_cart
+Type       standard
+Segment    pro_plan (426)
+Priority   0
+State      on
+Value      bold
+{"enabled":true,"value":"bold"}
+{"enabled":true,"value":"list"}
+✓ Created segment pro_plan (426)
+✓ Set fast_cart to "bold" for segment pro_plan (426) in environment Development (<env-key>)
+✓ Enabled fast_cart for segment pro_plan (426) in environment Development (<env-key>)
+

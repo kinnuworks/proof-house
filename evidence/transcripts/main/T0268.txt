@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 360,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE     LIFECYCLE
+wishlist_v2   standard   on      minimal   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create enterprise_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"enterprise"}]}]}' && flagsmith flag update wishlist_v2 --segment enterprise_plan --enable --value bold --yes
+flagsmith evaluate wishlist_v2 --identity check-1 --trait plan=enterprise --jq '{enabled, value}'; flagsmith evaluate wishlist_v2 --identity check-2 --trait plan=free --jq '{enabled, value}'
+Segment       enterprise_plan (348)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  enterprise
+Feature    wishlist_v2
+Type       standard
+Segment    enterprise_plan (348)
+Priority   0
+State      on
+Value      bold
+{"enabled":true,"value":"bold"}
+{"enabled":true,"value":"minimal"}
+✓ Created segment enterprise_plan (348)
+✓ Set wishlist_v2 to "bold" for segment enterprise_plan (348) in environment Development (<env-key>)
+✓ Enabled wishlist_v2 for segment enterprise_plan (348) in environment Development (<env-key>)
+

@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 451,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+bulk_export   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create us_in_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"US"},{"operator":"EQUAL","property":"country","value":"IN"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update bulk_export --segment us_in_team --enable --yes
+for t in "country=IN plan=team" "country=US plan=team" "country=US plan=pro" "country=FR plan=team"; do set -- $t; flagsmith evaluate bulk_export --identity c-$1-$2 --trait $1 --trait $2 --jq '{enabled}'; done
+Segment       us_in_team (436)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  US
+    country  EQUAL  IN
+  Any of the below:
+    plan  EQUAL  team
+Feature    bulk_export
+Type       standard
+Segment    us_in_team (436)
+Priority   0
+State      on
+Value      -
+{"enabled":true}
+{"enabled":true}
+{"enabled":false}
+{"enabled":false}
+✓ Created segment us_in_team (436)
+✓ Enabled bulk_export for segment us_in_team (436) in environment Development (<env-key>)
+

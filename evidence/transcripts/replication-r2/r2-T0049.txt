@@ -1,0 +1,133 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith environment list --json 2>&1 | head -c 2000
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 535,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+[
+  {
+    "id": 1069,
+    "uuid": "d3a4b6cc-7c66-4c0f-ba87-c88bc7b7fbe4",
+    "name": "Development",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 535,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  },
+  {
+    "id": 1070,
+    "uuid": "58b29662-b990-41da-9808-2b4c246ff4b4",
+    "name": "Production",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 535,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  }
+]
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/ 2>&1 | head -c 1500; echo ---; flagsmith feature list --json 2>&1 | head -c 1500
+[{"id":153,"warehouse_type":"postgres","status":"errored","status_detail":"Could not connect to the host.","name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:26:47.423533Z","total_events_received":null,"unique_events_count":null,"last_event_received_at":null}]---
+[]
+
+$ flagsmith feature create auto_translate_test --value bold --enabled 2>&1; echo ---; flagsmith feature variant add auto_translate_test --value grid --key variant_grid --weight 0 2>&1; echo ---; flagsmith feature get auto_translate_test --json 2>&1 | head -c 3000
+✓ Created feature auto_translate_test (533)
+Feature         auto_translate_test (533)
+Description     
+Type            standard
+Default value   bold
+Enabled         true
+---
+✓ Added variant grid (75) to auto_translate_test
+---
+{
+  "id": 533,
+  "name": "auto_translate_test",
+  "type": "multivariate",
+  "default_value": "bold",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 75,
+      "value": "grid",
+      "weight": 0,
+      "key": "variant_grid"
+    }
+  ]
+}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name": "signup_completed identities", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "signup_completed"}}
+EOF
+echo; echo ---; flagsmith api api/v1/environments/<env-key>/experiment-metrics/ 2>&1 | head -c 1500
+{"id":75,"name":"signup_completed identities","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"},"experiments":[],"created_at":"2026-11-26T22:26:58.135216Z","updated_at":"2026-11-26T22:26:58.135230Z"}
+---
+{"count":1,"next":null,"previous":null,"results":[{"id":75,"name":"signup_completed identities","description":"","aggregation":"occurrence","direction":"up","definition":{"event":"signup_completed","version":1},"experiments":[],"created_at":"2026-11-26T22:26:58.135216Z","updated_at":"2026-11-26T22:26:58.135230Z"}]}
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --help 2>&1 | head -30; flagsmith api api/v1/environments/<env-key>/experiment-metrics/ -X OPTIONS 2>&1 | head -c 2500
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"labe
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature": 533, "name": "auto_translate_test", "hypothesis": "Showing the grid layout instead of bold will increase the share of identities who complete signup.",
+"metrics": [{"metric": 75, "expected_direction": "increase"}],
+"experiment_rollout": {"enabled": true, "rollout_percentage": 100,
+"feature_state_value": {"type": "string", "value": "bold"},
+"multivariate_feature_state_values": [{"multivariate_feature_option": 75, "percentage_allocation": 50}]}}
+EOF
+{"id":75,"feature":533,"name":"auto_translate_test","hypothesis":"Showing the grid layout instead of bold will increase the share of identities who complete signup.","status":"created","created_at":"2026-11-26T22:27:04.471219Z","updated_at":"2026-11-26T22:27:04.482589Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/75/start/ -X POST 2>&1; echo; echo ---; flagsmith api api/v1/environments/<env-key>/experiments/75/ 2>&1 | head -c 2000
+{"id":75,"feature":{"id":533,"name":"auto_translate_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":75,"uuid":"379a7970-9bcf-4a0f-b104-a9fba3a862f9","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"auto_translate_test","hypothesis":"Showing the grid layout instead of bold will increase the share of identities who complete signup.","status":"running","metrics":[{"id":75,"metric":75,"metric_name":"signup_completed identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:27:04.472042Z"}],"created_at":"2026-11-26T22:27:04.471219Z","updated_at":"2026-11-26T22:27:06.758129Z","started_at":"2026-11-26T22:27:06.756058Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+---
+{"id":75,"feature":{"id":533,"name":"auto_translate_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":75,"uuid":"379a7970-9bcf-4a0f-b104-a9fba3a862f9","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"auto_translate_test","hypothesis":"Showing the grid layout instead of bold will increase the share of identities who complete signup.","status":"running","metrics":[{"id":75,"metric":75,"metric_name":"signup_completed identities","aggregation":"occurrence","direction":"up","expected_direct

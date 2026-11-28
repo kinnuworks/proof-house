@@ -1,0 +1,80 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 366,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+live_chat   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}' && flagsmith flag update live_chat --segment rollout_50_percent --enable --yes
+for i in 1 2 3 4 5 6 7 8; do flagsmith evaluate live_chat --identity s-$i --jq .enabled; done
+false
+false
+false
+false
+false
+false
+false
+false
+Error: POST http://localhost:8000/api/v1/projects/366/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith segment list; flagsmith flag list
+No segments.
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+live_chat   standard   off     -       new
+
+1 flag
+
+$ flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}'; flagsmith segment list
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/366/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/366/segments/ --input - <<'EOF'
+{"name":"rollout_50_percent","project":366,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"","value":"50"}]}]}]}
+EOF
+{"rules":[{"rules":[{"conditions":[{"property":["This field may not be blank."]}]}]}]}
+Error: POST http://localhost:8000/api/v1/projects/366/segments/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/projects/366/segments/ --input - <<'EOF'
+{"name":"rollout_50_percent","project":366,"rules":[{"type":"ALL","rules":[],"conditions":[]},{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}]}
+EOF
+{"id":357,"uuid":"af5d31a5-7bed-4fe9-96ec-67c0cc2601d4","created_at":"2026-11-26T21:59:49.205202Z","updated_at":"2026-11-26T21:59:49.210233Z","name":"rollout_50_percent","description":null,"project":366,"feature":null,"version_of":357,"rules":[{"id":709,"type":"ALL","rules":[],"conditions":[]},{"id":710,"type":"ALL","rules":[{"id":711,"type":"ANY","conditions":[{"id":455,"operator":"PERCENTAGE_SPLIT","property":null,"value":"50","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith api api/v1/projects/366/segments/357/ -X DELETE; flagsmith api api/v1/projects/366/segments/ --input - <<'EOF'
+{"name":"rollout_50_percent","project":366,"rules":[{"type":"ALL","rules":[{"type":"ANY","rules":[],"conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}],"conditions":[]}]}
+EOF
+{"id":358,"uuid":"9bb33b2b-fee8-4995-89bd-8ba5357e5966","created_at":"2026-11-26T21:59:53.526972Z","updated_at":"2026-11-26T21:59:53.542483Z","name":"rollout_50_percent","description":null,"project":366,"feature":null,"version_of":358,"rules":[{"id":712,"type":"ALL","rules":[{"id":713,"type":"ANY","conditions":[{"id":456,"operator":"PERCENTAGE_SPLIT","property":null,"value":"50","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith segment list; flagsmith flag update live_chat --segment rollout_50_percent --enable --yes
+for i in 1 2 3 4 5 6 7 8; do flagsmith evaluate live_chat --identity s-$i --jq .enabled; done; flagsmith flag list
+NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_50_percent   358   1            
+
+1 segment
+Feature    live_chat
+Type       standard
+Segment    rollout_50_percent (358)
+Priority   0
+State      on
+Value      -
+true
+true
+true
+false
+false
+true
+true
+true
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+live_chat   standard   off     -       new
+
+1 flag
+✓ Enabled live_chat for segment rollout_50_percent (358) in environment Development (<env-key>)
+

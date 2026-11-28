@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 403,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+smart_search   standard   on      bold    new
+
+1 flag
+No segments.
+
+$ flagsmith segment create enterprise_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"enterprise"}]}]}' && flagsmith flag update smart_search --segment enterprise_plan --enable --value compact --yes
+flagsmith evaluate smart_search --identity c1 --trait plan=enterprise --jq '{enabled, value}'; flagsmith evaluate smart_search --identity c2 --trait plan=free --jq '{enabled, value}'
+Segment       enterprise_plan (392)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  enterprise
+Feature    smart_search
+Type       standard
+Segment    enterprise_plan (392)
+Priority   0
+State      on
+Value      compact
+{"enabled":true,"value":"compact"}
+{"enabled":true,"value":"bold"}
+✓ Created segment enterprise_plan (392)
+✓ Set smart_search to "compact" for segment enterprise_plan (392) in environment Development (<env-key>)
+✓ Enabled smart_search for segment enterprise_plan (392) in environment Development (<env-key>)
+

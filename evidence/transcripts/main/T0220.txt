@@ -1,0 +1,71 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 324,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+size_guide   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_40_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}' && flagsmith flag update size_guide --segment rollout_40_percent --enable --yes; for i in 1 2 3 4 5 6 7 8; do flagsmith evaluate size_guide --identity s-$i --jq .enabled; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith segment list; flagsmith flag list
+No segments.
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+size_guide   standard   off     -       new
+
+1 flag
+
+$ flagsmith segment create rollout_40_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}'
+Error: POST http://localhost:8000/api/v1/projects/324/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith flag update size_guide --segment rollout_40_percent --enable --yes
+Error: segment "rollout_40_percent" not found in project 324
+Run `flagsmith segment list` to see the segments in this project.
+
+(exit code 1)
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create rollout_40_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}'; flagsmith segment list
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/324/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/324/segments/ --input - <<'EOF'
+{"name":"rollout_40_percent","project":324,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}]}
+EOF
+{"id":318,"uuid":"abc51d75-109a-4f8b-8873-f3a74187f4c6","created_at":"2026-11-26T21:54:59.166318Z","updated_at":"2026-11-26T21:54:59.652257Z","name":"rollout_40_percent","description":null,"project":324,"feature":null,"version_of":318,"rules":[{"id":630,"type":"ALL","rules":[{"id":631,"type":"ANY","conditions":[{"id":402,"operator":"PERCENTAGE_SPLIT","property":null,"value":"40","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith flag update size_guide --segment rollout_40_percent --enable --yes; flagsmith segment list; flagsmith flag list; flagsmith evaluate size_guide --identity s-1 --jq .enabled; flagsmith evaluate size_guide --identity s-2 --jq .enabled; flagsmith evaluate size_guide --identity s-3 --jq .enabled; flagsmith evaluate size_guide --identity s-4 --jq .enabled; flagsmith evaluate size_guide --identity s-5 --jq .enabled; flagsmith evaluate size_guide --identity s-6 --jq .enabled
+Feature    size_guide
+Type       standard
+Segment    rollout_40_percent (318)
+Priority   0
+State      on
+Value      -
+NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_40_percent   318   1            
+
+1 segment
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+size_guide   standard   off     -       new
+
+1 flag
+false
+false
+false
+false
+false
+false
+✓ Enabled size_guide for segment rollout_40_percent (318) in environment Development (<env-key>)
+
+$ seq 7 26 | xargs -I{} flagsmith evaluate size_guide --identity s-{} --jq .enabled | sort | uniq -c
+  10 false
+  10 true
+

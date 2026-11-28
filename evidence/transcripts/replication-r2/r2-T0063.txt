@@ -1,0 +1,113 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith environment list 2>&1 | head -50
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 548,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/ 2>&1 | head -40; echo ---; flagsmith feature list 2>&1 | head -40
+[{"id":157,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:27:40.222590Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]---
+No features.
+
+$ flagsmith feature create store_locator_test --value minimal --enabled && flagsmith feature variant add store_locator_test --value list --key variant_list --weight 0 && flagsmith feature get store_locator_test --json
+Feature         store_locator_test (547)
+Description     
+Type            standard
+Default value   minimal
+Enabled         true
+{
+  "id": 547,
+  "name": "store_locator_test",
+  "type": "multivariate",
+  "default_value": "minimal",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 77,
+      "value": "list",
+      "weight": 0,
+      "key": "variant_list"
+    }
+  ]
+}
+✓ Created feature store_locator_test (547)
+✓ Added variant list (77) to store_locator_test
+
+$ flagsmith api --input - api/v1/environments/<env-key>/experiment-metrics/ <<'EOF'
+{"name": "plan_upgraded identities", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "plan_upgraded"}}
+EOF
+{"id":77,"name":"plan_upgraded identities","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"},"experiments":[],"created_at":"2026-11-26T22:27:48.000311Z","updated_at":"2026-11-26T22:27:48.000325Z"}
+$ flagsmith api --input - api/v1/environments/<env-key>/experiments/ <<'EOF'
+{"feature": 547, "name": "store_locator_test", "hypothesis": "Showing store options as a list instead of the minimal layout will lead more identities to upgrade their plan (plan_upgraded).", "metrics": [{"metric": 77, "expected_direction": "increase"}], "experiment_rollout": {"enabled": true, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": "minimal"}, "multivariate_feature_state_values": [{"multivariate_feature_option": 77, "percentage_allocation": 50}]}}
+EOF
+{"id":77,"feature":547,"name":"store_locator_test","hypothesis":"Showing store options as a list instead of the minimal layout will lead more identities to upgrade their plan (plan_upgraded).","status":"created","created_at":"2026-11-26T22:27:51.085972Z","updated_at":"2026-11-26T22:27:51.101408Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api --input - api/v1/environments/<env-key>/experiments/77/start/ </dev/null; echo; flagsmith api api/v1/environments/<env-key>/experiments/77/ 2>&1; echo; flagsmith feature get store_locator_test --json
+refused: paths outside the job folder are not allowed
+$ flagsmith api --help 2>&1 | head -40
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json              
+$ flagsmith api -X POST api/v1/environments/<env-key>/experiments/77/start/
+{"id":77,"feature":{"id":547,"name":"store_locator_test","type":"MULTIVARIATE","initial_value":"minimal","multivariate_options":[{"id":77,"uuid":"b490a3ab-7d61-40a2-992c-1c86c9abd705","type":"unicode","integer_value":null,"string_value":"list","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_list"}]},"name":"store_locator_test","hypothesis":"Showing store options as a list instead of the minimal layout will lead more identities to upgrade their plan (plan_upgraded).","status":"running","metrics":[{"id":77,"metric":77,"metric_name":"plan_upgraded identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:27:51.087260Z"}],"created_at":"2026-11-26T22:27:51.085972Z","updated_at":"2026-11-26T22:27:56.233879Z","started_at":"2026-11-26T22:27:56.232713Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ --jq '.results[] | select(.feature.name=="store_locator_test") | {env:"production", enabled, value: .feature_state_value}' 2>&1; flagsmith api api/v1/environments/<env-key>/featurestates/ --jq '.results[] | select(.feature.name=="store_locator_test") | {env:"development", enabled, value: .feature_state_value}' 2>&1
+Error: expected an object but got: number (547)
+Error: expected an object but got: number (547)
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ --jq '.results[] | select(.feature == 547) | {enabled, value: .feature_state_value}' 2>&1; echo ---; flagsmith api api/v1/environments/<env-key>/featurestates/ --jq '.results[] | select(.feature == 547) | {enabled, value: .feature_state_value}' 2>&1
+{"enabled":true,"value":"minimal"}
+---
+{"enabled":true,"value":"minimal"}
+
+$ echo PROD; flagsmith api api/v1/environments/<env-key>/featurestates/ --json 2>&1 | head -c 600; echo; echo DEV; flagsmith api api/v1/environments/<env-key>/featurestates/ --json 2>&1 | head -c 600
+PROD
+{"count":1,"next":null,"previous":null,"results":[{"id":1687,"feature_state_value":"minimal","multivariate_feature_state_values":[{"id":230,"multivariate_feature_option":77,"percentage_allocation":0.0}],"identity":null,"deleted_at":null,"uuid":"fdcaf001-1001-4dc3-ad2b-7ffdd7f2e2c0","enabled":true,"created_at":"2026-11-26T22:27:45.738454Z","updated_at":"2026-11-26T22:27:45.738457Z","live_from":"2026-11-26T22:27:45.737608Z","version":1,"feature":547,"environment":1096,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+DEV
+{"count":1,"next":null,"previous":null,"results":[{"id":1686,"feature_state_value":"minimal","multivariate_feature_state_values":[{"id":229,"multivariate_feature_option":77,"percentage_allocation":0.0}],"identity":null,"deleted_at":null,"uuid":"e4fd4f19-5f34-4aa5-a1e1-b054fb8fa2c3","enabled":true,"created_at":"2026-11-26T22:27:45.732015Z","updated_at":"2026-11-26T22:27:45.732021Z","live_from":"2026-11-26T22:27:45.731134Z","version":1,"feature":547,"environment":1095,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api -X PATCH api/v1/environments/<env-key>/featurestates/1687/ -F enabled=false --json 2>&1 | head -c 400; echo; flagsmith api api/v1/environments/<env-key>/featurestates/ --json 2>&1 | head -c 200
+{"feature":547,"enabled":false}
+{"count":1,"next":null,"previous":null,"results":[{"id":1687,"feature_state_value":"minimal","multivariate_feature_state_values":[{"id":230,"multivariate_feature_option":77,"percentage_allocation":0.0
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ --jq '.results[0].enabled' 2>&1; flagsmith api api/v1/environments/<env-key>/featurestates/ --jq '.results[0].enabled' 2>&1; flagsmith api api/v1/environments/<env-key>/experiments/77/ --jq '.status' 2>&1
+false
+true
+running
+

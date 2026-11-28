@@ -1,0 +1,66 @@
+$ cat flagsmith.json; echo; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 565,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+No flags.
+No segments.
+
+$ flagsmith feature create sms_alerts_test --value minimal --enabled && flagsmith feature variant add sms_alerts_test --value grid --key variant_grid --weight 0 && flagsmith feature get sms_alerts_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         sms_alerts_test (564)
+Description     
+Type            standard
+Default value   minimal
+Enabled         true
+✓ Created feature sms_alerts_test (564)
+✓ Added variant grid (80) to sms_alerts_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get sms_alerts_test --jq '{id, mv: .multivariate_options}'; flagsmith api api/v1/features/80/ 2>/dev/null | head -c 0; flagsmith api api/v1/projects/565/features/564/ --jq '.multivariate_options'
+refused: paths outside the job folder are not allowed
+$ flagsmith feature get sms_alerts_test --jq '{id, mv: .multivariate_options}'; flagsmith feature get sms_alerts_test
+{"id":564,"mv":null}
+Feature         sms_alerts_test (564)
+Description     
+Type            multivariate
+Default value   minimal
+Enabled         true
+
+Variants
+  VALUE  WEIGHT  KEY           ID
+  grid   0%      variant_grid  80
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"search_clicked","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"}}
+EOF
+{"id":80,"name":"search_clicked","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T22:28:45.743289Z","updated_at":"2026-11-26T22:28:45.743297Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":564,"name":"sms_alerts_test test","hypothesis":"Showing the grid SMS alerts layout instead of the minimal one will increase search_clicked events per identity.","metrics":[{"metric":80,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"minimal"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":80,"percentage_allocation":50}]}}
+EOF
+{"id":80,"feature":564,"name":"sms_alerts_test test","hypothesis":"Showing the grid SMS alerts layout instead of the minimal one will increase search_clicked events per identity.","status":"created","created_at":"2026-11-26T22:28:48.591907Z","updated_at":"2026-11-26T22:28:48.632991Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/80/start/ -X POST >/dev/null && flagsmith api api/v1/environments/<env-key>/experiments/80/ --jq .status
+refused: paths outside the job folder are not allowed
+$ flagsmith api api/v1/environments/<env-key>/experiments/80/start/ -X POST
+{"id":80,"feature":{"id":564,"name":"sms_alerts_test","type":"MULTIVARIATE","initial_value":"minimal","multivariate_options":[{"id":80,"uuid":"6a60ef16-af1c-470d-971c-26a7ee2deaa6","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"sms_alerts_test test","hypothesis":"Showing the grid SMS alerts layout instead of the minimal one will increase search_clicked events per identity.","status":"running","metrics":[{"id":80,"metric":80,"metric_name":"search_clicked","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:28:48.596539Z"}],"created_at":"2026-11-26T22:28:48.591907Z","updated_at":"2026-11-26T22:28:53.729141Z","started_at":"2026-11-26T22:28:53.726056Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith evaluate sms_alerts_test --identity check-1 --jq '{enabled, value}'; flagsmith evaluate sms_alerts_test --identity check-2 --jq '{enabled, value}'
+{"enabled":true,"value":"minimal"}
+{"enabled":true,"value":"minimal"}
+
+$ for i in 1 2 3 4 5 6 7 8; do flagsmith evaluate sms_alerts_test --identity s-$i --jq .value; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ seq 1 8 | xargs -I{} flagsmith evaluate sms_alerts_test --identity s-{} --jq .value
+minimal
+minimal
+minimal
+minimal
+minimal
+grid
+minimal
+grid
+

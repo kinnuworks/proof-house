@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 210,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+price_banner   standard   on      grid    new
+
+1 flag
+No segments.
+
+$ flagsmith segment create team_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update price_banner --segment team_plan --enable --value minimal --yes
+flagsmith evaluate price_banner --identity check-1 --trait plan=team --jq '{enabled, value}'; flagsmith evaluate price_banner --identity check-2 --trait plan=free --jq '{enabled, value}'
+Segment       team_plan (206)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  team
+Feature    price_banner
+Type       standard
+Segment    team_plan (206)
+Priority   0
+State      on
+Value      minimal
+{"enabled":true,"value":"minimal"}
+{"enabled":true,"value":"grid"}
+✓ Created segment team_plan (206)
+✓ Set price_banner to "minimal" for segment team_plan (206) in environment Development (<env-key>)
+✓ Enabled price_banner for segment team_plan (206) in environment Development (<env-key>)
+

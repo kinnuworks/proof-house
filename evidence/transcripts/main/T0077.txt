@@ -1,0 +1,42 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 214,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create dark_mode_test --value minimal --enabled && flagsmith feature variant add dark_mode_test --value classic --key variant_classic --weight 0 && flagsmith feature get dark_mode_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         dark_mode_test (214)
+Description     
+Type            standard
+Default value   minimal
+Enabled         true
+✓ Created feature dark_mode_test (214)
+✓ Added variant classic (29) to dark_mode_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"checkout_completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"}}
+EOF
+{"id":29,"name":"checkout_completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"},"experiments":[],"created_at":"2026-11-26T21:44:45.620159Z","updated_at":"2026-11-26T21:44:45.620172Z"}
+$ flagsmith feature get dark_mode_test --jq '.multivariate_options' ; flagsmith feature get dark_mode_test --jq '.id'
+null
+214
+
+$ flagsmith api api/v1/projects/214/features/214/mv-options/ 2>&1 | head -c 600; flagsmith api api/v1/projects/214/features/214/ --jq '.multivariate_options'
+{"count":1,"next":null,"previous":null,"results":[{"id":29,"uuid":"d619fe6b-2014-448d-a0dd-5ddd64e7b6a3","type":"unicode","integer_value":null,"string_value":"classic","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_classic","feature":214}]}[{"boolean_value":null,"default_percentage_allocation":0,"id":29,"integer_value":null,"key":"variant_classic","string_value":"classic","type":"unicode","uuid":"d619fe6b-2014-448d-a0dd-5ddd64e7b6a3"}]
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":214,"name":"dark_mode_test test","hypothesis":"Showing the classic theme instead of the minimal theme will increase the number of identities completing checkout.","metrics":[{"metric":29,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"minimal"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":29,"percentage_allocation":50}]}}
+EOF
+{"id":29,"feature":214,"name":"dark_mode_test test","hypothesis":"Showing the classic theme instead of the minimal theme will increase the number of identities completing checkout.","status":"created","created_at":"2026-11-26T21:44:53.883463Z","updated_at":"2026-11-26T21:44:53.911323Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/29/start/ -X POST --jq .status; flagsmith api api/v1/environments/<env-key>/experiments/29/ --jq '{status, metrics}'
+running
+{"metrics":[{"aggregation":"occurrence","created_at":"2026-11-26T21:44:53.886402Z","direction":"up","expected_direction":"increase","id":29,"metric":29,"metric_name":"checkout_completed"}],"status":"running"}
+

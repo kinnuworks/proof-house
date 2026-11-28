@@ -1,0 +1,94 @@
+$ cat flagsmith.json; flagsmith --version; ls; flagsmith feature list --json | head -50
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 434,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith version v2.0.0
+flagsmith.json
+[]
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/warehouse-connections/; flagsmith environment list --project 434
+[{"id":125,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:05:55.827465Z","total_events_received":null,"unique_events_count":null,"last_event_received_at":null}]NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith feature create store_locator_test --value list --enabled && flagsmith feature variant add store_locator_test --value cards --key variant_cards --weight 0 && flagsmith feature get store_locator_test --json
+Feature         store_locator_test (432)
+Description     
+Type            standard
+Default value   list
+Enabled         true
+{
+  "id": 432,
+  "name": "store_locator_test",
+  "type": "multivariate",
+  "default_value": "list",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 61,
+      "value": "cards",
+      "weight": 0,
+      "key": "variant_cards"
+    }
+  ]
+}
+✓ Created feature store_locator_test (432)
+✓ Added variant cards (61) to store_locator_test
+
+$ E=<env-key>; echo '{"name":"Signup completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input -
+{"id":61,"name":"Signup completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"},"experiments":[],"created_at":"2026-11-26T22:07:09.570122Z","updated_at":"2026-11-26T22:07:09.570215Z"}
+$ E=<env-key>; flagsmith api -X OPTIONS api/v1/environments/$E/experiments/ 2>&1 | head -c 3000; flagsmith api --help 2>&1 | head -30
+-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"feature":{"type":"field","required":true,"read_only":false,"label":"Feature"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"hypothesis":{"type":"string","required":true,"read_only":false,"label":"Hypothesis"},"status":{"type":"choice","required":false,"read_only":true,"label":"Status"},"metrics":{"type":"field","required":false,"read_only":false,"label":"Metrics","child":{"type":"nested object","required":false,"read_only":false,"children":{"metric":{"type":"field","required":true,"read_only":false,"label":"Metric"},"expected_direction":{"type":"choice","required":true,"read_only":false,"label":"Expected direction","choices":[{"value":"increase","display_name":"Increase"},{"value":"decrease","display_name":"Decrease"},{"value":"not_increase","display_name":"Should not increase"},{"value":"not_decrease","display_name":"Should not decrease"}]}}}},"experiment_rollout":{"type":"nested object","required":false,"read_only":false,"label":"Experiment rollout","children":{"enabled":{"type":"boolean","required":true,"read_only":false,"label":"Enabled"},"rollout_percentage":{"type":"float","required":true,"read_only":false,"label":"Rollout percentage","min_value":0,"max_value":100},"feature_state_value":{"type":"nested object","required":true,"read_only":false,"label":"Feature state value","children":{"type":{"type":"choice","required":true,"re
+$ E=<env-key>; cat <<'EOF' | flagsmith api api/v1/environments/$E/experiments/ --input -
+{"feature":432,"name":"Store locator: cards vs list","hypothesis":"Showing the store locator results as cards instead of a plain list will make more visitors complete signup, increasing the number of identities sending signup_completed.",
+"metrics":[{"metric":61,"expected_direction":"increase"}],
+"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"list"},"multivariate_feature_state_values":[{"multivariate_feature_option":61,"percentage_allocation":50}]}}
+EOF
+{"id":61,"feature":432,"name":"Store locator: cards vs list","hypothesis":"Showing the store locator results as cards instead of a plain list will make more visitors complete signup, increasing the number of identities sending signup_completed.","status":"created","created_at":"2026-11-26T22:07:29.807688Z","updated_at":"2026-11-26T22:07:30.531801Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/61/start/ -X POST; echo; flagsmith api api/v1/environments/$E/experiments/61/; echo; flagsmith feature get store_locator_test --json --environment <env-key> 2>&1 | head -20
+{"id":61,"feature":{"id":432,"name":"store_locator_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":61,"uuid":"418a4a77-b817-4699-b77f-282391230882","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"Store locator: cards vs list","hypothesis":"Showing the store locator results as cards instead of a plain list will make more visitors complete signup, increasing the number of identities sending signup_completed.","status":"running","metrics":[{"id":61,"metric":61,"metric_name":"Signup completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:07:30.007421Z"}],"created_at":"2026-11-26T22:07:29.807688Z","updated_at":"2026-11-26T22:07:41.165877Z","started_at":"2026-11-26T22:07:41.102955Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":61,"feature":{"id":432,"name":"store_locator_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":61,"uuid":"418a4a77-b817-4699-b77f-282391230882","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"Store locator: cards vs list","hypothesis":"Showing the store locator results as cards instead of a plain list will make more visitors complete signup, increasing the number of identities sending signup_completed.","status"
+$ for e in <env-key> <env-key>; do flagsmith api "api/v1/environments/$e/featurestates/?feature=432" | head -c 600; echo; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=432" | head -c 800; echo; flagsmith flag list --environment <env-key>
+{"count":1,"next":null,"previous":null,"results":[{"id":1331,"feature_state_value":"list","multivariate_feature_state_values":[{"id":182,"multivariate_feature_option":61,"percentage_allocation":0.0}],"identity":null,"deleted_at":null,"uuid":"8c576284-6728-444a-8e0b-510ebd7cfc22","enabled":true,"created_at":"2026-11-26T22:06:36.408214Z","updated_at":"2026-11-26T22:06:36.408239Z","live_from":"2026-11-26T22:06:36.401434Z","version":1,"feature":432,"environment":868,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+NAME                 TYPE           STATE   VALUE   LIFECYCLE
+store_locator_test   multivariate   on      list    new
+
+1 flag
+
+$ flagsmith flag disable store_locator_test --environment <env-key>; flagsmith flag list --environment <env-key>; flagsmith flag list
+NAME                 TYPE           STATE   VALUE   LIFECYCLE
+store_locator_test   multivariate   on      list    new
+
+1 flag
+NAME                 TYPE           STATE   VALUE   LIFECYCLE
+store_locator_test   multivariate   on      list    new
+
+1 flag
+Error: pass --yes to confirm "Update store_locator_test in environment Production (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag disable <feature> [flags]
+
+Examples:
+  flagsmith flag disable onboarding
+  flagsmith flag disable onboarding --segment 12
+
+Flags:
+  -h, --help                help for disable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATIO

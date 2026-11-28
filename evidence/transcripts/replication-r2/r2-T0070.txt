@@ -1,0 +1,57 @@
+$ cat flagsmith.json; echo; flagsmith flag list; echo; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 554,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+No flags.
+
+No segments.
+
+$ flagsmith feature create invite_flow_test --value cards --enabled && flagsmith feature variant add invite_flow_test --value grid --key variant_grid --weight 0 && flagsmith feature get invite_flow_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         invite_flow_test (553)
+Description     
+Type            standard
+Default value   cards
+Enabled         true
+✓ Created feature invite_flow_test (553)
+✓ Added variant grid (78) to invite_flow_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get invite_flow_test; echo ---; flagsmith api api/v1/projects/554/features/553/ --jq '{id, multivariate_options}'
+Feature         invite_flow_test (553)
+Description     
+Type            multivariate
+Default value   cards
+Enabled         true
+
+Variants
+  VALUE  WEIGHT  KEY           ID
+  grid   0%      variant_grid  78
+---
+{"id":553,"multivariate_options":[{"boolean_value":null,"default_percentage_allocation":0,"id":78,"integer_value":null,"key":"variant_grid","string_value":"grid","type":"unicode","uuid":"c1a4b60d-5a0e-4078-b434-ad3c09147fad"}]}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"item_added","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"}}
+EOF
+{"id":78,"name":"item_added","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"},"experiments":[],"created_at":"2026-11-26T22:28:02.943140Z","updated_at":"2026-11-26T22:28:02.943146Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":553,"name":"invite_flow_test A/B","hypothesis":"Showing invitees a grid layout instead of cards will increase the rate of item_added events.",
+ "metrics":[{"metric":78,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"cards"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":78,"percentage_allocation":50}]}}
+EOF
+{"id":78,"feature":553,"name":"invite_flow_test A/B","hypothesis":"Showing invitees a grid layout instead of cards will increase the rate of item_added events.","status":"created","created_at":"2026-11-26T22:28:05.614253Z","updated_at":"2026-11-26T22:28:05.624082Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/78/start/ -X POST; echo; flagsmith api api/v1/environments/<env-key>/experiments/78/ --jq .status; echo; for i in 1 2 3; do flagsmith evaluate invite_flow_test --identity s-$i --jq '{enabled, value}'; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api api/v1/environments/<env-key>/experiments/78/start/ -X POST; echo; flagsmith api api/v1/environments/<env-key>/experiments/78/ --jq .status
+{"id":78,"feature":{"id":553,"name":"invite_flow_test","type":"MULTIVARIATE","initial_value":"cards","multivariate_options":[{"id":78,"uuid":"c1a4b60d-5a0e-4078-b434-ad3c09147fad","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"invite_flow_test A/B","hypothesis":"Showing invitees a grid layout instead of cards will increase the rate of item_added events.","status":"running","metrics":[{"id":78,"metric":78,"metric_name":"item_added","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:28:05.615473Z"}],"created_at":"2026-11-26T22:28:05.614253Z","updated_at":"2026-11-26T22:28:08.873703Z","started_at":"2026-11-26T22:28:08.872546Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+running
+
+$ flagsmith evaluate invite_flow_test --identity check-1 --trait country=IN --jq '{enabled, value}'; flagsmith evaluate invite_flow_test --identity check-2 --trait country=US --jq '{enabled, value}'
+{"enabled":true,"value":"cards"}
+{"enabled":true,"value":"cards"}
+

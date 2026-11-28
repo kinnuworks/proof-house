@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 308,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+wishlist_v2   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create jp_ca_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"JP"},{"operator":"EQUAL","property":"country","value":"CA"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update wishlist_v2 --segment jp_ca_team --enable --yes
+for t in "a JP team" "b CA team" "c US team" "d JP pro"; do set -- $t; flagsmith evaluate wishlist_v2 --identity $1 --trait country=$2 --trait plan=$3 --jq .enabled; done
+Segment       jp_ca_team (302)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  JP
+    country  EQUAL  CA
+  Any of the below:
+    plan  EQUAL  team
+Feature    wishlist_v2
+Type       standard
+Segment    jp_ca_team (302)
+Priority   0
+State      on
+Value      -
+true
+true
+false
+false
+✓ Created segment jp_ca_team (302)
+✓ Enabled wishlist_v2 for segment jp_ca_team (302) in environment Development (<env-key>)
+

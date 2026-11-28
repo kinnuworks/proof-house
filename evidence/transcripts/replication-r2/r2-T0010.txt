@@ -1,0 +1,51 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 505,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+size_guide   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_40_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}' && flagsmith flag update size_guide --segment rollout_40_percent --enable --yes
+Error: POST http://localhost:8000/api/v1/projects/505/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ for i in 1 2 3 4 5 6 7 8; do flagsmith evaluate size_guide --identity s-$i --jq .enabled; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create rollout_40_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}'
+Error: POST http://localhost:8000/api/v1/projects/505/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/projects/505/segments/ --input - <<'EOF'
+{"name":"rollout_40_percent","project":505,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}]}
+EOF
+{"id":482,"uuid":"9528e6dc-7f6f-42b2-ba44-b72bf578bc71","created_at":"2026-11-26T22:24:59.876360Z","updated_at":"2026-11-26T22:24:59.879948Z","name":"rollout_40_percent","description":null,"project":505,"feature":null,"version_of":482,"rules":[{"id":954,"type":"ALL","rules":[{"id":955,"type":"ANY","conditions":[{"id":610,"operator":"PERCENTAGE_SPLIT","property":null,"value":"40","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith flag update size_guide --segment rollout_40_percent --enable --yes
+Feature    size_guide
+Type       standard
+Segment    rollout_40_percent (482)
+Priority   0
+State      on
+Value      -
+✓ Enabled size_guide for segment rollout_40_percent (482) in environment Development (<env-key>)
+
+$ flagsmith evaluate size_guide --identity s-1 --jq .enabled; flagsmith evaluate size_guide --identity s-2 --jq .enabled; flagsmith evaluate size_guide --identity s-3 --jq .enabled; flagsmith evaluate size_guide --identity s-4 --jq .enabled; flagsmith evaluate size_guide --identity s-5 --jq .enabled; flagsmith evaluate size_guide --identity s-6 --jq .enabled; flagsmith evaluate size_guide --identity s-7 --jq .enabled; flagsmith evaluate size_guide --identity s-8 --jq .enabled
+true
+true
+false
+false
+true
+true
+true
+true
+

@@ -1,0 +1,80 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 260,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+invite_flow   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_20_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"20"}]}]}' && flagsmith flag update invite_flow --segment rollout_20_percent --enable --yes
+for i in 1 2 3 4 5 6 7 8 9 10; do flagsmith evaluate invite_flow --identity s-$i --jq .enabled; done
+false
+false
+false
+false
+false
+false
+false
+false
+false
+false
+Error: POST http://localhost:8000/api/v1/projects/260/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create rollout_20_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"20"}]}]}'; flagsmith segment list
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/260/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/260/segments/ --input - <<'EOF' 2>&1 | head -c 1500
+{"name":"rollout_20_percent","project":260,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"","value":"20"}]}]}]}
+EOF
+flagsmith segment list
+{"rules":[{"rules":[{"conditions":[{"property":["This field may not be blank."]}]}]}]}
+Error: POST http://localhost:8000/api/v1/projects/260/segments/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+No segments.
+
+$ flagsmith api api/v1/projects/260/segments/ --input - <<'EOF' 2>&1 | head -c 1500
+{"name":"rollout_20_percent","project":260,"rules":[{"type":"ALL","rules":[],"conditions":[]},{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"20"}]}]}]}
+EOF
+flagsmith segment list
+{"id":258,"uuid":"15e0ff34-f341-44bb-9cb7-49382f7620b0","created_at":"2026-11-26T21:47:25.681162Z","updated_at":"2026-11-26T21:47:25.697859Z","name":"rollout_20_percent","description":null,"project":260,"feature":null,"version_of":258,"rules":[{"id":508,"type":"ALL","rules":[],"conditions":[]},{"id":509,"type":"ALL","rules":[{"id":510,"type":"ANY","conditions":[{"id":324,"operator":"PERCENTAGE_SPLIT","property":null,"value":"20","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_20_percent   258   1            
+
+1 segment
+
+$ flagsmith api api/v1/projects/260/segments/258/ -X DELETE; flagsmith api api/v1/projects/260/segments/ --input - <<'EOF' 2>&1 | head -c 800
+{"name":"rollout_20_percent","project":260,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"20"}]}]}]}
+EOF
+flagsmith segment list
+{"id":259,"uuid":"e3226899-b2e6-4305-b97c-72ac34cb1a2c","created_at":"2026-11-26T21:47:30.399118Z","updated_at":"2026-11-26T21:47:30.409841Z","name":"rollout_20_percent","description":null,"project":260,"feature":null,"version_of":259,"rules":[{"id":511,"type":"ALL","rules":[{"id":512,"type":"ANY","conditions":[{"id":325,"operator":"PERCENTAGE_SPLIT","property":null,"value":"20","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_20_percent   259   1            
+
+1 segment
+
+$ flagsmith flag update invite_flow --segment rollout_20_percent --enable --yes; flagsmith flag list; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do flagsmith evaluate invite_flow --identity s-$i --jq .enabled; done | sort | uniq -c
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith flag update invite_flow --segment rollout_20_percent --enable --yes; flagsmith flag list; seq 1 15 | xargs -I{} flagsmith evaluate invite_flow --identity s-{} --jq .enabled | sort | uniq -c
+Feature    invite_flow
+Type       standard
+Segment    rollout_20_percent (259)
+Priority   0
+State      on
+Value      -
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+invite_flow   standard   off     -       new
+
+1 flag
+  14 false
+   1 true
+✓ Enabled invite_flow for segment rollout_20_percent (259) in environment Development (<env-key>)
+

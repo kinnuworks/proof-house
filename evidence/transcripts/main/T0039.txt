@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 177,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+loyalty_points   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create jp_ca_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"JP"},{"operator":"EQUAL","property":"country","value":"CA"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update loyalty_points --segment jp_ca_team --enable --yes
+for t in "JP team" "CA team" "JP free" "US team"; do set -- $t; flagsmith evaluate loyalty_points --identity c-$1-$2 --trait country=$1 --trait plan=$2 --jq '{enabled}'; done
+Segment       jp_ca_team (173)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  JP
+    country  EQUAL  CA
+  Any of the below:
+    plan  EQUAL  team
+Feature    loyalty_points
+Type       standard
+Segment    jp_ca_team (173)
+Priority   0
+State      on
+Value      -
+{"enabled":true}
+{"enabled":true}
+{"enabled":false}
+{"enabled":false}
+✓ Created segment jp_ca_team (173)
+✓ Enabled loyalty_points for segment jp_ca_team (173) in environment Development (<env-key>)
+

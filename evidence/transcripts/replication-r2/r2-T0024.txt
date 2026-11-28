@@ -1,0 +1,337 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith segment --help; echo ---; flagsmith feature --help; echo ---; flagsmith feature get loyalty_points
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 514,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   an
+$ flagsmith segment create --help; echo ---; flagsmith segment update --help; echo ---; flagsmith segment list; echo ---; flagsmith environment --help; echo ---; flagsmith flag --help 2>&1 | head -40
+ment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+---
+No segments.
+---
+Manage environments in the current project
+
+Usage:
+  flagsmith environment [command] [flags]
+
+Aliases:
+  environment, env
+
+Available Commands:
+  clone       Clone an environment into a new one
+  create      Create an environment (mints a client-side key)
+  delete      Delete an environment
+  document    Output the environment document (JSON for local SDK evaluation)
+  get         Show an environment
+  key         Manage an environment's server-side SDK keys
+  list        List environments in the current project
+  update      Update an environment
+
+Flags:
+  -h, --help   help for environment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path 
+$ flagsmith segment create --help | head -30; echo ---; flagsmith segment update --help | head -40; echo ---; flagsmith flag update --help | head -30; echo ---; flagsmith environment get --help | head -5; flagsmith environment list
+string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+---
+Update a segment's rule tree or fields
+
+Usage:
+  flagsmith segment update <segment> [flags]
+
+Examples:
+  # --rules replaces the whole tree
+  flagsmith segment update beta-users --rules @rules.json
+  flagsmith segment update beta-users --description "Updated cohort"
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for update
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Gl
+$ flagsmith segment create --help | head -25; echo ---; flagsmith segment list --json; echo ---; flagsmith flag list
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+---
+[]
+---
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+loyalty_points   standard   off     -       new
+
+1 flag
+
+$ flagsmith segment create rollout_50_percent --description "50% percentage split for gradual rollout" --rules '{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"","value":"50"}],"rules":[]}' && flagsmith segment get rollout_50_percent
+Error: POST http://localhost:8000/api/v1/projects/514/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith segment list --json; flagsmith segment create rollout_50_percent --rules '{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","value":"50"}],"rules":[]}'; echo "exit=$?"; flagsmith segment list
+[]
+exit=1
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/514/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith segment create rollout_50_percent; echo "exit=$?"; flagsmith segment list
+exit=2
+No segments.
+Error: a segment needs a rule tree — pass --rules
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK 
+$ flagsmith segment create rollout_50_percent --rules '{"type":"ALL","conditions":[],"rules":[]}'; echo "exit=$?"; flagsmith segment list
+Segment       rollout_50_percent (494)
+Description   
+
+All of the below:
+exit=0
+NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_50_percent   494   0            
+
+1 segment
+✓ Created segment rollout_50_percent (494)
+
+$ flagsmith segment update rollout_50_percent --rules '{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"","value":"50"}],"rules":[]}'; echo "exit=$?"; flagsmith segment get rollout_50_percent
+exit=1
+Segment       rollout_50_percent (494)
+Description   
+
+All of the below:
+Error: PUT http://localhost:8000/api/v1/projects/514/segments/494/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+To get segment overrides, run flagsmith flag list --segment 494
+
+
+$ flagsmith segment update rollout_50_percent --rules '{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":50}],"rules":[]}' 2>&1 | tail -3; echo ---; flagsmith segment update rollout_50_percent --rules '{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"$.identity.key","value":"50"}],"rules":[]}' 2>&1 | tail -3; echo ---; flagsmith api /projects/514/segments/494/ 2>&1 | head -30
+refused: paths outside the job folder are not allowed
+$ flagsmith segment update rollout_50_percent --rules '{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":50}],"rules":[]}'; echo "exit=$?"
+exit=1
+Error: PUT http://localhost:8000/api/v1/projects/514/segments/494/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith segment update rollout_50_percent --rules '{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"$.identity.key","value":"50"}],"rules":[]}'; echo "exit=$?"; flagsmith segment update rollout_50_percent --rules '{"type":"ALL","conditions":[{"operator":"EQUAL","property":"plan","value":"x"}],"rules":[]}'; echo "exit=$?"
+Segment       rollout_50_percent (494)
+Description   
+
+All of the below:
+  $.identity.key  PERCENTAGE_SPLIT  50
+exit=0
+Segment       rollout_50_percent (494)
+Description   
+
+All of the below:
+  plan  EQUAL  x
+exit=0
+✓ Updated segment rollout_50_percent (494)
+✓ Updated segment rollout_50_percent (494)
+
+$ flagsmith segment update rollout_50_percent --rules '{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"$.identity.key","value":"50"}],"rules":[]}'; echo "exit=$?"; flagsmith segment get rollout_50_percent --json
+Segment       rollout_50_percent (494)
+Description   
+
+All of the below:
+  $.identity.key  PERCENTAGE_SPLIT  50
+exit=0
+{
+  "id": 494,
+  "name": "rollout_50_percent",
+  "rules": {
+    "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+    "type": "ALL",
+    "conditions": [
+      {
+        "property": "$.identity.key",
+        "operator": "PERCENTAGE_SPLIT",
+        "value": "50"
+      }
+    ]
+  }
+}
+✓ Updated segment rollout_50_percent (494)
+
+$ flagsmith flag update loyalty_points --enable --segment rollout_50_percent; echo "exit=$?"; echo ---; flagsmith flag list --segment 494; echo ---; flagsmith flag get loyalty_points
+exit=2
+---
+No segment overrides.
+---
+Feature              loyalty_points
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Error: pass --yes to confirm "Update loyalty_points for segment rollout_50_percent (494) in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this pr
+$ flagsmith flag update loyalty_points --enable --segment rollout_50_percent --yes; echo "exit=$?"; echo ---; flagsmith flag list --segment 494; echo ---; flagsmith flag get loyalty_points
+Feature    loyalty_points
+Type       standard
+Segment    rollout_50_percent (494)
+Priority   0
+State      on
+Value      -
+exit=0
+---
+NAME             TYPE       STATE   VALUE
+loyalty_points   standard   on      -
+
+1 flag
+---
+Feature              loyalty_points
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+✓ Enabled loyalty_points for segment rollout_50_percent (494) in environment Development (<env-key>)
+
+$ for i in 1 2 3 4 5 6 7 8 9 10 11 12; do flagsmith evaluate --identity user_$i --json --jq '[.[] | select(.feature.name=="loyalty_points") | .enabled] | first' 2>&1; done | sort | uniq -c
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ seq 1 12 | xargs -I{} flagsmith evaluate --identity user_{} --json --jq '[.[] | select(.feature.name=="loyalty_points") | .enabled] | first' 2>&1 | sort | uniq -c
+  12 Error: expected an object but got: string ("https://raw.githubuserco ...")
+
+$ flagsmith evaluate --identity user_1 --json | head -c 600
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-result.json",
+  "flags": {
+    "loyalty_points": {
+      "name": "loyalty_points",
+      "enabled": false,
+      "value": null,
+      "reason": "DEFAULT"
+    }
+  }
+}
+
+$ seq 1 40 | xargs -I{} flagsmith evaluate --identity user_{} --json --jq '.flags.loyalty_points.enabled' 2>&1 | sort | uniq -c
+  22 false
+  18 true
+

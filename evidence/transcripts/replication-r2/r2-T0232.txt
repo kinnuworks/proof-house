@@ -1,0 +1,31 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 673,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+size_guide   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create bronze_group --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"tier","value":"bronze"}]}]}' && flagsmith flag update size_guide --segment bronze_group --enable --yes && flagsmith evaluate size_guide --identity check-1 --trait tier=bronze --jq '{enabled, value}' && flagsmith evaluate size_guide --identity check-2 --trait tier=gold --jq '{enabled, value}'
+Segment       bronze_group (654)
+Description   
+
+All of the below:
+  Any of the below:
+    tier  EQUAL  bronze
+Feature    size_guide
+Type       standard
+Segment    bronze_group (654)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment bronze_group (654)
+✓ Enabled size_guide for segment bronze_group (654) in environment Development (<env-key>)
+

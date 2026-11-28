@@ -1,0 +1,45 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 197,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+order_tracking   standard   on      -       new
+
+1 flag
+NAME    ID    CONDITIONS   DESCRIPTION
+staff   193   1            
+
+1 segment
+
+$ flagsmith flag update order_tracking --disable --yes; flagsmith flag update order_tracking --segment staff --disable --yes
+Feature              order_tracking
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    order_tracking
+Type       standard
+Segment    staff (193)
+Priority   0
+State      off
+Value      -
+✓ Disabled order_tracking in environment Development (<env-key>)
+✓ Disabled order_tracking for segment staff (193) in environment Development (<env-key>)
+
+$ flagsmith evaluate order_tracking --identity a --jq '{enabled, value}'; flagsmith evaluate order_tracking --identity b --trait country=IN --jq '{enabled, value}'
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+
+$ flagsmith segment get staff --jq '.rules' 2>&1 | head -c 600
+{"$schema":"https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule","rules":[{"conditions":[{"operator":"EQUAL","property":"group","value":"staff"}],"type":"ANY"}],"type":"ALL"}
+
+$ flagsmith evaluate order_tracking --identity s --trait group=staff --jq '{enabled, value}'
+{"enabled":false,"value":null}
+

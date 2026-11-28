@@ -1,0 +1,38 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 211,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+promo_ribbon   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create de_gb_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"DE"},{"operator":"EQUAL","property":"country","value":"GB"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update promo_ribbon --segment de_gb_team --enable --yes
+flagsmith evaluate promo_ribbon --identity check-1 --trait country=GB --trait plan=team --jq '{enabled, value}'
+flagsmith evaluate promo_ribbon --identity check-2 --trait country=DE --trait plan=pro --jq '{enabled, value}'
+flagsmith evaluate promo_ribbon --identity check-3 --trait country=US --trait plan=team --jq '{enabled, value}'
+Segment       de_gb_team (209)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  DE
+    country  EQUAL  GB
+  Any of the below:
+    plan  EQUAL  team
+Feature    promo_ribbon
+Type       standard
+Segment    de_gb_team (209)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment de_gb_team (209)
+✓ Enabled promo_ribbon for segment de_gb_team (209) in environment Development (<env-key>)
+

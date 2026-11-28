@@ -1,0 +1,60 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 404,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+quick_reorder   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_25_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"25"}]}]}' && flagsmith flag update quick_reorder --segment rollout_25_percent --enable --yes
+Error: POST http://localhost:8000/api/v1/projects/404/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ for i in 1 2 3 4 5 6 7 8 9 10 11 12; do flagsmith evaluate quick_reorder --identity s-$i --jq .enabled; done | sort | uniq -c
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create rollout_25_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"25"}]}]}'; flagsmith segment list
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/404/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/404/segments/ --input - <<'EOF'
+{"name":"rollout_25_percent","project":404,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"","value":"25"}]}],"conditions":[]}]}
+EOF
+{"rules":[{"rules":[{"conditions":[{"property":["This field may not be blank."]}]}]}]}
+Error: POST http://localhost:8000/api/v1/projects/404/segments/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/projects/404/segments/ --input - <<'EOF'
+{"name":"rollout_25_percent","project":404,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"25"}]}],"conditions":[]}]}
+EOF
+flagsmith segment list
+{"id":395,"uuid":"25d3131c-29cb-45fc-aa9b-8b1cbab9e805","created_at":"2026-11-26T22:02:51.653633Z","updated_at":"2026-11-26T22:02:51.674251Z","name":"rollout_25_percent","description":null,"project":404,"feature":null,"version_of":395,"rules":[{"id":784,"type":"ALL","rules":[{"id":785,"type":"ANY","conditions":[{"id":503,"operator":"PERCENTAGE_SPLIT","property":null,"value":"25","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_25_percent   395   1            
+
+1 segment
+
+$ flagsmith flag update quick_reorder --segment rollout_25_percent --enable --yes; flagsmith flag list; seq 1 12 | xargs -I{} flagsmith evaluate quick_reorder --identity s-{} --jq .enabled | sort | uniq -c
+Feature    quick_reorder
+Type       standard
+Segment    rollout_25_percent (395)
+Priority   0
+State      on
+Value      -
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+quick_reorder   standard   off     -       new
+
+1 flag
+  10 false
+   2 true
+✓ Enabled quick_reorder for segment rollout_25_percent (395) in environment Development (<env-key>)
+

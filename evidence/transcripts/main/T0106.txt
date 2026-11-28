@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 238,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+one_click_pay   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create au_group --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"AU"}]}]}' && flagsmith flag update one_click_pay --segment au_group --enable --yes
+flagsmith evaluate one_click_pay --identity check-1 --trait country=AU --jq '{enabled, value}'
+flagsmith evaluate one_click_pay --identity check-2 --trait country=US --jq '{enabled, value}'
+Segment       au_group (233)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  AU
+Feature    one_click_pay
+Type       standard
+Segment    au_group (233)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment au_group (233)
+✓ Enabled one_click_pay for segment au_group (233) in environment Development (<env-key>)
+

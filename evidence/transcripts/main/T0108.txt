@@ -1,0 +1,60 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 240,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+price_banner   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_40_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}' && flagsmith flag update price_banner --segment rollout_40_percent --enable --yes; for i in 1 2 3 4 5 6 7 8 9 10; do flagsmith evaluate price_banner --identity s-$i --jq .enabled; done | sort | uniq -c
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith segment create rollout_40_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}'
+Error: POST http://localhost:8000/api/v1/projects/240/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create rollout_40_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}'; flagsmith segment list
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/240/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/240/segments/ --input - <<'EOF'
+{"name":"rollout_40_percent","project":240,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"","value":"40"}]}]}]}
+EOF
+{"rules":[{"rules":[{"conditions":[{"property":["This field may not be blank."]}]}]}]}
+Error: POST http://localhost:8000/api/v1/projects/240/segments/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/projects/240/segments/ --input - <<'EOF'
+{"name":"rollout_40_percent","project":240,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}]}
+EOF
+flagsmith segment list
+{"id":238,"uuid":"3acb366d-1968-494f-8d3f-58f070cc5a98","created_at":"2026-11-26T21:46:16.015977Z","updated_at":"2026-11-26T21:46:16.019863Z","name":"rollout_40_percent","description":null,"project":240,"feature":null,"version_of":238,"rules":[{"id":467,"type":"ALL","rules":[{"id":468,"type":"ANY","conditions":[{"id":296,"operator":"PERCENTAGE_SPLIT","property":null,"value":"40","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_40_percent   238   1            
+
+1 segment
+
+$ flagsmith flag update price_banner --segment rollout_40_percent --enable --yes; flagsmith flag list; seq 1 10 | xargs -I{} flagsmith evaluate price_banner --identity s-{} --jq .enabled | sort | uniq -c
+Feature    price_banner
+Type       standard
+Segment    rollout_40_percent (238)
+Priority   0
+State      on
+Value      -
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+price_banner   standard   off     -       new
+
+1 flag
+   5 false
+   5 true
+✓ Enabled price_banner for segment rollout_40_percent (238) in environment Development (<env-key>)
+

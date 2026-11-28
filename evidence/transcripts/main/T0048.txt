@@ -1,0 +1,42 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 185,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+sms_alerts   standard   off     -       new
+
+1 flag
+NAME      ID    CONDITIONS   DESCRIPTION
+qa_team   180   1            
+
+1 segment
+
+$ flagsmith flag update sms_alerts --enable --yes; F=$(flagsmith feature get sms_alerts --jq .id); E=$(flagsmith api api/v1/environments/<env-key>/ --jq .id); echo $F $E; flagsmith api "api/v1/features/feature-segments/?feature=$F&environment=$E" --jq '.results[] | {id, segment}'
+refused: command substitution, process substitution and sudo are not allowed
+$ flagsmith flag update sms_alerts --enable --yes; flagsmith feature get sms_alerts --jq .id; flagsmith api api/v1/environments/<env-key>/ --jq .id
+Feature              sms_alerts
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+184
+369
+✓ Enabled sms_alerts in environment Development (<env-key>)
+
+$ flagsmith api "api/v1/features/feature-segments/?feature=184&environment=369" --jq '.results[] | {id, segment}'
+{"id":196,"segment":180}
+
+$ flagsmith api api/v1/features/feature-segments/196/ -X DELETE; flagsmith feature get sms_alerts --jq .id >/dev/null; flagsmith evaluate sms_alerts --identity a --trait team=qa --jq '{enabled, value}'; flagsmith evaluate sms_alerts --identity b --jq '{enabled, value}'; flagsmith api "api/v1/features/feature-segments/?feature=184&environment=369" --jq '.count'
+refused: paths outside the job folder are not allowed
+$ flagsmith api api/v1/features/feature-segments/196/ -X DELETE; flagsmith evaluate sms_alerts --identity a --trait team=qa --jq '{enabled, value}'; flagsmith evaluate sms_alerts --identity b --jq '{enabled, value}'; flagsmith api "api/v1/features/feature-segments/?feature=184&environment=369" --jq '.count'
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+0
+

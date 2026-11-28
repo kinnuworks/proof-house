@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 473,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+video_reviews   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create ca_gb_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"CA"},{"operator":"EQUAL","property":"country","value":"GB"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update video_reviews --segment ca_gb_team --enable --yes
+for t in "CA team" "GB team" "US team" "CA free"; do set -- $t; flagsmith evaluate video_reviews --identity c-$1-$2 --trait country=$1 --trait plan=$2 --jq '{enabled, value}'; done
+Segment       ca_gb_team (454)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  CA
+    country  EQUAL  GB
+  Any of the below:
+    plan  EQUAL  team
+Feature    video_reviews
+Type       standard
+Segment    ca_gb_team (454)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment ca_gb_team (454)
+✓ Enabled video_reviews for segment ca_gb_team (454) in environment Development (<env-key>)
+

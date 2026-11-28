@@ -1,0 +1,193 @@
+$ flagsmith flag list 2>&1 | head -50; echo ---; flagsmith feature get beta_dashboard --json 2>&1 | head -100
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+beta_dashboard   standard   on      -       new
+
+1 flag
+---
+{
+  "id": 504,
+  "name": "beta_dashboard",
+  "type": "standard",
+  "default_value": null,
+  "enabled": true
+}
+
+$ cat flagsmith.json 2>&1; echo ---; flagsmith --help 2>&1 | head -60
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 506,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+---
+The Flagsmith command-line interface
+
+Usage:
+  flagsmith [command] [flags]
+
+Available Commands:
+  api          Call the Flagsmith API with the CLI's credentials
+  auth         Inspect and manage authentication
+  completion   Generate the autocompletion script for the specified shell
+  config       Show the resolved context and where each value comes from
+  environment  Manage environments in the current project
+  evaluate     Show the flags an SDK resolves for the current environment
+  feature      Manage features in the current project
+  flag         Inspect feature flags in the current environment
+  help         Help about any command
+  init         Bind this directory to a Flagsmith project (writes flagsmith.json)
+  login        Log in to Flagsmith in your browser
+  logout       Log out of an instance and revoke the stored session
+  organisation Manage organisations
+  project      Manage projects
+  segment      Manage segments in the current project
+
+Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+  -h, --help         
+$ flagsmith environment list 2>&1; echo ---; flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=504" 2>&1 | head -150
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+---
+{"count":1,"next":null,"previous":null,"results":[{"id":1547,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"baa4f4d4-1900-4169-99ae-5e56e3ca462b","enabled":true,"created_at":"2026-11-26T22:24:53.636326Z","updated_at":"2026-11-26T22:24:53.636329Z","live_from":"2026-11-26T22:24:53.635947Z","version":1,"feature":504,"environment":1011,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=504&feature_segment__isnull=false" 2>&1 | head -50; echo ---; flagsmith segment list 2>&1; echo ---; flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=504" 2>&1 | head -50
+{"count":1,"next":null,"previous":null,"results":[{"id":1547,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"baa4f4d4-1900-4169-99ae-5e56e3ca462b","enabled":true,"created_at":"2026-11-26T22:24:53.636326Z","updated_at":"2026-11-26T22:24:53.636329Z","live_from":"2026-11-26T22:24:53.635947Z","version":1,"feature":504,"environment":1011,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}---
+NAME           ID    CONDITIONS   DESCRIPTION
+early_access   481   1            
+
+1 segment
+---
+{"count":1,"next":null,"previous":null,"results":[{"id":1548,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"52e10a5c-87f8-4170-9460-dd2d0059322d","enabled":true,"created_at":"2026-11-26T22:24:53.639680Z","updated_at":"2026-11-26T22:24:53.639683Z","live_from":"2026-11-26T22:24:53.639368Z","version":1,"feature":504,"environment":1012,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api "api/v1/features/feature-segments/?feature=504&environment=1011" 2>&1 | head -80; echo ---; flagsmith api "api/v1/features/feature-segments/?feature=504&environment=1012" 2>&1 | head -80
+{"count":1,"next":null,"previous":null,"results":[{"id":543,"uuid":"d6c98828-9dba-468c-9815-e85dd774ade7","segment":481,"priority":0,"environment":1011,"segment_name":"early_access","is_feature_specific":false,"is_system_segment":false,"segment_managed_by":""}]}---
+{"count":1,"next":null,"previous":null,"results":[{"id":544,"uuid":"70c5a494-b840-4f25-9dc2-2cb171cf7784","segment":481,"priority":0,"environment":1012,"segment_name":"early_access","is_feature_specific":false,"is_system_segment":false,"segment_managed_by":""}]}
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature_segment=543" 2>&1 | head -80; echo ---; flagsmith api "api/v1/environments/<env-key>/featurestates/" 2>&1 | head -c 3000
+{"count":1,"next":null,"previous":null,"results":[{"id":1547,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"baa4f4d4-1900-4169-99ae-5e56e3ca462b","enabled":true,"created_at":"2026-11-26T22:24:53.636326Z","updated_at":"2026-11-26T22:24:53.636329Z","live_from":"2026-11-26T22:24:53.635947Z","version":1,"feature":504,"environment":1011,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}---
+{"count":1,"next":null,"previous":null,"results":[{"id":1547,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"baa4f4d4-1900-4169-99ae-5e56e3ca462b","enabled":true,"created_at":"2026-11-26T22:24:53.636326Z","updated_at":"2026-11-26T22:24:53.636329Z","live_from":"2026-11-26T22:24:53.635947Z","version":1,"feature":504,"environment":1011,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api "api/v1/features/featurestates/?environment=1011&feature=504" 2>&1 | head -c 4000; echo; echo ---; flagsmith api "api/v1/features/featurestates/?environment=1011&feature_segment=543" 2>&1 | head -c 2000
+{"count":2,"next":null,"previous":null,"results":[{"id":1547,"feature_state_value":{"type":"unicode","string_value":null,"integer_value":null,"boolean_value":null},"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"baa4f4d4-1900-4169-99ae-5e56e3ca462b","enabled":true,"created_at":"2026-11-26T22:24:53.636326Z","updated_at":"2026-11-26T22:24:53.636329Z","live_from":"2026-11-26T22:24:53.635947Z","version":1,"feature":504,"environment":1011,"identity":null,"feature_segment":null,"change_request":null,"environment_feature_version":null},{"id":1549,"feature_state_value":{"type":"unicode","string_value":null,"integer_value":null,"boolean_value":null},"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"01de6a15-2dfe-4f53-87a9-510201fffde1","enabled":true,"created_at":"2026-11-26T22:24:53.722446Z","updated_at":"2026-11-26T22:24:53.722450Z","live_from":"2026-11-26T22:24:53.722058Z","version":1,"feature":504,"environment":1011,"identity":null,"feature_segment":543,"change_request":null,"environment_feature_version":null}]}
+---
+{"count":1,"next":null,"previous":null,"results":[{"id":1549,"feature_state_value":{"type":"unicode","string_value":null,"integer_value":null,"boolean_value":null},"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"01de6a15-2dfe-4f53-87a9-510201fffde1","enabled":true,"created_at":"2026-11-26T22:24:53.722446Z","updated_at":"2026-11-26T22:24:53.722450Z","live_from":"2026-11-26T22:24:53.722058Z","version":1,"feature":504,"envi
+$ flagsmith feature --help 2>&1 | head -40; flagsmith flag --help 2>&1 | head -30
+Manage features in the current project
+
+Usage:
+  flagsmith feature [command] [flags]
+
+Available Commands:
+  create      Create a feature
+  delete      Delete a feature
+  get         Show a feature and its variants
+  list        List features in the current project
+  update      Update a feature's description or archive state
+  variant     Manage a multivariate feature's variants
+
+Flags:
+  -h, --help   help for feature
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+Use "flagsmith feature [command] --help" for more information about a command.
+Inspect feature flags in the current environment
+
+Usag
+$ flagsmith flag update --help 2>&1 | head -30; flagsmith flag delete --help 2>&1 | head -20
+Change a flag's state in the current environment
+
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment string       target this segment's override (id or name) instead of the environment default
+      --type string          force the value type: string, integer, or boolean
+Delete a flag's segment override in the current environment
+
+Usage:
+  flagsmith flag delete <feature> [flags]
+
+Examples:
+  # remove a segment or identity override (the flag it
+$ flagsmith flag update beta_dashboard --disable --segment early_access 2>&1; echo ---; flagsmith flag disable beta_dashboard 2>&1; echo ---; flagsmith flag get beta_dashboard 2>&1; flagsmith api "api/v1/features/featurestates/?environment=1011&feature=504" --jq '.results[] | {id, enabled, feature_segment}' 2>&1
+lue (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment string       target this segment's override (id or name) instead of the environment default
+      --type string          force the value type: string, integer, or boolean
+      --value string         set the flag value
+      --weight stringArray   set a variant's weight, as <key|id>=<percentage> (repeatable, or comma-separated)
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its c
+$ flagsmith flag update beta_dashboard --disable --segment early_access --yes 2>&1 | head -5; echo ---; flagsmith flag disable beta_dashboard --yes 2>&1 | head -5; echo ---; flagsmith api "api/v1/features/featurestates/?environment=1011&feature=504" --jq '.results[] | {id, enabled, feature_segment}' 2>&1; echo ---; flagsmith api "api/v1/features/featurestates/?environment=1012&feature=504" --jq '.results[] | {id, enabled, feature_segment}' 2>&1
+✓ Disabled beta_dashboard for segment early_access (481) in environment Development (<env-key>)
+Feature    beta_dashboard
+Type       standard
+Segment    early_access (481)
+Priority   0
+---
+✓ Disabled beta_dashboard in environment Development (<env-key>)
+Feature              beta_dashboard
+Description          
+Type                 standard
+State                off
+---
+{"enabled":false,"feature_segment":null,"id":1547}
+{"enabled":false,"feature_segment":543,"id":1549}
+---
+{"enabled":true,"feature_segment":null,"id":1548}
+{"enabled":true,"feature_segment":544,"id":1550}
+

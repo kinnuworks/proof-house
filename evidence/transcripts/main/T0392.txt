@@ -1,0 +1,56 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 464,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create gift_cards_test --value grid --enabled; flagsmith feature variant add gift_cards_test --value spotlight --key variant_spotlight --weight 0; flagsmith feature get gift_cards_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         gift_cards_test (462)
+Description     
+Type            standard
+Default value   grid
+Enabled         true
+✓ Created feature gift_cards_test (462)
+✓ Added variant spotlight (65) to gift_cards_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get gift_cards_test --jq '{id, v: .multivariate_options}'; flagsmith feature get gift_cards_test | head -30
+{"id":462,"v":null}
+Feature         gift_cards_test (462)
+Description     
+Type            multivariate
+Default value   grid
+Enabled         true
+
+Variants
+  VALUE      WEIGHT  KEY                ID
+  spotlight  0%      variant_spotlight  65
+
+$ EK=<env-key>
+flagsmith api api/v1/environments/$EK/experiment-metrics/ --input - <<'EOF'
+{"name":"item_added","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"}}
+EOF
+{"id":65,"name":"item_added","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"},"experiments":[],"created_at":"2026-11-26T22:12:00.153289Z","updated_at":"2026-11-26T22:12:00.153307Z"}
+$ EK=<env-key>
+flagsmith api api/v1/environments/$EK/experiments/ --input - <<'EOF'
+{"feature":462,"name":"gift_cards_test test","hypothesis":"Showing the spotlight layout instead of the grid will increase the number of identities adding items to their cart.","metrics":[{"metric":65,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"grid"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":65,"percentage_allocation":50}]}}
+EOF
+{"id":65,"feature":462,"name":"gift_cards_test test","hypothesis":"Showing the spotlight layout instead of the grid will increase the number of identities adding items to their cart.","status":"created","created_at":"2026-11-26T22:12:03.635046Z","updated_at":"2026-11-26T22:12:03.661694Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ EK=<env-key>
+flagsmith api api/v1/environments/$EK/experiments/65/start/ -X POST --jq .status; flagsmith api api/v1/environments/$EK/experiments/65/ --jq .status; for i in 1 2 3 4 5 6; do flagsmith evaluate gift_cards_test --identity s-$i --jq .value; done
+running
+running
+spotlight
+spotlight
+grid
+spotlight
+grid
+grid
+

@@ -1,0 +1,139 @@
+$ flagsmith --help; flagsmith flag --help; flagsmith feature get auto_translate --json; cat flagsmith.json
+ interface
+
+Usage:
+  flagsmith [command] [flags]
+
+Available Commands:
+  api          Call the Flagsmith API with the CLI's credentials
+  auth         Inspect and manage authentication
+  completion   Generate the autocompletion script for the specified shell
+  config       Show the resolved context and where each value comes from
+  environment  Manage environments in the current project
+  evaluate     Show the flags an SDK resolves for the current environment
+  feature      Manage features in the current project
+  flag         Inspect feature flags in the current environment
+  help         Help about any command
+  init         Bind this directory to a Flagsmith project (writes flagsmith.json)
+  login        Log in to Flagsmith in your browser
+  logout       Log out of an instance and revoke the stored session
+  organisation Manage organisations
+  project      Manage projects
+  segment      Manage segments in the current project
+
+Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+  -h, --help                  help for flagsmith
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-inp
+$ flagsmith flag get auto_translate --json; flagsmith flag delete --help; flagsmith flag update --help
+ide in the current environment
+
+Usage:
+  flagsmith flag delete <feature> [flags]
+
+Examples:
+  # remove a segment or identity override (the flag itself is untouched)
+  flagsmith flag delete onboarding --segment 12
+  flagsmith flag delete onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for delete
+  -i, --identifier string   the identity whose override to delete
+      --segment string      the segment (id or name) whose override to delete
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+Change a flag's state in the current environment
+
+Usage:
+  flagsmith flag update <feature>
+$ flagsmith flag get auto_translate --json; flagsmith segment list
+{
+  "feature": "auto_translate",
+  "type": "standard",
+  "description": "",
+  "enabled": false,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+NAME              ID    CONDITIONS   DESCRIPTION
+design_partners   298   1            
+
+1 segment
+
+$ flagsmith flag enable auto_translate && flagsmith flag delete auto_translate --segment 298 --yes; flagsmith flag get auto_translate --json
+{
+  "feature": "auto_translate",
+  "type": "standard",
+  "description": "",
+  "enabled": false,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+Error: pass --yes to confirm "Update auto_translate in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag enable <feature> [flags]
+
+Examples:
+  flagsmith flag enable onboarding
+
+  # target a segment or identity override
+  flagsmith flag enable onboarding --segment 12
+  flagsmith flag enable onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for enable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation 
+$ flagsmith flag enable auto_translate --yes && flagsmith flag delete auto_translate --segment 298 --yes; flagsmith flag get auto_translate --json
+Feature              auto_translate
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+{
+  "feature": "auto_translate",
+  "type": "standard",
+  "description": "",
+  "enabled": true,
+  "value": null,
+  "segment_overrides": 0,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+✓ Enabled auto_translate in environment Development (<env-key>)
+✓ Deleted auto_translate override for segment design_partners (298) in environment Development (<env-key>)
+

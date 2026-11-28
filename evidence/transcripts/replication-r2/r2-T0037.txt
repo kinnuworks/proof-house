@@ -1,0 +1,32 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 524,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+promo_ribbon   standard   on      bold    new
+
+1 flag
+No segments.
+
+$ flagsmith segment create enterprise_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"enterprise"}]}]}' && flagsmith flag update promo_ribbon --segment enterprise_plan --enable --value minimal --yes && flagsmith evaluate promo_ribbon --identity check-1 --trait plan=enterprise --jq '{enabled, value}' && flagsmith evaluate promo_ribbon --identity check-2 --trait plan=free --jq '{enabled, value}'
+Segment       enterprise_plan (503)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  enterprise
+Feature    promo_ribbon
+Type       standard
+Segment    enterprise_plan (503)
+Priority   0
+State      on
+Value      minimal
+{"enabled":true,"value":"minimal"}
+{"enabled":true,"value":"bold"}
+✓ Created segment enterprise_plan (503)
+✓ Set promo_ribbon to "minimal" for segment enterprise_plan (503) in environment Development (<env-key>)
+✓ Enabled promo_ribbon for segment enterprise_plan (503) in environment Development (<env-key>)
+

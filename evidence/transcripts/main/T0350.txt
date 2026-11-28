@@ -1,0 +1,50 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 427,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create size_guide_test --value compact --enabled && flagsmith feature variant add size_guide_test --value cards --key variant_cards --weight 0 && flagsmith feature get size_guide_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         size_guide_test (428)
+Description     
+Type            standard
+Default value   compact
+Enabled         true
+✓ Created feature size_guide_test (428)
+✓ Added variant cards (60) to size_guide_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get size_guide_test --jq '{id, v: .multivariate_options}'; flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"invite_sent","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"}}
+EOF
+{"id":428,"v":null}
+{"id":60,"name":"invite_sent","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"},"experiments":[],"created_at":"2026-11-26T22:05:37.919554Z","updated_at":"2026-11-26T22:05:37.919578Z"}
+$ flagsmith feature variant list size_guide_test 2>&1 | head; flagsmith api api/v1/projects/427/features/428/mv-options/ 2>&1 | head -c 600
+VALUE   WEIGHT   KEY             ID
+cards   0%       variant_cards   60
+{"count":1,"next":null,"previous":null,"results":[{"id":60,"uuid":"2ebb8564-04b1-401a-b711-0bba80bf0fc5","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards","feature":428}]}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":428,"name":"size_guide_test test","hypothesis":"Showing the size guide as cards instead of compact will increase the number of identities who send an invite.","metrics":[{"metric":60,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"compact"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":60,"percentage_allocation":50}]}}
+EOF
+{"id":60,"feature":428,"name":"size_guide_test test","hypothesis":"Showing the size guide as cards instead of compact will increase the number of identities who send an invite.","status":"created","created_at":"2026-11-26T22:05:44.358454Z","updated_at":"2026-11-26T22:05:44.459114Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=api/v1/environments/<env-key>/experiments/60; flagsmith api $E/start/ -X POST --jq .status; flagsmith api $E/ --jq '{status, metrics, experiment_rollout}'; for i in 1 2 3 4 5 6; do flagsmith evaluate size_guide_test --identity s-$i --jq .value; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api api/v1/environments/<env-key>/experiments/60/start/ -X POST --jq .status; flagsmith api api/v1/environments/<env-key>/experiments/60/ --jq '{status, metrics}'
+running
+{"metrics":[{"aggregation":"occurrence","created_at":"2026-11-26T22:05:44.381975Z","direction":"up","expected_direction":"increase","id":60,"metric":60,"metric_name":"invite_sent"}],"status":"running"}
+
+$ seq 1 6 | xargs -I{} flagsmith evaluate size_guide_test --identity s-{} --jq .value
+compact
+cards
+cards
+cards
+cards
+compact
+

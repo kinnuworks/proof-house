@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 385,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+fast_cart   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create in_audience --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"IN"}]}]}' && flagsmith flag update fast_cart --segment in_audience --enable --yes
+flagsmith evaluate fast_cart --identity check-1 --trait country=IN --jq '{enabled, value}'
+flagsmith evaluate fast_cart --identity check-2 --trait country=US --jq '{enabled, value}'
+Segment       in_audience (373)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  IN
+Feature    fast_cart
+Type       standard
+Segment    in_audience (373)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment in_audience (373)
+✓ Enabled fast_cart for segment in_audience (373) in environment Development (<env-key>)
+

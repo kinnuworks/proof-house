@@ -1,0 +1,43 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 693,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+gift_cards   standard   on      -       new
+
+1 flag
+NAME    ID    CONDITIONS   DESCRIPTION
+staff   672   1            
+
+1 segment
+
+$ flagsmith flag update gift_cards --disable --yes; flagsmith flag update gift_cards --segment staff --disable --yes; flagsmith evaluate gift_cards --identity check-1 --trait country=IN --jq '{enabled, value}'; flagsmith evaluate gift_cards --identity check-2 --trait country=US --jq '{enabled, value}'
+Feature              gift_cards
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    gift_cards
+Type       standard
+Segment    staff (672)
+Priority   0
+State      off
+Value      -
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Disabled gift_cards in environment Development (<env-key>)
+✓ Disabled gift_cards for segment staff (672) in environment Development (<env-key>)
+
+$ flagsmith api api/v1/projects/693/segments/672/ --jq .rules
+[{"conditions":[],"id":1275,"rules":[{"conditions":[{"description":null,"id":838,"operator":"EQUAL","property":"group","value":"staff"}],"id":1276,"type":"ANY"}],"type":"ALL"}]
+
+$ flagsmith evaluate gift_cards --identity staff-check --trait group=staff --jq '{enabled, value}'
+{"enabled":false,"value":null}
+

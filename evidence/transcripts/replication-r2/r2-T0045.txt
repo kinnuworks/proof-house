@@ -1,0 +1,204 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith segment --help; flagsmith feature --help; flagsmith feature get invite_flow --json
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 531,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   an
+$ flagsmith segment create --help; flagsmith segment update --help; flagsmith segment list --json; flagsmith flag --help 2>&1 | head -40; flagsmith environment --help | head -30
+ - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+[]
+Inspect feature flags in the current environment
+
+Usage:
+  flagsmith flag [command] [flags]
+
+Available Commands:
+  delete      Delete a flag's segment override in the current environment
+  disable     Disable a flag (shorthand for `flag update --disable`)
+  enable      Enable a flag (shorthand for `flag update --enable`)
+  get         Show a single flag's state in the current environment
+  list        List every flag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+ 
+$ flagsmith segment create --help | head -40; echo ---; flagsmith segment update --help | head -40; echo ---; flagsmith environment list; flagsmith flag get invite_flow; flagsmith flag update --help | head -30
+--config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+---
+Update a segment's rule tree or fields
+
+Usage:
+  flagsmith segment update <segment> [flags]
+
+Examples:
+  # --rules replaces the whole tree
+  flagsmith segment update beta-users --rules @rules.json
+  flagsmith segment update beta-users --description "Updated cohort"
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for update
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-p
+$ flagsmith segment create --help 2>&1 | head -30; echo ---; flagsmith segment get --help 2>&1 | head -12; flagsmith segment list 2>&1; flagsmith api --help 2>&1 | head -20
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ flagsmith segment create rollout_50_percent --description "50% percentage split for invite_flow gradual rollout" --rules '{"type":"ALL","conditions":[{"property":"","operator":"PERCENTAGE_SPLIT","value":"50"}],"rules":[]}' && flagsmith segment get rollout_50_percent
+Error: POST http://localhost:8000/api/v1/projects/531/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith segment list; flagsmith api api/v1/projects/531/segments/ 2>&1 | head -c 1500; echo; flagsmith api api/v1/projects/531/segments/ -X POST --input - <<< '{"name":"rollout_50_percent","rules":[{"type":"ALL","conditions":[{"property":"","operator":"PERCENTAGE_SPLIT","value":"50"}],"rules":[]}]}' 2>&1 | head -c 1500
+No segments.
+{"count":0,"next":null,"previous":null,"results":[]}
+{"rules":[{"conditions":[{"property":["This field may not be blank."]}]}]}
+Error: POST http://localhost:8000/api/v1/projects/531/segments/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ for body in '{"name":"rollout_50_percent","rules":[{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","value":"50"}],"rules":[]}]}' '{"name":"rollout_50_percent","rules":[{"type":"ALL","conditions":[{"property":null,"operator":"PERCENTAGE_SPLIT","value":"50"}],"rules":[]}]}' '{"name":"rollout_50_percent","rules":[{"type":"ALL","conditions":[{"property":"$.identity.identifier","operator":"PERCENTAGE_SPLIT","value":"50"}],"rules":[]}]}'; do echo "== $body"; flagsmith api api/v1/projects/531/segments/ -X POST --input - <<< "$body" 2>&1 | head -c 600; echo; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api api/v1/projects/531/segments/ -X POST --input - <<< '{"name":"rollout_50_percent","rules":[{"type":"ALL","conditions":[{"operator":"PERCENTAGE_SPLIT","value":"50"}],"rules":[]}]}' 2>&1 | head -c 600
+
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Server Error (500)</title>
+</head>
+<body>
+  <h1>Server Error (500)</h1><p></p>
+</body>
+</html>
+Error: POST http://localhost:8000/api/v1/projects/531/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/531/segments/ -X POST --input - <<< '{"name":"rollout_50_percent","rules":[{"type":"ALL","conditions":[{"property":"$.identity.identifier","operator":"PERCENTAGE_SPLIT","value":"50"}],"rules":[]}]}' 2>&1 | head -c 600
+{"id":514,"uuid":"33d5f45b-fbd4-4c1c-afd3-d6e781865c44","created_at":"2026-11-26T22:26:53.690928Z","updated_at":"2026-11-26T22:26:53.694453Z","name":"rollout_50_percent","description":null,"project":531,"feature":null,"version_of":514,"rules":[{"id":1007,"type":"ALL","rules":[],"conditions":[{"id":650,"operator":"PERCENTAGE_SPLIT","property":"$.identity.identifier","value":"50","description":null}]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith flag update invite_flow --enable --segment rollout_50_percent 2>&1; flagsmith flag get invite_flow; flagsmith flag list 2>&1 | head -5
+Error: pass --yes to confirm "Update invite_flow for segment rollout_50_percent (514) in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment string       target this segment's override (id or name) instead of the environment default
+      --type string          force the value type: string, integer, or boolean
+      --value string         set the flag value
+     
+$ flagsmith flag update invite_flow --enable --segment rollout_50_percent --yes 2>&1 | head -20; echo ---; flagsmith flag get invite_flow; echo ---; flagsmith api api/v1/environments/<env-key>/featurestates/ 2>&1 | head -c 300
+✓ Enabled invite_flow for segment rollout_50_percent (514) in environment Development (<env-key>)
+Feature    invite_flow
+Type       standard
+Segment    rollout_50_percent (514)
+Priority   0
+State      on
+Value      -
+---
+Feature              invite_flow
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+{"count":1,"next":null,"previous":null,"results":[{"id":1627,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"a4aadb06-6254-4fc9-972e-4831bcb37d44","enabled":false,"created_at":"2026-11-26T22:26:32.423082Z","updated_at":"2026-11-26T22:26:32.

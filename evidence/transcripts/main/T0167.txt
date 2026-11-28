@@ -1,0 +1,46 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 286,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+ai_summary   standard   off     -       new
+
+1 flag
+NAME      ID    CONDITIONS   DESCRIPTION
+qa_team   281   1            
+
+1 segment
+
+$ flagsmith flag update ai_summary --enable --yes; F=$(flagsmith feature get ai_summary --jq .id); E=$(flagsmith api api/v1/environments/<env-key>/ --jq .id); echo $F $E; flagsmith api "api/v1/features/feature-segments/?feature=$F&environment=$E" --jq '.results[] | {id, segment}'
+refused: command substitution, process substitution and sudo are not allowed
+$ flagsmith flag update ai_summary --enable --yes; flagsmith feature get ai_summary --jq .id; flagsmith api api/v1/environments/<env-key>/ --jq .id
+Feature              ai_summary
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+285
+571
+✓ Enabled ai_summary in environment Development (<env-key>)
+
+$ flagsmith api "api/v1/features/feature-segments/?feature=285&environment=571" --jq '.results[] | {id, segment}'
+{"id":309,"segment":281}
+
+$ flagsmith api api/v1/features/feature-segments/309/ -X DELETE; flagsmith evaluate ai_summary --identity a --trait team=qa --jq '{enabled, value}'; flagsmith evaluate ai_summary --identity b --jq '{enabled, value}'; flagsmith feature get ai_summary | grep overrides
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+
+(exit code 1)
+$ flagsmith feature get ai_summary | grep -i overrides
+
+(exit code 1)
+$ flagsmith api "api/v1/features/feature-segments/?feature=285&environment=571" --jq '.count'
+0
+

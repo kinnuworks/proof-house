@@ -1,0 +1,65 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 320,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+live_chat   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create us_br_pro --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"US"},{"operator":"EQUAL","property":"country","value":"BR"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update live_chat --segment us_br_pro --enable --yes
+for t in "US pro" "BR pro" "US free" "IN pro"; do set -- $t; echo $t; flagsmith evaluate live_chat --identity c-$1-$2 --trait country=$1 --trait plan=$2 --jq '{enabled, value}' -c; done
+ants allocated
+  flagsmith evaluate --identity user-123
+
+  # a what-if: overlay traits without persisting the identity
+  flagsmith evaluate --identity user-123 --trait plan=premium --trait age=42
+
+  # one feature, for scripting
+  flagsmith eval onboarding --identity user-123 --jq .value
+
+  # bootstrap a frontend SDK (can be provided as state)
+  flagsmith eval --js > state.json
+
+  # gate a script on a flag: a disabled flag fails
+  flagsmith eval new-pipeline --test && ./deploy.sh
+
+Flags:
+  -h, --help                help for evaluate
+  -i, --identity string     resolve for this identifier
+      --js                  output the state a Flagsmith frontend SDK hydrates from
+      --persist             persist the identity and its traits instead of evaluating transiently
+      --test                with a named feature: fail when the flag is disabled
+      --trait stringArray   trait key=value to evaluate with (repeatable)
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail
+$ flagsmith segment list; for t in "US pro" "BR pro" "US free" "IN pro"; do set -- $t; echo $t; flagsmith evaluate live_chat --identity c-$1-$2 --trait country=$1 --trait plan=$2 --jq '{enabled, value}'; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith segment list
+NAME        ID    CONDITIONS   DESCRIPTION
+us_br_pro   313   3            
+
+1 segment
+
+$ flagsmith evaluate live_chat --identity a1 --trait country=US --trait plan=pro --jq .enabled
+true
+
+$ flagsmith evaluate live_chat --identity a2 --trait country=BR --trait plan=pro --jq .enabled
+true
+
+$ flagsmith evaluate live_chat --identity a3 --trait country=US --trait plan=free --jq .enabled
+false
+
+$ flagsmith evaluate live_chat --identity a4 --trait country=IN --trait plan=pro --jq .enabled
+false
+

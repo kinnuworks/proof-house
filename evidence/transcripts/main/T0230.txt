@@ -1,0 +1,122 @@
+$ flagsmith flag --help; flagsmith segment --help; cat flagsmith.json; flagsmith flag get quick_reorder --json
+Inspect feature flags in the current environment
+
+Usage:
+  flagsmith flag [command] [flags]
+
+Available Commands:
+  delete      Delete a flag's segment override in the current environment
+  disable     Disable a flag (shorthand for `flag update --disable`)
+  enable      Enable a flag (shorthand for `flag update --enable`)
+  get         Show a single flag's state in the current environment
+  list        List every flag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --
+$ flagsmith flag delete --help; flagsmith flag update --help; flagsmith flag get quick_reorder --json --segment qa_team 2>&1 | head -30
+ in the current environment
+
+Usage:
+  flagsmith flag delete <feature> [flags]
+
+Examples:
+  # remove a segment or identity override (the flag itself is untouched)
+  flagsmith flag delete onboarding --segment 12
+  flagsmith flag delete onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for delete
+  -i, --identifier string   the identity whose override to delete
+      --segment string      the segment (id or name) whose override to delete
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+Change a flag's state in the current environment
+
+Usage:
+  flagsmith flag update <feature> [f
+$ flagsmith flag enable quick_reorder && flagsmith flag delete quick_reorder --segment qa_team --yes; flagsmith flag get quick_reorder --json
+{
+  "feature": "quick_reorder",
+  "type": "standard",
+  "description": "",
+  "enabled": false,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+Error: pass --yes to confirm "Update quick_reorder in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag enable <feature> [flags]
+
+Examples:
+  flagsmith flag enable onboarding
+
+  # target a segment or identity override
+  flagsmith flag enable onboarding --segment 12
+  flagsmith flag enable onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for enable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation st
+$ flagsmith flag enable quick_reorder --yes && flagsmith flag delete quick_reorder --segment qa_team --yes; flagsmith flag get quick_reorder --json; flagsmith flag get quick_reorder --segment qa_team --json
+Feature              quick_reorder
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+{
+  "feature": "quick_reorder",
+  "type": "standard",
+  "description": "",
+  "enabled": true,
+  "value": null,
+  "segment_overrides": 0,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+✓ Enabled quick_reorder in environment Development (<env-key>)
+✓ Deleted quick_reorder override for segment qa_team (320) in environment Development (<env-key>)
+Error: "quick_reorder" has no override for segment 320 in Development (<env-key>)
+
+(exit code 1)

@@ -1,0 +1,38 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 617,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+beta_dashboard   standard   off     -       new
+
+1 flag
+NAME             ID    CONDITIONS   DESCRIPTION
+internal_staff   598   1            
+
+1 segment
+
+$ flagsmith flag update beta_dashboard --enable --yes; flagsmith feature get beta_dashboard --jq .id; flagsmith api api/v1/environments/<env-key>/ --jq .id
+Feature              beta_dashboard
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+615
+1233
+✓ Enabled beta_dashboard in environment Development (<env-key>)
+
+$ flagsmith api "api/v1/features/feature-segments/?feature=615&environment=1233" --jq '.results[] | {id, segment}'
+{"id":671,"segment":598}
+
+$ flagsmith api api/v1/features/feature-segments/671/ -X DELETE; flagsmith api "api/v1/features/feature-segments/?feature=615&environment=1233" --jq '.count'; flagsmith evaluate beta_dashboard --identity check-1 --trait country=IN --jq '{enabled, value}'; flagsmith evaluate beta_dashboard --identity check-2 --trait country=US --jq '{enabled, value}'
+0
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+

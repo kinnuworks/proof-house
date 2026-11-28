@@ -1,0 +1,52 @@
+$ cat flagsmith.json; echo; flagsmith flag list; echo; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 646,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+No flags.
+
+No segments.
+
+$ flagsmith feature create quick_reorder_test --value grid --enabled && flagsmith feature variant add quick_reorder_test --value spotlight --key variant_spotlight --weight 0 && flagsmith feature get quick_reorder_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         quick_reorder_test (645)
+Description     
+Type            standard
+Default value   grid
+Enabled         true
+✓ Created feature quick_reorder_test (645)
+✓ Added variant spotlight (91) to quick_reorder_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get quick_reorder_test --jq '.' | head -c 1500; echo; flagsmith api api/v1/projects/646/features/645/ --jq '{id, variants: [.multivariate_options[]? | {id, key}]}'
+{"default_value":"grid","enabled":true,"id":645,"name":"quick_reorder_test","type":"multivariate","variants":[{"id":91,"key":"variant_spotlight","value":"spotlight","weight":0}]}
+
+{"id":645,"variants":[{"id":91,"key":"variant_spotlight"}]}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"plan_upgraded","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"}}
+EOF
+{"id":91,"name":"plan_upgraded","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"},"experiments":[],"created_at":"2026-11-26T22:35:57.059724Z","updated_at":"2026-11-26T22:35:57.059730Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":645,"name":"quick_reorder_test test","hypothesis":"Showing the spotlight reorder layout instead of the grid will increase plan upgrades by making quick reordering more visible.",
+"metrics":[{"metric":91,"expected_direction":"increase"}],
+"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"grid"},
+"multivariate_feature_state_values":[{"multivariate_feature_option":91,"percentage_allocation":50}]}}
+EOF
+{"id":91,"feature":645,"name":"quick_reorder_test test","hypothesis":"Showing the spotlight reorder layout instead of the grid will increase plan upgrades by making quick reordering more visible.","status":"created","created_at":"2026-11-26T22:35:59.718371Z","updated_at":"2026-11-26T22:35:59.723305Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/91/start/ -X POST; flagsmith api api/v1/environments/<env-key>/experiments/91/ --jq .status
+{"id":91,"feature":{"id":645,"name":"quick_reorder_test","type":"MULTIVARIATE","initial_value":"grid","multivariate_options":[{"id":91,"uuid":"4beeebbf-6c7e-41e8-8e1e-65e48a043d46","type":"unicode","integer_value":null,"string_value":"spotlight","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_spotlight"}]},"name":"quick_reorder_test test","hypothesis":"Showing the spotlight reorder layout instead of the grid will increase plan upgrades by making quick reordering more visible.","status":"running","metrics":[{"id":91,"metric":91,"metric_name":"plan_upgraded","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:35:59.718779Z"}],"created_at":"2026-11-26T22:35:59.718371Z","updated_at":"2026-11-26T22:36:01.089750Z","started_at":"2026-11-26T22:36:01.088962Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}running
+
+$ for i in 1 2 3 4 5 6; do flagsmith evaluate quick_reorder_test --identity ab-$i --jq .value; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ seq 1 6 | xargs -I{} flagsmith evaluate quick_reorder_test --identity ab-{} --jq .value
+grid
+spotlight
+grid
+grid
+spotlight
+spotlight
+

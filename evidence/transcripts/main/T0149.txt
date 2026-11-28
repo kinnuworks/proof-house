@@ -1,0 +1,34 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 271,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE     LIFECYCLE
+size_guide   standard   on      compact   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create team_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update size_guide --segment team_plan --enable --value classic --yes
+flagsmith evaluate size_guide --identity check-1 --trait plan=team --jq '{enabled, value}'
+flagsmith evaluate size_guide --identity check-2 --trait plan=free --jq '{enabled, value}'
+Segment       team_plan (265)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  team
+Feature    size_guide
+Type       standard
+Segment    team_plan (265)
+Priority   0
+State      on
+Value      classic
+{"enabled":true,"value":"classic"}
+{"enabled":true,"value":"compact"}
+✓ Created segment team_plan (265)
+✓ Set size_guide to "classic" for segment team_plan (265) in environment Development (<env-key>)
+✓ Enabled size_guide for segment team_plan (265) in environment Development (<env-key>)
+

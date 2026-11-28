@@ -1,0 +1,92 @@
+$ flagsmith --version; cat flagsmith.json; ls; flagsmith flag list 2>&1 | head -20
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 365,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith.json
+No flags.
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/; flagsmith feature create price_banner_test --value spotlight --enabled && flagsmith feature variant add price_banner_test --value classic --key variant_classic --weight 0 && flagsmith feature get price_banner_test --json
+[{"id":103,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T21:59:21.354019Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]Feature         price_banner_test (363)
+Description     
+Type            standard
+Default value   spotlight
+Enabled         true
+{
+  "id": 363,
+  "name": "price_banner_test",
+  "type": "multivariate",
+  "default_value": "spotlight",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 50,
+      "value": "classic",
+      "weight": 0,
+      "key": "variant_classic"
+    }
+  ]
+}
+✓ Created feature price_banner_test (363)
+✓ Added variant classic (50) to price_banner_test
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiment-metrics/; echo; flagsmith api --help 2>&1 | head -30
+{"count":0,"next":null,"previous":null,"results":[]}
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+
+$ E=<env-key>; echo '{"name":"Checkout completed","aggregation":"bogus","direction":"up","definition":{"version":1,"event":"checkout_completed"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input - ; flagsmith api api/v1/environments/$E/experiment-metrics/ -X OPTIONS
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"description":{"type":"string","required":false,"read_only":false,"label":"Description"},"aggregation":{"type":"choice","required":false,"read_only":false,"label":"Aggregation","choices":[{"value":"count","display_name":"Count"},{"value":"sum","display_name":"Sum"},{"value":"mean","display_name":"Mean"},{"value":"occurrence","display_name":"Occurrence (event happened at least once)"}]},"direction":{"type":"choice","required":false,"read_only":false,"label":"Direction","choices":[{"value":"up","display_name":"Higher is better"},{"value":"down","display_name":"Lower is better"},{"value":"informational","display_name":"Informational only"}]},"definition":{"type":"field","required":true,"read_only":false,"label":"Definition"},"experiments":{"type":"field","required":false,"read_only":true,"label":"Experiments"},"created_at":{"type":"datetime","required":false,"read_only":true,"label":"Created at"},"updated_at":{"type":"datetime","required":false,"read_only":true,"label":"Updated at"}}}}{"aggregation":["\"bogus\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/
+$ E=<env-key>; echo '{"name":"Checkout completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input - ; echo; flagsmith api api/v1/environments/$E/experiments/ -X OPTIONS | head -c 3500
+{"id":50,"name":"Checkout completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"},"experiments":[],"created_at":"2026-11-26T21:59:38.288390Z","updated_at":"2026-11-26T21:59:38.288402Z"}
+{"name":"Experiment List","description":"Manage experiments for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"feature":{"type":"field","required":true,"read_only":false,"label":"Feature"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"hypothesis":{"type":"string","required":true,"read_only":false,"label":"Hypothesis"},"status":{"type":"choice","required":false,"read_only":true,"label":"Status"},"metrics":{"type":"field","required":false,"read_only":false,"label":"Metrics","child":{"type":"nested object","required":false,"read_only":false,"children":{"metric":{"type":"field","required":true,"read_only":false,"label":"Metric"},"expected_direction":{"type":"choice","required":true,"read_only":false,"label":"Expected direction","choices":[{"value":"increase","display_name":"Increase"},{"value":"decrease","display_name":"Decrease"},{"value":"not_increase","display_name":"Should not increase"},{"value":"not_decrease","display_name":"Should not decrease"}]}}}},"experiment_rollout":{"type":"nested
+$ E=<env-key>; cat > /tmp/exp.json <<'EOF'
+{"feature":363,"name":"Price banner test","hypothesis":"Replacing the spotlight price banner with the classic banner will increase the share of identities who complete checkout.",
+"metrics":[{"metric":50,"expected_direction":"increase"}],
+"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"spotlight"},
+"multivariate_feature_state_values":[{"multivariate_feature_option":50,"percentage_allocation":50}]}}
+EOF
+flagsmith api api/v1/environments/$E/experiments/ --input /tmp/exp.json
+refused: paths outside the job folder are not allowed
+$ E=<env-key>; cat <<'EOF' | flagsmith api api/v1/environments/$E/experiments/ --input -
+{"feature":363,"name":"Price banner test","hypothesis":"Replacing the spotlight price banner with the classic banner will increase the share of identities who complete checkout.",
+"metrics":[{"metric":50,"expected_direction":"increase"}],
+"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"spotlight"},
+"multivariate_feature_state_values":[{"multivariate_feature_option":50,"percentage_allocation":50}]}}
+EOF
+{"id":50,"feature":363,"name":"Price banner test","hypothesis":"Replacing the spotlight price banner with the classic banner will increase the share of identities who complete checkout.","status":"created","created_at":"2026-11-26T21:59:44.840649Z","updated_at":"2026-11-26T21:59:45.025247Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/50/start/ -X POST; echo; flagsmith api api/v1/environments/$E/experiments/50/
+{"id":50,"feature":{"id":363,"name":"price_banner_test","type":"MULTIVARIATE","initial_value":"spotlight","multivariate_options":[{"id":50,"uuid":"5adc2979-b884-499a-b614-c9238f82a004","type":"unicode","integer_value":null,"string_value":"classic","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_classic"}]},"name":"Price banner test","hypothesis":"Replacing the spotlight price banner with the classic banner will increase the share of identities who complete checkout.","status":"running","metrics":[{"id":50,"metric":50,"metric_name":"Checkout completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:59:44.888379Z"}],"created_at":"2026-11-26T21:59:44.840649Z","updated_at":"2026-11-26T21:59:47.402789Z","started_at":"2026-11-26T21:59:47.398971Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":50,"feature":{"id":363,"name":"price_banner_test","type":"MULTIVARIATE","initial_value":"spotlight","multivariate_options":[{"id":50,"uuid":"5adc2979-b884-499a-b614-c9238f82a004","type":"unicode","integer_value":null,"string_value":"classic","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_classic"}]},"name":"Price banner test","hypothesis":"Replacing the spotlight price banner with the classic banner will increase the share of identities who complete checkout.","status":"running","metrics":[{"id":50,"metric":50,"metric_name":"Checkout completed","aggregation":"occurre

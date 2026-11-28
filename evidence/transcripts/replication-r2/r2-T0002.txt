@@ -1,0 +1,32 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 498,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+store_locator   standard   on      cards   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create enterprise_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"enterprise"}]}]}' && flagsmith flag update store_locator --segment enterprise_plan --enable --value spotlight --yes && flagsmith evaluate store_locator --identity check-1 --trait plan=enterprise --jq '{enabled, value}' && flagsmith evaluate store_locator --identity check-2 --trait plan=free --jq '{enabled, value}'
+Segment       enterprise_plan (475)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  enterprise
+Feature    store_locator
+Type       standard
+Segment    enterprise_plan (475)
+Priority   0
+State      on
+Value      spotlight
+{"enabled":true,"value":"spotlight"}
+{"enabled":true,"value":"cards"}
+✓ Created segment enterprise_plan (475)
+✓ Set store_locator to "spotlight" for segment enterprise_plan (475) in environment Development (<env-key>)
+✓ Enabled store_locator for segment enterprise_plan (475) in environment Development (<env-key>)
+

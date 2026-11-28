@@ -1,0 +1,207 @@
+$ flagsmith --version; flagsmith flag --help; flagsmith feature get live_chat --json 2>&1 | head -c 3000
+flagsmith version v2.0.0
+Inspect feature flags in the current environment
+
+Usage:
+  flagsmith flag [command] [flags]
+
+Available Commands:
+  delete      Delete a flag's segment override in the current environment
+  disable     Disable a flag (shorthand for `flag update --disable`)
+  enable      Enable a flag (shorthand for `flag update --enable`)
+  get         Show a single flag's state in the current environment
+  list        List every flag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSM
+$ cat flagsmith.json 2>&1; flagsmith segment --help 2>&1 | head -40
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 610,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirma
+$ flagsmith flag get live_chat --json 2>&1; echo ---; flagsmith environment list --project 610 2>&1; echo ---; flagsmith api "/environments/<env-key>/featurestates/?feature=608" 2>&1 | head -c 4000
+refused: paths outside the job folder are not allowed
+$ flagsmith flag get live_chat --json 2>&1; echo ---; flagsmith environment list --project 610 2>&1; echo ---; flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=608" 2>&1 | head -c 4000
+{
+  "feature": "live_chat",
+  "type": "standard",
+  "description": "",
+  "enabled": false,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+---
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+---
+{"count":1,"next":null,"previous":null,"results":[{"id":1873,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"766ce16e-c124-4966-8f97-092c4aa7592f","enabled":false,"created_at":"2026-11-26T22:32:25.118455Z","updated_at":"2026-11-26T22:32:25.118466Z","live_from":"2026-11-26T22:32:25.116132Z","version":1,"feature":608,"environment":1219,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=608&page_size=100" 2>&1 | head -c 200; echo; echo ---; flagsmith segment list --json 2>&1 | head -c 3000
+{"count":1,"next":null,"previous":null,"results":[{"id":1873,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"766ce16e-c124-4966-8f97-092c4aa
+---
+[
+  {
+    "id": 589,
+    "name": "internal_staff",
+    "rules": {
+      "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+      "type": "ALL",
+      "rules": [
+        {
+          "type": "ANY",
+          "conditions": [
+            {
+              "property": "group",
+              "operator": "EQUAL",
+              "value": "internal_staff"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
+
+$ flagsmith api "api/v1/features/featurestates/?environment=1219&feature=608" 2>&1 | head -c 3000; echo; echo ---; flagsmith flag update --help 2>&1 | head -40
+{"count":2,"next":null,"previous":null,"results":[{"id":1873,"feature_state_value":{"type":"unicode","string_value":null,"integer_value":null,"boolean_value":null},"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"766ce16e-c124-4966-8f97-092c4aa7592f","enabled":false,"created_at":"2026-11-26T22:32:25.118455Z","updated_at":"2026-11-26T22:32:25.118466Z","live_from":"2026-11-26T22:32:25.116132Z","version":1,"feature":608,"environment":1219,"identity":null,"feature_segment":null,"change_request":null,"environment_feature_version":null},{"id":1876,"feature_state_value":{"type":"unicode","string_value":null,"integer_value":null,"boolean_value":null},"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"42290999-4e85-4c00-a93a-300eb0950ffa","enabled":true,"created_at":"2026-11-26T22:32:25.415783Z","updated_at":"2026-11-26T22:32:25.415797Z","live_from":"2026-11-26T22:32:25.413681Z","version":1,"feature":608,"environment":1219,"identity":null,"feature_segment":661,"change_request":null,"environment_feature_version":null}]}
+---
+Change a flag's state in the current environment
+
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity o
+$ flagsmith api "api/v1/features/feature-segments/?feature=608&environment=1219" 2>&1 | head -c 1500; echo; echo ---; flagsmith flag delete --help 2>&1 | head -25
+{"count":1,"next":null,"previous":null,"results":[{"id":661,"uuid":"87df8a90-f05f-4362-af22-a08f1f295b34","segment":589,"priority":0,"environment":1219,"segment_name":"internal_staff","is_feature_specific":false,"is_system_segment":false,"segment_managed_by":""}]}
+---
+Delete a flag's segment override in the current environment
+
+Usage:
+  flagsmith flag delete <feature> [flags]
+
+Examples:
+  # remove a segment or identity override (the flag itself is untouched)
+  flagsmith flag delete onboarding --segment 12
+  flagsmith flag delete onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for delete
+  -i, --identifier string   the identity whose override to delete
+      --segment string      the segment (id or name) whose override to delete
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string     
+$ flagsmith flag enable live_chat 2>&1 && flagsmith flag delete live_chat --segment internal_staff --yes 2>&1; echo ---; flagsmith flag get live_chat --json 2>&1; flagsmith api "api/v1/features/feature-segments/?feature=608&environment=1219" 2>&1 | head -c 300
+Error: pass --yes to confirm "Update live_chat in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag enable <feature> [flags]
+
+Examples:
+  flagsmith flag enable onboarding
+
+  # target a segment or identity override
+  flagsmith flag enable onboarding --segment 12
+  flagsmith flag enable onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for enable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_
+$ flagsmith flag enable live_chat --yes 2>&1 && flagsmith flag delete live_chat --segment internal_staff --yes 2>&1; echo ---; flagsmith flag get live_chat --json 2>&1; flagsmith api "api/v1/features/feature-segments/?feature=608&environment=1219" 2>&1 | head -c 300
+✓ Enabled live_chat in environment Development (<env-key>)
+Feature              live_chat
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+✓ Deleted live_chat override for segment internal_staff (589) in environment Development (<env-key>)
+---
+{
+  "feature": "live_chat",
+  "type": "standard",
+  "description": "",
+  "enabled": true,
+  "value": null,
+  "segment_overrides": 0,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+{"count":0,"next":null,"previous":null,"results":[]}

@@ -1,0 +1,31 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 519,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+order_tracking   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create team_group --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update order_tracking --segment team_group --enable --yes && flagsmith evaluate order_tracking --identity check-1 --trait plan=team --jq '{enabled, value}' && flagsmith evaluate order_tracking --identity check-2 --trait plan=pro --jq '{enabled, value}'
+Segment       team_group (496)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  team
+Feature    order_tracking
+Type       standard
+Segment    team_group (496)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment team_group (496)
+✓ Enabled order_tracking for segment team_group (496) in environment Development (<env-key>)
+

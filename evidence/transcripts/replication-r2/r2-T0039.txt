@@ -1,0 +1,36 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 526,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+loyalty_points   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create jp_ca_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"JP"},{"operator":"EQUAL","property":"country","value":"CA"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update loyalty_points --segment jp_ca_team --enable --yes
+Segment       jp_ca_team (506)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  JP
+    country  EQUAL  CA
+  Any of the below:
+    plan  EQUAL  team
+Feature    loyalty_points
+Type       standard
+Segment    jp_ca_team (506)
+Priority   0
+State      on
+Value      -
+✓ Created segment jp_ca_team (506)
+✓ Enabled loyalty_points for segment jp_ca_team (506) in environment Development (<env-key>)
+
+$ flagsmith evaluate loyalty_points --identity check-1 --trait country=JP --trait plan=team --jq '{enabled, value}'; flagsmith evaluate loyalty_points --identity check-2 --trait country=US --trait plan=team --jq '{enabled, value}'
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+

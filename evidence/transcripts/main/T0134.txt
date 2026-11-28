@@ -1,0 +1,32 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 259,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+auto_translate   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create bronze_cohort --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"tier","value":"bronze"}]}]}' && flagsmith flag update auto_translate --segment bronze_cohort --enable --yes
+flagsmith evaluate auto_translate --identity check-1 --trait tier=bronze --jq '{enabled, value}'; flagsmith evaluate auto_translate --identity check-2 --trait tier=gold --jq '{enabled, value}'
+Segment       bronze_cohort (253)
+Description   
+
+All of the below:
+  Any of the below:
+    tier  EQUAL  bronze
+Feature    auto_translate
+Type       standard
+Segment    bronze_cohort (253)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment bronze_cohort (253)
+✓ Enabled auto_translate for segment bronze_cohort (253) in environment Development (<env-key>)
+

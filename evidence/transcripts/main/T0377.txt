@@ -1,0 +1,40 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 453,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+wishlist_v2   standard   off     -       new
+
+1 flag
+NAME             ID    CONDITIONS   DESCRIPTION
+internal_staff   435   1            
+
+1 segment
+
+$ flagsmith flag update wishlist_v2 --enable --yes; F=$(flagsmith feature get wishlist_v2 --jq .id); E=$(flagsmith api api/v1/environments/<env-key>/ --jq .id); echo $F $E; flagsmith api "api/v1/features/feature-segments/?feature=$F&environment=$E" --jq '.results[] | {id, segment}'
+refused: command substitution, process substitution and sudo are not allowed
+$ flagsmith flag update wishlist_v2 --enable --yes; flagsmith feature get wishlist_v2 --jq .id; flagsmith api api/v1/environments/<env-key>/ --jq .id
+Feature              wishlist_v2
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+451
+905
+✓ Enabled wishlist_v2 in environment Development (<env-key>)
+
+$ flagsmith api "api/v1/features/feature-segments/?feature=451&environment=905" --jq '.results[] | {id, segment}'
+{"id":487,"segment":435}
+
+$ flagsmith api api/v1/features/feature-segments/487/ -X DELETE; flagsmith evaluate wishlist_v2 --identity a --trait staff=true --jq '{enabled, value}'; flagsmith evaluate wishlist_v2 --identity b --jq '{enabled, value}'; flagsmith api "api/v1/features/feature-segments/?feature=451&environment=905" --jq '.results|length'
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+0
+

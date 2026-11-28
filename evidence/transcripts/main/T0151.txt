@@ -1,0 +1,38 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 273,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+price_banner   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create in_us_pro --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"IN"},{"operator":"EQUAL","property":"country","value":"US"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update price_banner --segment in_us_pro --enable --yes
+flagsmith evaluate price_banner --identity c1 --trait country=IN --trait plan=pro --jq '{enabled, value}'
+flagsmith evaluate price_banner --identity c2 --trait country=US --trait plan=free --jq '{enabled, value}'
+flagsmith evaluate price_banner --identity c3 --trait country=FR --trait plan=pro --jq '{enabled, value}'
+Segment       in_us_pro (269)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  IN
+    country  EQUAL  US
+  Any of the below:
+    plan  EQUAL  pro
+Feature    price_banner
+Type       standard
+Segment    in_us_pro (269)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment in_us_pro (269)
+✓ Enabled price_banner for segment in_us_pro (269) in environment Development (<env-key>)
+

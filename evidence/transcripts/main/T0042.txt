@@ -1,0 +1,49 @@
+$ flagsmith --version; cat flagsmith.json; ls
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 179,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith.json
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/; flagsmith feature list 2>&1 | head -20
+[{"id":49,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T21:41:38.273240Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]No features.
+
+$ flagsmith feature create promo_ribbon_test --value compact --enabled && flagsmith feature variant add promo_ribbon_test --value spotlight --key variant_spotlight --weight 0 && flagsmith feature get promo_ribbon_test --json
+Feature         promo_ribbon_test (179)
+Description     
+Type            standard
+Default value   compact
+Enabled         true
+{
+  "id": 179,
+  "name": "promo_ribbon_test",
+  "type": "multivariate",
+  "default_value": "compact",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 24,
+      "value": "spotlight",
+      "weight": 0,
+      "key": "variant_spotlight"
+    }
+  ]
+}
+✓ Created feature promo_ribbon_test (179)
+✓ Added variant spotlight (24) to promo_ribbon_test
+
+$ E=<env-key>
+echo '{"name":"Checkout completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input -
+{"id":24,"name":"Checkout completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"},"experiments":[],"created_at":"2026-11-26T21:41:47.560449Z","updated_at":"2026-11-26T21:41:47.560480Z"}
+$ E=<env-key>
+echo '{"feature":179,"name":"Promo ribbon test","hypothesis":"Showing the spotlight promo ribbon instead of the compact one will increase the share of identities who complete checkout.","metrics":[{"metric":24,"expected_direction":"increase"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"compact"},"multivariate_feature_state_values":[{"multivariate_feature_option":24,"percentage_allocation":50}]}}' | flagsmith api api/v1/environments/$E/experiments/ --input -
+{"id":24,"feature":179,"name":"Promo ribbon test","hypothesis":"Showing the spotlight promo ribbon instead of the compact one will increase the share of identities who complete checkout.","status":"created","created_at":"2026-11-26T21:41:50.958909Z","updated_at":"2026-11-26T21:41:50.967578Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>
+flagsmith api api/v1/environments/$E/experiments/24/
+{"id":24,"feature":{"id":179,"name":"promo_ribbon_test","type":"MULTIVARIATE","initial_value":"compact","multivariate_options":[{"id":24,"uuid":"a0d57685-8803-418a-bfa2-48562fffc46a","type":"unicode","integer_value":null,"string_value":"spotlight","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_spotlight"}]},"name":"Promo ribbon test","hypothesis":"Showing the spotlight promo ribbon instead of the compact one will increase the share of identities who complete checkout.","status":"created","metrics":[{"id":24,"metric":24,"metric_name":"Checkout completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:41:50.960180Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"compact"},"multivariate_feature_state_values":[{"multivariate_feature_option":24,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-26T21:41:50.958909Z","updated_at":"2026-11-26T21:41:50.967578Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>
+flagsmith api -X POST api/v1/environments/$E/experiments/24/start/ 2>&1 || flagsmith api --help | head -30
+{"id":24,"feature":{"id":179,"name":"promo_ribbon_test","type":"MULTIVARIATE","initial_value":"compact","multivariate_options":[{"id":24,"uuid":"a0d57685-8803-418a-bfa2-48562fffc46a","type":"unicode","integer_value":null,"string_value":"spotlight","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_spotlight"}]},"name":"Promo ribbon test","hypothesis":"Showing the spotlight promo ribbon instead of the compact one will increase the share of identities who complete checkout.","status":"running","metrics":[{"id":24,"metric":24,"metric_name":"Checkout completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:41:50.960180Z"}],"created_at":"2026-11-26T21:41:50.958909Z","updated_at":"2026-11-26T21:41:54.760433Z","started_at":"2026-11-26T21:41:54.758727Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}

@@ -1,0 +1,46 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 623,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+dark_mode   standard   on      -       new
+
+1 flag
+NAME    ID    CONDITIONS   DESCRIPTION
+staff   603   1            
+
+1 segment
+
+$ flagsmith feature get dark_mode --jq .id; flagsmith api api/v1/environments/<env-key>/ --jq .id
+621
+1245
+
+$ flagsmith flag update dark_mode --disable --yes; flagsmith flag update dark_mode --segment staff --disable --yes
+Feature              dark_mode
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    dark_mode
+Type       standard
+Segment    staff (603)
+Priority   0
+State      off
+Value      -
+✓ Disabled dark_mode in environment Development (<env-key>)
+✓ Disabled dark_mode for segment staff (603) in environment Development (<env-key>)
+
+$ flagsmith evaluate dark_mode --identity check-1 --jq '{enabled, value}'; flagsmith flag list
+{"enabled":false,"value":null}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+dark_mode   standard   off     -       new
+
+1 flag
+

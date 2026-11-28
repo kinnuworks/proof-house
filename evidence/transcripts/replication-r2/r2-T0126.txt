@@ -1,0 +1,58 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith environment list 2>&1 | head -50
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 594,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith feature list 2>&1 | head -50
+No features.
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/ 2>&1 | head -40
+[{"id":171,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:31:12.527759Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]
+$ flagsmith feature create bulk_export_test --value cards --enabled 2>&1; flagsmith feature variant add bulk_export_test --value list --key variant_list --weight 0 2>&1; flagsmith feature get bulk_export_test --json 2>&1
+✓ Created feature bulk_export_test (593)
+Feature         bulk_export_test (593)
+Description     
+Type            standard
+Default value   cards
+Enabled         true
+✓ Added variant list (84) to bulk_export_test
+{
+  "id": 593,
+  "name": "bulk_export_test",
+  "type": "multivariate",
+  "default_value": "cards",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 84,
+      "value": "list",
+      "weight": 0,
+      "key": "variant_list"
+    }
+  ]
+}
+
+$ flagsmith api --input - api/v1/environments/<env-key>/experiment-metrics/ 2>&1 <<'EOF'
+{"name": "search_clicked identities", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "search_clicked"}}
+EOF
+{"id":84,"name":"search_clicked identities","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T22:31:41.745256Z","updated_at":"2026-11-26T22:31:41.745277Z"}
+$ flagsmith api --input - api/v1/environments/<env-key>/experiments/ 2>&1 <<'EOF'
+{"feature": 593, "name": "bulk_export_test", "hypothesis": "Showing search results as a list instead of cards increases search_clicked by identities, because users can scan more results at once.", "metrics": [{"metric": 84, "expected_direction": "increase"}], "experiment_rollout": {"enabled": true, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": "cards"}, "multivariate_feature_state_values": [{"multivariate_feature_option": 84, "percentage_allocation": 50}]}}
+EOF
+{"id":84,"feature":593,"name":"bulk_export_test","hypothesis":"Showing search results as a list instead of cards increases search_clicked by identities, because users can scan more results at once.","status":"created","created_at":"2026-11-26T22:31:44.973883Z","updated_at":"2026-11-26T22:31:45.057309Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api --input - api/v1/environments/<env-key>/experiments/84/start/ 2>&1 <<'EOF'
+{}
+EOF
+echo ---; flagsmith api api/v1/environments/<env-key>/experiments/84/ 2>&1
+{"id":84,"feature":{"id":593,"name":"bulk_export_test","type":"MULTIVARIATE","initial_value":"cards","multivariate_options":[{"id":84,"uuid":"91452301-9ffa-4be2-81b1-9108f6c11a8e","type":"unicode","integer_value":null,"string_value":"list","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_list"}]},"name":"bulk_export_test","hypothesis":"Showing search results as a list instead of cards increases search_clicked by identities, because users can scan more results at once.","status":"running","metrics":[{"id":84,"metric":84,"metric_name":"search_clicked identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:31:44.979232Z"}],"created_at":"2026-11-26T22:31:44.973883Z","updated_at":"2026-11-26T22:31:47.579650Z","started_at":"2026-11-26T22:31:47.566445Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}---
+{"id":84,"feature":{"id":593,"name":"bulk_export_test","type":"MULTIVARIATE","initial_value":"cards","multivariate_options":[{"id":84,"uuid":"91452301-9ffa-4be2-81b1-9108f6c11a8e","type":"unicode","integer_value":null,"string_value":"list","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_list"}]},"name":"bulk_export_test","hypothesis":"Showing search results as a list instead of cards increases search_clicked by identities, because users can scan more results at once.","status":"running","metrics":[{"id":84,"metric":84,"metric_name":"search_clicked identities","ag

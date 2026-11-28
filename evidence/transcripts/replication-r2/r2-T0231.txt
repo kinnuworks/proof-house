@@ -1,0 +1,48 @@
+$ cat flagsmith.json; echo; flagsmith flag list; echo; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 672,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+No flags.
+
+No segments.
+
+$ flagsmith feature create gift_cards_test --value classic --enabled && flagsmith feature variant add gift_cards_test --value minimal --key variant_minimal --weight 0 && flagsmith feature get gift_cards_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         gift_cards_test (670)
+Description     
+Type            standard
+Default value   classic
+Enabled         true
+✓ Created feature gift_cards_test (670)
+✓ Added variant minimal (96) to gift_cards_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get gift_cards_test --jq '{id, mv: .multivariate_options}'; flagsmith api api/v1/environments/<env-key>/ --jq .id
+{"id":670,"mv":null}
+1343
+
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=670" --jq '.results[] | {id, mv: .multivariate_feature_state_values}'; flagsmith api api/v1/projects/672/features/670/ --jq '{id, mv: .multivariate_options}'
+{"id":2070,"mv":[{"id":286,"multivariate_feature_option":96,"percentage_allocation":0}]}
+{"id":670,"mv":[{"boolean_value":null,"default_percentage_allocation":0,"id":96,"integer_value":null,"key":"variant_minimal","string_value":"minimal","type":"unicode","uuid":"218a28ed-7a2a-47c5-b236-49b897a259c6"}]}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"plan_upgraded","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"}}
+EOF
+{"id":96,"name":"plan_upgraded","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"},"experiments":[],"created_at":"2026-11-26T22:38:25.123351Z","updated_at":"2026-11-26T22:38:25.123993Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":670,"name":"gift_cards_test test","hypothesis":"Showing the minimal gift card design will increase plan upgrades compared with the classic design.","metrics":[{"metric":96,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"classic"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":96,"percentage_allocation":50}]}}
+EOF
+{"id":96,"feature":670,"name":"gift_cards_test test","hypothesis":"Showing the minimal gift card design will increase plan upgrades compared with the classic design.","status":"created","created_at":"2026-11-26T22:38:36.126183Z","updated_at":"2026-11-26T22:38:39.815595Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/96/start/ -X POST; flagsmith api api/v1/environments/<env-key>/experiments/96/ --jq .status
+{"id":96,"feature":{"id":670,"name":"gift_cards_test","type":"MULTIVARIATE","initial_value":"classic","multivariate_options":[{"id":96,"uuid":"218a28ed-7a2a-47c5-b236-49b897a259c6","type":"unicode","integer_value":null,"string_value":"minimal","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_minimal"}]},"name":"gift_cards_test test","hypothesis":"Showing the minimal gift card design will increase plan upgrades compared with the classic design.","status":"running","metrics":[{"id":96,"metric":96,"metric_name":"plan_upgraded","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:38:36.179290Z"}],"created_at":"2026-11-26T22:38:36.126183Z","updated_at":"2026-11-26T22:38:49.532582Z","started_at":"2026-11-26T22:38:49.270549Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}running
+
+$ flagsmith evaluate gift_cards_test --identity check-1 --jq '{enabled, value}'; flagsmith evaluate gift_cards_test --identity check-2 --jq '{enabled, value}'
+{"enabled":true,"value":"minimal"}
+{"enabled":true,"value":"classic"}
+

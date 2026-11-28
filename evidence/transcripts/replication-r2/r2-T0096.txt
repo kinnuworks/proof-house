@@ -1,0 +1,41 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 572,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+promo_ribbon   standard   on      -       new
+
+1 flag
+NAME    ID    CONDITIONS   DESCRIPTION
+staff   549   1            
+
+1 segment
+
+$ flagsmith flag update promo_ribbon --disable --yes && flagsmith flag update promo_ribbon --segment staff --disable --yes && flagsmith flag list && flagsmith evaluate promo_ribbon --identity check-staff --trait staff=true --jq '{enabled, value}'; flagsmith evaluate promo_ribbon --identity check-other --jq '{enabled, value}'
+Feature              promo_ribbon
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    promo_ribbon
+Type       standard
+Segment    staff (549)
+Priority   0
+State      off
+Value      -
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+promo_ribbon   standard   off     -       new
+
+1 flag
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Disabled promo_ribbon in environment Development (<env-key>)
+✓ Disabled promo_ribbon for segment staff (549) in environment Development (<env-key>)
+

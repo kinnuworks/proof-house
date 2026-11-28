@@ -1,0 +1,161 @@
+$ flagsmith --help; cat flagsmith.json; flagsmith flag list; flagsmith segment --help
+The Flagsmith command-line interface
+
+Usage:
+  flagsmith [command] [flags]
+
+Available Commands:
+  api          Call the Flagsmith API with the CLI's credentials
+  auth         Inspect and manage authentication
+  completion   Generate the autocompletion script for the specified shell
+  config       Show the resolved context and where each value comes from
+  environment  Manage environments in the current project
+  evaluate     Show the flags an SDK resolves for the current environment
+  feature      Manage features in the current project
+  flag         Inspect feature flags in the current environment
+  help         Help about any command
+  init         Bind this directory to a Flagsmith project (writes flagsmith.json)
+  login        Log in to Flagsmith in your browser
+  logout       Log out of an instance and revoke the stored session
+  organisation Manage organisations
+  project      Manage projects
+  segment      Manage segments in the current project
+
+Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+  -h, --help                  help for flagsmith
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_J
+$ flagsmith segment create --help; flagsmith feature --help; flagsmith segment list
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ flagsmith segment create pro_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"property":"plan","operator":"EQUAL","value":"pro"}]}]}' --json; flagsmith feature get store_locator --json
+{
+  "id": 452,
+  "name": "pro_plan",
+  "rules": {
+    "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+    "type": "ALL",
+    "rules": [
+      {
+        "type": "ANY",
+        "conditions": [
+          {
+            "property": "plan",
+            "operator": "EQUAL",
+            "value": "pro"
+          }
+        ]
+      }
+    ]
+  }
+}
+{
+  "id": 469,
+  "name": "store_locator",
+  "type": "standard",
+  "default_value": "cards",
+  "enabled": true
+}
+✓ Created segment pro_plan (452)
+
+$ echo '{"feature_segment":{"feature":469,"segment":452,"environment":null},"enabled":true,"feature_state_value":{"type":"unicode","string_value":"list"}}' >/dev/null
+flagsmith api "/api/v1/features/featurestates/?environment=<env-key>&feature=469" | head -c 1500; flagsmith api "/api/v1/environments/<env-key>/" | head -c 600
+refused: paths outside the job folder are not allowed
+$ flagsmith api --help
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json              
+$ flagsmith api "api/v1/environments/<env-key>/" --jq '.id'; 
+941
+
+$ echo '{"feature":469,"segment":452,"environment":941,"priority":0}' | flagsmith api api/v1/features/feature-segments/ --input - 
+{"id":511,"uuid":"52e92158-0530-4f79-9595-c73bad46f612","feature":469,"segment":452,"environment":941,"priority":0}
+$ echo '{"feature":469,"environment":941,"feature_segment":511,"enabled":true,"feature_state_value":{"type":"unicode","string_value":"list"}}' | flagsmith api api/v1/features/featurestates/ --input - ; echo; flagsmith evaluate --identity u1 --json | head -30
+{"id":1454,"feature_state_value":{"type":"unicode","string_value":"list","integer_value":null,"boolean_value":null},"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"c16632ba-76be-47d2-b20e-3df47e24880b","enabled":true,"created_at":"2026-11-26T22:12:29.634359Z","updated_at":"2026-11-26T22:12:29.634447Z","live_from":"2026-11-26T22:12:29.632859Z","version":1,"feature":469,"environment":941,"identity":null,"feature_segment":511,"change_request":null,"environment_feature_version":null}
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-result.json",
+  "flags": {
+    "store_locator": {
+      "name": "store_locator",
+      "enabled": true,
+      "value": "cards",
+      "reason": "DEFAULT"
+    }
+  }
+}
+
+$ flagsmith evaluate --help | grep -i -E "trait|identity"; flagsmith evaluate --identity u1 --trait plan=pro --json | grep -A4 store_locator
+  flagsmith evaluate --identity user-123
+  # a what-if: overlay traits without persisting the identity
+  flagsmith evaluate --identity user-123 --trait plan=premium --trait age=42
+  flagsmith eval onboarding --identity user-123 --jq .value
+  -i, --identity string     resolve for this identifier
+      --persist             persist the identity and its traits instead of evaluating transiently
+      --trait stringArray   trait key=value to evaluate with (repeatable)
+    "store_locator": {
+      "name": "store_locator",
+      "enabled": true,
+      "value": "list",
+      "reason": "TARGETING_MATCH; segment=pro_plan"
+    }
+

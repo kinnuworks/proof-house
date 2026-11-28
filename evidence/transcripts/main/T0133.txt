@@ -1,0 +1,90 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith environment list --json 2>&1 | head -50
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 258,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+[
+  {
+    "id": 515,
+    "uuid": "3f5b8787-1680-425a-b7f7-6cdd272d9ac1",
+    "name": "Development",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 258,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  },
+  {
+    "id": 516,
+    "uuid": "7fd94727-1039-497b-823a-c23f777de6a0",
+    "name": "Production",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 258,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  }
+]
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/warehouse-connections/; flagsmith feature create checkout_v2_test --value list --enabled && flagsmith feature variant add checkout_v2_test --value cards --key variant_cards --weight 0 && flagsmith feature get checkout_v2_test --json
+[{"id":73,"warehouse_type":"postgres","status":"errored","status_detail":"Could not connect to the host.","name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T21:47:06.012932Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]Feature         checkout_v2_test (259)
+Description     
+Type            standard
+Default value   list
+Enabled         true
+{
+  "id": 259,
+  "name": "checkout_v2_test",
+  "type": "multivariate",
+  "default_value": "list",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 36,
+      "value": "cards",
+      "weight": 0,
+      "key": "variant_cards"
+    }
+  ]
+}
+✓ Created feature checkout_v2_test (259)
+✓ Added variant cards (36) to checkout_v2_test
+
+$ E=<env-key>; echo '{"name":"Invite sent","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input - -X POST 2>&1 || flagsmith api --help | head -30
+{"id":36,"name":"Invite sent","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"},"experiments":[],"created_at":"2026-11-26T21:47:15.305643Z","updated_at":"2026-11-26T21:47:15.305655Z"}
+$ E=<env-key>; cat > /tmp/exp.json <<'EOF'
+{"feature":259,"name":"Checkout v2: list vs cards","hypothesis":"Showing the checkout as cards instead of a list will make more users send an invite, increasing the number of identities that trigger invite_sent.",
+"metrics":[{"metric":36,"expected_direction":"increase"}],
+"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"list"},
+"multivariate_feature_state_values":[{"multivariate_feature_option":36,"percentage_allocation":50}]}}
+EOF
+flagsmith api api/v1/environments/$E/experiments/ --input - -X POST < /tmp/exp.json
+refused: paths outside the job folder are not allowed
+$ E=<env-key>; echo '{"feature":259,"name":"Checkout v2: list vs cards","hypothesis":"Showing the checkout as cards instead of a list will make more users send an invite, increasing the number of identities that trigger invite_sent.","metrics":[{"metric":36,"expected_direction":"increase"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"list"},"multivariate_feature_state_values":[{"multivariate_feature_option":36,"percentage_allocation":50}]}}' | flagsmith api api/v1/environments/$E/experiments/ --input - -X POST
+{"id":36,"feature":259,"name":"Checkout v2: list vs cards","hypothesis":"Showing the checkout as cards instead of a list will make more users send an invite, increasing the number of identities that trigger invite_sent.","status":"created","created_at":"2026-11-26T21:47:22.247914Z","updated_at":"2026-11-26T21:47:22.452376Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/36/start/ -X POST; echo; flagsmith api api/v1/environments/$E/experiments/36/
+{"id":36,"feature":{"id":259,"name":"checkout_v2_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":36,"uuid":"99c9cb83-324d-4e29-b548-5dda7b23f622","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"Checkout v2: list vs cards","hypothesis":"Showing the checkout as cards instead of a list will make more users send an invite, increasing the number of identities that trigger invite_sent.","status":"running","metrics":[{"id":36,"metric":36,"metric_name":"Invite sent","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:47:22.250270Z"}],"created_at":"2026-11-26T21:47:22.247914Z","updated_at":"2026-11-26T21:47:26.750249Z","started_at":"2026-11-26T21:47:26.736097Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":36,"feature":{"id":259,"name":"checkout_v2_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":36,"uuid":"99c9cb83-324d-4e29-b548-5dda7b23f622","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"Checkout v2: list vs cards","hypothesis":"Showing the checkout as cards instead of a list will make more users send an invite, increasing the number of identities that trigger invite_sent.","status":"running","metrics":[{"id":36,"metric":36,"metric_name":"I

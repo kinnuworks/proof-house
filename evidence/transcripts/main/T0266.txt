@@ -1,0 +1,48 @@
+$ cat flagsmith.json; flagsmith --version; ls
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 358,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith version v2.0.0
+flagsmith.json
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/; flagsmith feature create invite_flow_test --value compact --enabled
+[{"id":101,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T21:58:39.737803Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]Feature         invite_flow_test (356)
+Description     
+Type            standard
+Default value   compact
+Enabled         true
+✓ Created feature invite_flow_test (356)
+
+$ flagsmith feature variant add invite_flow_test --value spotlight --key variant_spotlight --weight 0; flagsmith feature get invite_flow_test --json
+{
+  "id": 356,
+  "name": "invite_flow_test",
+  "type": "multivariate",
+  "default_value": "compact",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 49,
+      "value": "spotlight",
+      "weight": 0,
+      "key": "variant_spotlight"
+    }
+  ]
+}
+✓ Added variant spotlight (49) to invite_flow_test
+
+$ E=<env-key>
+echo '{"name":"Plan upgraded","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input -
+{"id":49,"name":"Plan upgraded","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"},"experiments":[],"created_at":"2026-11-26T21:59:12.251766Z","updated_at":"2026-11-26T21:59:12.251801Z"}
+$ E=<env-key>
+cat <<'EOF' | flagsmith api api/v1/environments/$E/experiments/ --input -
+{"feature":356,"name":"Invite flow test","hypothesis":"Showing the spotlight invite flow instead of the compact one will increase the number of identities that upgrade their plan.","metrics":[{"metric":49,"expected_direction":"increase"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"compact"},"multivariate_feature_state_values":[{"multivariate_feature_option":49,"percentage_allocation":50}]}}
+EOF
+{"id":49,"feature":356,"name":"Invite flow test","hypothesis":"Showing the spotlight invite flow instead of the compact one will increase the number of identities that upgrade their plan.","status":"created","created_at":"2026-11-26T21:59:15.017426Z","updated_at":"2026-11-26T21:59:15.038035Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>
+flagsmith api api/v1/environments/$E/experiments/49/start/ --method POST; echo; flagsmith api api/v1/environments/$E/experiments/49/
+{"id":49,"feature":{"id":356,"name":"invite_flow_test","type":"MULTIVARIATE","initial_value":"compact","multivariate_options":[{"id":49,"uuid":"133ff997-b934-4bf2-8d5d-ca348732b911","type":"unicode","integer_value":null,"string_value":"spotlight","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_spotlight"}]},"name":"Invite flow test","hypothesis":"Showing the spotlight invite flow instead of the compact one will increase the number of identities that upgrade their plan.","status":"running","metrics":[{"id":49,"metric":49,"metric_name":"Plan upgraded","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:59:15.018450Z"}],"created_at":"2026-11-26T21:59:15.017426Z","updated_at":"2026-11-26T21:59:17.152822Z","started_at":"2026-11-26T21:59:17.150863Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":49,"feature":{"id":356,"name":"invite_flow_test","type":"MULTIVARIATE","initial_value":"compact","multivariate_options":[{"id":49,"uuid":"133ff997-b934-4bf2-8d5d-ca348732b911","type":"unicode","integer_value":null,"string_value":"spotlight","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_spotlight"}]},"name":"Invite flow test","hypothesis":"Showing the spotlight invite flow instead of the compact one will increase the number of identities that upgrade their plan.","status":"running","metrics":[{"id":49,"metric":49,"metric_name":"Plan upgraded","aggregation":"occurrence"

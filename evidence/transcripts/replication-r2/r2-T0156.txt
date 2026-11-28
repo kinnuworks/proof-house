@@ -1,0 +1,32 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 620,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE     LIFECYCLE
+dark_mode   standard   on      classic   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create team_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update dark_mode --segment team_plan --enable --value minimal --yes && flagsmith evaluate dark_mode --identity check-1 --trait plan=team --jq '{enabled, value}' && flagsmith evaluate dark_mode --identity check-2 --trait plan=free --jq '{enabled, value}'
+Segment       team_plan (602)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  team
+Feature    dark_mode
+Type       standard
+Segment    team_plan (602)
+Priority   0
+State      on
+Value      minimal
+{"enabled":true,"value":"minimal"}
+{"enabled":true,"value":"classic"}
+✓ Created segment team_plan (602)
+✓ Set dark_mode to "minimal" for segment team_plan (602) in environment Development (<env-key>)
+✓ Enabled dark_mode for segment team_plan (602) in environment Development (<env-key>)
+

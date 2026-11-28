@@ -1,0 +1,308 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith feature get quick_reorder --json
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 688,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+{
+  "id": 686,
+  "name": "quick_reorder",
+  "type": "standard",
+  "default_value": null,
+  "enabled": false
+}
+
+$ flagsmith feature --help; flagsmith feature list --help 2>&1 | head -40; flagsmith environment --help
+ion or archive state
+  variant     Manage a multivariate feature's variants
+
+Flags:
+  -h, --help   help for feature
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+Use "flagsmith feature [command] --help" for more information about a command.
+List features in the current project
+
+Usage:
+  flagsmith feature list [flags]
+
+Examples:
+  flagsmith feature list
+
+  # include archived features
+  flagsmith feature list --include-archived
+
+Flags:
+  -h, --help               help for list
+      --include-archived   include archived features
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (
+$ flagsmith environment get <env-key> 2>&1 | head -30; flagsmith feature --help | sed -n 1,30p; flagsmith api --help | head -20
+Environment   Development (<env-key>)
+Project       688
+Description   
+Versioning    v1
+Manage features in the current project
+
+Usage:
+  flagsmith feature [command] [flags]
+
+Available Commands:
+  create      Create a feature
+  delete      Delete a feature
+  get         Show a feature and its variants
+  list        List features in the current project
+  update      Update a feature's description or archive state
+  variant     Manage a multivariate feature's variants
+
+Flags:
+  -h, --help   help for feature
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+Use "flagsmith feature [command]
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=686" --json 2>&1 | head -150
+{"count":1,"next":null,"previous":null,"results":[{"id":2117,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"1e028b8b-ccd9-4ee8-8225-b480e53ef861","enabled":false,"created_at":"2026-11-26T22:40:01.120866Z","updated_at":"2026-11-26T22:40:01.120906Z","live_from":"2026-11-26T22:40:01.108507Z","version":1,"feature":686,"environment":1374,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/" --json 2>&1 | python3 -c "import sys,json; d=json.load(sys.stdin); print(d['count']); [print(r['id'],r['feature'],r['enabled'],r['feature_segment'],r['identity']) for r in d['results'] if r['feature']==686 or r['feature_segment']]" ; flagsmith api "api/v1/projects/688/segments/" --json | python3 -c "import sys,json; d=json.load(sys.stdin); [print(s['id'],s['name']) for s in d['results']]"
+refused: `python3` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/" --json | jq -c '.results[] | select(.feature==686 or .feature_segment!=null) | {id,feature,enabled,feature_segment,identity}'; flagsmith api "api/v1/projects/688/segments/" --json | jq -c '.results[] | {id,name}'
+{"id":2117,"feature":686,"enabled":false,"feature_segment":null,"identity":null}
+{"id":668,"name":"qa_team"}
+
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/" --json | jq -c '{count, next, n: (.results|length)}'; flagsmith api "api/v1/environments/<env-key>/featurestates/?feature_segment=668" --json | jq -c '.'; flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=686&feature_segment=668" --json | jq -c '.'
+{"count":1,"next":null,"n":1}
+{"count":1,"next":null,"previous":null,"results":[{"id":2117,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"1e028b8b-ccd9-4ee8-8225-b480e53ef861","enabled":false,"created_at":"2026-11-26T22:40:01.120866Z","updated_at":"2026-11-26T22:40:01.120906Z","live_from":"2026-11-26T22:40:01.108507Z","version":1,"feature":686,"environment":1374,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+{"count":1,"next":null,"previous":null,"results":[{"id":2117,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"1e028b8b-ccd9-4ee8-8225-b480e53ef861","enabled":false,"created_at":"2026-11-26T22:40:01.120866Z","updated_at":"2026-11-26T22:40:01.120906Z","live_from":"2026-11-26T22:40:01.108507Z","version":1,"feature":686,"environment":1374,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+
+$ flagsmith environment document 2>&1 | jq -c '.feature_states[] | select(.feature.id==686)'; flagsmith api "api/v1/projects/688/segments/668/" --json | jq -c '{id,name,feature_segments: .rules}' | head -c 2000; echo; flagsmith api "api/v1/environments/<env-key>/" --json | jq -c '{id,api_key,name}'
+{"django_id":2117,"enabled":false,"feature":{"id":686,"name":"quick_reorder","type":"STANDARD"},"feature_segment":null,"feature_state_value":null,"featurestate_uuid":"1e028b8b-ccd9-4ee8-8225-b480e53ef861","multivariate_feature_state_values":[]}
+{"id":668,"name":"qa_team","feature_segments":[{"id":1269,"type":"ALL","rules":[{"id":1270,"type":"ANY","conditions":[{"id":833,"operator":"EQUAL","property":"group","value":"qa_team","description":null}]}],"conditions":[]}]}
+
+{"id":1374,"api_key":"<env-key>","name":"Development"}
+
+$ flagsmith environment list; flagsmith api "api/v1/projects/688/environments/" --json 2>/dev/null | jq -c '.results[]? | {id,name,api_key}'
+refused: paths outside the job folder are not allowed
+$ flagsmith environment list --json 2>&1 | head -c 1500
+[
+  {
+    "id": 1374,
+    "uuid": "74af3c2a-45bf-4301-a5c6-6bc2214a69e5",
+    "name": "Development",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 688,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  },
+  {
+    "id": 1376,
+    "uuid": "8ff138c4-e6aa-4d78-a4d9-80a3d7b21001",
+    "name": "Production",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 688,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  }
+]
+
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/" --json | jq -c '.results[] | select(.feature==686) | {id,enabled,feature_segment,identity}'; flagsmith api "api/v1/environments/<env-key>/featurestates/" --json | jq -c '.count'
+{"id":2118,"enabled":false,"feature_segment":null,"identity":null}
+1
+
+$ flagsmith flag --help 2>&1 | sed -n 1,25p; flagsmith flag enable --help 2>&1 | sed -n 1,20p
+Inspect feature flags in the current environment
+
+Usage:
+  flagsmith flag [command] [flags]
+
+Available Commands:
+  delete      Delete a flag's segment override in the current environment
+  disable     Disable a flag (shorthand for `flag update --disable`)
+  enable      Enable a flag (shorthand for `flag update --enable`)
+  get         Show a single flag's state in the current environment
+  list        List every flag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+Enable a flag (shorthand for `flag update --enable`)
+
+Usage:
+  flagsmith flag enable <feature> [flags]
+
+Examples:
+  flagsmith flag enable onboarding
+
+  # target a segment or iden
+$ flagsmith flag enable quick_reorder && flagsmith flag get quick_reorder; flagsmith api "api/v1/environments/<env-key>/featurestates/" --json | jq -c '.results[] | {id,feature,enabled,feature_segment,identity}'; flagsmith api "api/v1/environments/<env-key>/featurestates/" --json | jq -c '.results[] | select(.feature==686) | {id,enabled,feature_segment}'
+{"id":2117,"feature":686,"enabled":false,"feature_segment":null,"identity":null}
+{"id":2118,"enabled":false,"feature_segment":null}
+Error: pass --yes to confirm "Update quick_reorder in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag enable <feature> [flags]
+
+Examples:
+  flagsmith flag enable onboarding
+
+  # target a segment or identity override
+  flagsmith flag enable onboarding --segment 12
+  flagsmith flag enable onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for enable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string   
+$ flagsmith flag enable quick_reorder --yes && flagsmith flag get quick_reorder; flagsmith api "api/v1/environments/<env-key>/featurestates/" --json | jq -c '.results[] | {id,feature,enabled,feature_segment,identity}'
+Feature              quick_reorder
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature              quick_reorder
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+{"id":2117,"feature":686,"enabled":true,"feature_segment":null,"identity":null}
+✓ Enabled quick_reorder in environment Development (<env-key>)
+
+$ flagsmith flag get quick_reorder --json | jq -c '.'; flagsmith flag --help >/dev/null; flagsmith flag delete --help | sed -n 1,20p
+refused: paths outside the job folder are not allowed
+$ flagsmith flag get quick_reorder --json; echo ---; flagsmith flag delete --help | sed -n 1,20p
+{
+  "feature": "quick_reorder",
+  "type": "standard",
+  "description": "",
+  "enabled": true,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+---
+Delete a flag's segment override in the current environment
+
+Usage:
+  flagsmith flag delete <feature> [flags]
+
+Examples:
+  # remove a segment or identity override (the flag itself is untouched)
+  flagsmith flag delete onboarding --segment 12
+  flagsmith flag delete onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for delete
+  -i, --identifier string   the identity whose override to delete
+      --segment string      the segment (id or name) whose override to delete
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+
+$ flagsmith environment document --json 2>/dev/null | jq -c '.feature_states[] | select(.feature.id==686)'; echo ---; flagsmith api "api/v1/projects/688/features/686/" --json | jq -c '{id, name, env_states: [.environment_feature_states?]}' 2>&1 | head -c 800
+refused: paths outside the job folder are not allowed
+$ flagsmith environment document 2>&1 | jq -c '.feature_states[] | select(.feature.id==686)'; echo ---; flagsmith environment document 2>&1 | jq -c '.identity_overrides? // empty | length'
+{"django_id":2117,"enabled":true,"feature":{"id":686,"name":"quick_reorder","type":"STANDARD"},"feature_segment":null,"feature_state_value":null,"featurestate_uuid":"1e028b8b-ccd9-4ee8-8225-b480e53ef861","multivariate_feature_state_values":[]}
+---
+0
+
+$ for p in "api/v1/features/feature-segments/?feature=686&environment=1374" "api/v1/features/feature-segments/?feature=686" "api/v1/environments/<env-key>/featurestates/?feature=686&include_segment=true" "api/v1/features/featurestates/?environment=1374&feature=686"; do echo "== $p"; flagsmith api "$p" 2>&1 | head -c 600; echo; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api "api/v1/features/feature-segments/?feature=686&environment=1374" 2>&1 | head -c 800; echo; echo ==; flagsmith api "api/v1/features/feature-segments/?feature=686" 2>&1 | head -c 800
+{"count":1,"next":null,"previous":null,"results":[{"id":748,"uuid":"d1187ff4-d420-4966-bba1-402727ff6b0d","segment":668,"priority":0,"environment":1374,"segment_name":"qa_team","is_feature_specific":false,"is_system_segment":false,"segment_managed_by":""}]}
+==
+{"environment":["This field is required."]}
+Error: GET http://localhost:8000/api/v1/features/feature-segments/?feature=686 returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith flag delete quick_reorder --segment qa_team --yes; flagsmith flag get quick_reorder; flagsmith api "api/v1/features/feature-segments/?feature=686&environment=1374" | head -c 400
+Feature              quick_reorder
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+{"count":0,"next":null,"previous":null,"results":[]}✓ Deleted quick_reorder override for segment qa_team (668) in environment Development (<env-key>)
+
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/" --json | jq -c '.results[] | select(.feature==686) | {id,enabled,feature_segment}'; flagsmith api "api/v1/features/feature-segments/?feature=686&environment=1376" | head -c 300
+{"id":2118,"enabled":false,"feature_segment":null}
+{"count":0,"next":null,"previous":null,"results":[]}

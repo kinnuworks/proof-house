@@ -1,0 +1,45 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith feature list 2>&1 | head -20
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 291,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No features.
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/warehouse-connections/; flagsmith feature create one_click_pay_test --value bold --enabled && flagsmith feature variant add one_click_pay_test --value grid --key variant_grid --weight 0 && flagsmith feature get one_click_pay_test --json
+[{"id":81,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T21:48:56.687190Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]Feature         one_click_pay_test (293)
+Description     
+Type            standard
+Default value   bold
+Enabled         true
+{
+  "id": 293,
+  "name": "one_click_pay_test",
+  "type": "multivariate",
+  "default_value": "bold",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 40,
+      "value": "grid",
+      "weight": 0,
+      "key": "variant_grid"
+    }
+  ]
+}
+✓ Created feature one_click_pay_test (293)
+✓ Added variant grid (40) to one_click_pay_test
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiment-metrics/; echo; echo '{"name":"Checkout completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input - -X POST 2>&1 || true
+{"count":0,"next":null,"previous":null,"results":[]}
+{"id":40,"name":"Checkout completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"},"experiments":[],"created_at":"2026-11-26T21:49:06.070830Z","updated_at":"2026-11-26T21:49:06.070843Z"}
+$ E=<env-key>; echo '{"feature":293,"name":"One-click pay layout test","hypothesis":"Showing the grid one-click pay layout instead of the bold layout will increase the share of identities completing checkout.","metrics":[{"metric":40,"expected_direction":"increase"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"bold"},"multivariate_feature_state_values":[{"multivariate_feature_option":40,"percentage_allocation":50}]}}' | flagsmith api api/v1/environments/$E/experiments/ --input - -X POST
+{"id":40,"feature":293,"name":"One-click pay layout test","hypothesis":"Showing the grid one-click pay layout instead of the bold layout will increase the share of identities completing checkout.","status":"created","created_at":"2026-11-26T21:49:09.317700Z","updated_at":"2026-11-26T21:49:09.337938Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/40/
+{"id":40,"feature":{"id":293,"name":"one_click_pay_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":40,"uuid":"356afa5e-45c2-4973-8ef3-c8db85c6fb23","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"One-click pay layout test","hypothesis":"Showing the grid one-click pay layout instead of the bold layout will increase the share of identities completing checkout.","status":"created","metrics":[{"id":40,"metric":40,"metric_name":"Checkout completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:49:09.319851Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"bold"},"multivariate_feature_state_values":[{"multivariate_feature_option":40,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-26T21:49:09.317700Z","updated_at":"2026-11-26T21:49:09.337938Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/40/start/ -X POST; echo; flagsmith api api/v1/environments/$E/experiments/40/ --jq .status 2>&1 | head
+{"id":40,"feature":{"id":293,"name":"one_click_pay_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":40,"uuid":"356afa5e-45c2-4973-8ef3-c8db85c6fb23","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"One-click pay layout test","hypothesis":"Showing the grid one-click pay layout instead of the bold layout will increase the share of identities completing checkout.","status":"running","metrics":[{"id":40,"metric":40,"metric_name":"Checkout completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:49:09.319851Z"}],"created_at":"2026-11-26T21:49:09.317700Z","updated_at":"2026-11-26T21:49:13.787294Z","started_at":"2026-11-26T21:49:13.785550Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+running
+

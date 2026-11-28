@@ -1,0 +1,103 @@
+$ flagsmith --version; cat flagsmith.json; ls
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 245,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith.json
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/; flagsmith feature list --json | head -50
+[{"id":69,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T21:46:13.401190Z","total_events_received":null,"unique_events_count":null,"last_event_received_at":null}][]
+
+$ flagsmith feature create invite_flow_test --value spotlight --enabled && flagsmith feature variant add invite_flow_test --value minimal --key variant_minimal --weight 0 && flagsmith feature get invite_flow_test --json
+Feature         invite_flow_test (245)
+Description     
+Type            standard
+Default value   spotlight
+Enabled         true
+{
+  "id": 245,
+  "name": "invite_flow_test",
+  "type": "multivariate",
+  "default_value": "spotlight",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 34,
+      "value": "minimal",
+      "weight": 0,
+      "key": "variant_minimal"
+    }
+  ]
+}
+✓ Created feature invite_flow_test (245)
+✓ Added variant minimal (34) to invite_flow_test
+
+$ E=<env-key>; echo '{"name":"search_clicked identities","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input -
+{"id":34,"name":"search_clicked identities","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T21:46:25.510208Z","updated_at":"2026-11-26T21:46:25.510220Z"}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiment-metrics/ -X OPTIONS 2>&1 | head -40; flagsmith api --help 2>&1 | head -30
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"description":{"type":"string","required":false,"read_only":false,"label":"Description"},"aggregation":{"type":"choice","required":false,"read_only":false,"label":"Aggregation","choices":[{"value":"count","display_name":"Count"},{"value":"sum","display_name":"Sum"},{"value":"mean","display_name":"Mean"},{"value":"occurrence","display_name":"Occurrence (event happened at least once)"}]},"direction":{"type":"choice","required":false,"read_only":false,"label":"Direction","choices":[{"value":"up","display_name":"Higher is better"},{"value":"down","display_name":"Lower is better"},{"value":"informational","display_name":"Informational only"}]},"definition":{"type":"field","required":true,"read_only":false,"label":"Definition"},"experiments":{"type":"field","required":false,"read_only":true,"label":"Experiments"},"created_at":{"type":"datetime","required":false,"read_only":true,"label":"Created at"},"updated_at":{"type":"datetime","required":false,"read_only":true,"label":"Updated at"}}}}Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/ -X OPTIONS | python3 -m json.tool | head -150
+refused: `python3` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/ -X OPTIONS | jq -c '.actions.POST | to_entries[] | {k:.key, v:(.value|{type,required,read_only,choices,children})}'
+{"k":"id","v":{"type":"integer","required":false,"read_only":true,"choices":null,"children":null}}
+{"k":"feature","v":{"type":"field","required":true,"read_only":false,"choices":null,"children":null}}
+{"k":"name","v":{"type":"string","required":true,"read_only":false,"choices":null,"children":null}}
+{"k":"hypothesis","v":{"type":"string","required":true,"read_only":false,"choices":null,"children":null}}
+{"k":"status","v":{"type":"choice","required":false,"read_only":true,"choices":null,"children":null}}
+{"k":"metrics","v":{"type":"field","required":false,"read_only":false,"choices":null,"children":null}}
+{"k":"experiment_rollout","v":{"type":"nested object","required":false,"read_only":false,"choices":null,"children":{"enabled":{"type":"boolean","required":true,"read_only":false,"label":"Enabled"},"rollout_percentage":{"type":"float","required":true,"read_only":false,"label":"Rollout percentage","min_value":0,"max_value":100},"feature_state_value":{"type":"nested object","required":true,"read_only":false,"label":"Feature state value","children":{"type":{"type":"choice","required":true,"read_only":false,"label":"Type","choices":[{"value":"integer","display_name":"integer"},{"value":"string","display_name":"string"},{"value":"boolean","display_name":"boolean"}]},"value":{"type":"string","required":true,"read_only":false,"label":"Value"}}},"multivariate_feature_state_values":{"type":"field","required":true,"read_only":false,"label":"Multivariate feature state values","child":{"t
+$ E=<env-key>; cat <<'EOF' | flagsmith api api/v1/environments/$E/experiments/ --input -
+{"feature":245,"name":"Invite flow test","hypothesis":"We believe the minimal invite flow will increase the share of identities who click search (search_clicked) compared with the spotlight invite flow, because it removes distractions and makes search easier to reach.",
+"metrics":[{"metric":34,"expected_direction":"increase"}],
+"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"spotlight"},"multivariate_feature_state_values":[{"multivariate_feature_option":34,"percentage_allocation":50}]}}
+EOF
+{"id":34,"feature":245,"name":"Invite flow test","hypothesis":"We believe the minimal invite flow will increase the share of identities who click search (search_clicked) compared with the spotlight invite flow, because it removes distractions and makes search easier to reach.","status":"created","created_at":"2026-11-26T21:46:36.268270Z","updated_at":"2026-11-26T21:46:36.304399Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/34/
+{"id":34,"feature":{"id":245,"name":"invite_flow_test","type":"MULTIVARIATE","initial_value":"spotlight","multivariate_options":[{"id":34,"uuid":"121ed298-5317-4fcc-9724-1619b0fbb6bf","type":"unicode","integer_value":null,"string_value":"minimal","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_minimal"}]},"name":"Invite flow test","hypothesis":"We believe the minimal invite flow will increase the share of identities who click search (search_clicked) compared with the spotlight invite flow, because it removes distractions and makes search easier to reach.","status":"created","metrics":[{"id":34,"metric":34,"metric_name":"search_clicked identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:46:36.273503Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"spotlight"},"multivariate_feature_state_values":[{"multivariate_feature_option":34,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-26T21:46:36.268270Z","updated_at":"2026-11-26T21:46:36.304399Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/34/start/ -X POST; flagsmith environment list --json 2>&1 | head -20
+{"id":34,"feature":{"id":245,"name":"invite_flow_test","type":"MULTIVARIATE","initial_value":"spotlight","multivariate_options":[{"id":34,"uuid":"121ed298-5317-4fcc-9724-1619b0fbb6bf","type":"unicode","integer_value":null,"string_value":"minimal","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_minimal"}]},"name":"Invite flow test","hypothesis":"We believe the minimal invite flow will increase the share of identities who click search (search_clicked) compared with the spotlight invite flow, because it removes distractions and makes search easier to reach.","status":"running","metrics":[{"id":34,"metric":34,"metric_name":"search_clicked identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:46:36.273503Z"}],"created_at":"2026-11-26T21:46:36.268270Z","updated_at":"2026-11-26T21:46:41.039000Z","started_at":"2026-11-26T21:46:41.037876Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}[
+  {
+    "id": 489,
+    "uuid": "ae194903-994e-400b-a42b-1ddb0854fe68",
+    "name": "Development",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 245,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false
+$ flagsmith environment list --json | jq -r '.[]|"\(.name) \(.api_key)"'
+Development <env-key>
+Production <env-key>
+
+$ flagsmith flag get invite_flow_test --environment <env-key> 2>&1 | head; flagsmith flag list --environment <env-key> 2>&1 | head
+Feature              invite_flow_test
+Description          
+Type                 multivariate
+State                on
+Value                spotlight
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+
+NAME               TYPE           STATE   VALUE       LIFECYCLE
+invite_flow_test   multivariate   on      spotlight   new
+
+1 flag
+

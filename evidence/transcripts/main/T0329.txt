@@ -1,0 +1,43 @@
+$ flagsmith --version; cat flagsmith.json; ls
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 408,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith.json
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/; flagsmith feature create loyalty_points_test --value compact --enabled && flagsmith feature variant add loyalty_points_test --value minimal --key variant_minimal --weight 0 && flagsmith feature get loyalty_points_test --json
+[{"id":119,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:02:43.664021Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]Feature         loyalty_points_test (407)
+Description     
+Type            standard
+Default value   compact
+Enabled         true
+{
+  "id": 407,
+  "name": "loyalty_points_test",
+  "type": "multivariate",
+  "default_value": "compact",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 58,
+      "value": "minimal",
+      "weight": 0,
+      "key": "variant_minimal"
+    }
+  ]
+}
+✓ Created feature loyalty_points_test (407)
+✓ Added variant minimal (58) to loyalty_points_test
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiment-metrics/; flagsmith api -X OPTIONS api/v1/environments/$E/experiment-metrics/ 2>&1 | head -50
+{"count":0,"next":null,"previous":null,"results":[]}{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"description":{"type":"string","required":false,"read_only":false,"label":"Description"},"aggregation":{"type":"choice","required":false,"read_only":false,"label":"Aggregation","choices":[{"value":"count","display_name":"Count"},{"value":"sum","display_name":"Sum"},{"value":"mean","display_name":"Mean"},{"value":"occurrence","display_name":"Occurrence (event happened at least once)"}]},"direction":{"type":"choice","required":false,"read_only":false,"label":"Direction","choices":[{"value":"up","display_name":"Higher is better"},{"value":"down","display_name":"Lower is better"},{"value":"informational","display_name":"Informational only"}]},"definition":{"type":"field","required":true,"read_only":false,"label":"Definition"},"experiments":{"type":"field","required":false,"read_only":true,"label":"Experiments"},"created_at":{"type":"datetime","required":false,"read_only":true,"label":"Created at"},"updated_at":{"type":"datetime","required":false,"read_only":true,"label":"Updated at"}}}}
+$ E=<env-key>; echo '{"name":"Invite sent","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input - -X POST
+{"id":58,"name":"Invite sent","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"},"experiments":[],"created_at":"2026-11-26T22:02:58.219032Z","updated_at":"2026-11-26T22:02:58.219076Z"}
+$ E=<env-key>; echo '{"feature":407,"name":"Loyalty points display test","hypothesis":"Showing a minimal loyalty points display instead of the compact one will increase the share of identities who send an invite.","metrics":[{"metric":58,"expected_direction":"increase"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"compact"},"multivariate_feature_state_values":[{"multivariate_feature_option":58,"percentage_allocation":50}]}}' | flagsmith api api/v1/environments/$E/experiments/ --input - -X POST
+{"id":58,"feature":407,"name":"Loyalty points display test","hypothesis":"Showing a minimal loyalty points display instead of the compact one will increase the share of identities who send an invite.","status":"created","created_at":"2026-11-26T22:03:01.135125Z","updated_at":"2026-11-26T22:03:01.239550Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/58/start/ -X POST; echo; flagsmith api api/v1/environments/$E/experiments/58/
+{"id":58,"feature":{"id":407,"name":"loyalty_points_test","type":"MULTIVARIATE","initial_value":"compact","multivariate_options":[{"id":58,"uuid":"5fd6652d-1c79-4327-b1fd-b201ce79398f","type":"unicode","integer_value":null,"string_value":"minimal","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_minimal"}]},"name":"Loyalty points display test","hypothesis":"Showing a minimal loyalty points display instead of the compact one will increase the share of identities who send an invite.","status":"running","metrics":[{"id":58,"metric":58,"metric_name":"Invite sent","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:03:01.144745Z"}],"created_at":"2026-11-26T22:03:01.135125Z","updated_at":"2026-11-26T22:03:04.052110Z","started_at":"2026-11-26T22:03:04.047202Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":58,"feature":{"id":407,"name":"loyalty_points_test","type":"MULTIVARIATE","initial_value":"compact","multivariate_options":[{"id":58,"uuid":"5fd6652d-1c79-4327-b1fd-b201ce79398f","type":"unicode","integer_value":null,"string_value":"minimal","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_minimal"}]},"name":"Loyalty points display test","hypothesis":"Showing a minimal loyalty points display instead of the compact one will increase the share of identities who send an invite.","status":"running","metrics":[{"id":58,"metric":58,"metric_name":"Invite sent","aggrega

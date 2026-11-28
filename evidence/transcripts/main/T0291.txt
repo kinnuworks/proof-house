@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 376,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+saved_filters   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create ca_au_pro --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"CA"},{"operator":"EQUAL","property":"country","value":"AU"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update saved_filters --segment ca_au_pro --enable --yes
+for t in "CA pro" "AU pro" "CA free" "US pro"; do set -- $t; flagsmith evaluate saved_filters --identity c-$1-$2 --trait country=$1 --trait plan=$2 --jq '{enabled, value}'; done
+Segment       ca_au_pro (364)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  CA
+    country  EQUAL  AU
+  Any of the below:
+    plan  EQUAL  pro
+Feature    saved_filters
+Type       standard
+Segment    ca_au_pro (364)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment ca_au_pro (364)
+✓ Enabled saved_filters for segment ca_au_pro (364) in environment Development (<env-key>)
+

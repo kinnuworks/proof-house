@@ -1,0 +1,62 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 664,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create quick_reorder_test --value bold --enabled && flagsmith feature variant add quick_reorder_test --value grid --key variant_grid --weight 0 && flagsmith feature get quick_reorder_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         quick_reorder_test (662)
+Description     
+Type            standard
+Default value   bold
+Enabled         true
+✓ Created feature quick_reorder_test (662)
+✓ Added variant grid (94) to quick_reorder_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get quick_reorder_test --jq '.multivariate_options'; flagsmith api api/v1/features/662/ --jq '.multivariate_options'
+null
+Error: response is not JSON, cannot apply --jq: invalid character '<' looking for beginning of value
+
+(exit code 1)
+$ flagsmith feature get quick_reorder_test; flagsmith api "api/v1/features/feature-states/?feature=662&environment=<env-key>" --jq '.results[] | {id, multivariate_feature_state_values}'
+Feature         quick_reorder_test (662)
+Description     
+Type            multivariate
+Default value   bold
+Enabled         true
+
+Variants
+  VALUE  WEIGHT  KEY           ID
+  grid   0%      variant_grid  94
+Error: response is not JSON, cannot apply --jq: invalid character '<' looking for beginning of value
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"signup_completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"}}
+EOF
+{"id":94,"name":"signup_completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"},"experiments":[],"created_at":"2026-11-26T22:37:30.762104Z","updated_at":"2026-11-26T22:37:30.762111Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":662,"name":"quick_reorder_test test","hypothesis":"Showing the grid layout for quick reorder will increase signups completed compared with the bold control layout.","metrics":[{"metric":94,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"bold"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":94,"percentage_allocation":50}]}}
+EOF
+{"id":94,"feature":662,"name":"quick_reorder_test test","hypothesis":"Showing the grid layout for quick reorder will increase signups completed compared with the bold control layout.","status":"created","created_at":"2026-11-26T22:37:33.568035Z","updated_at":"2026-11-26T22:37:33.582892Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/94/start/ -X POST; flagsmith api api/v1/environments/<env-key>/experiments/94/ --jq .status
+{"id":94,"feature":{"id":662,"name":"quick_reorder_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":94,"uuid":"cacb101e-d3a2-40a0-84c3-0f5876961485","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"quick_reorder_test test","hypothesis":"Showing the grid layout for quick reorder will increase signups completed compared with the bold control layout.","status":"running","metrics":[{"id":94,"metric":94,"metric_name":"signup_completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:37:33.569441Z"}],"created_at":"2026-11-26T22:37:33.568035Z","updated_at":"2026-11-26T22:37:35.693276Z","started_at":"2026-11-26T22:37:35.691623Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}running
+
+$ for i in 1 2 3 4 5 6; do flagsmith evaluate quick_reorder_test --identity exp-$i --jq .value; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ seq 1 6 | xargs -I{} flagsmith evaluate quick_reorder_test --identity exp-{} --jq .value
+grid
+bold
+grid
+grid
+bold
+bold
+

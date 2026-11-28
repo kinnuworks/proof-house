@@ -1,0 +1,43 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 184,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+video_reviews   standard   on      -       new
+
+1 flag
+NAME    ID    CONDITIONS   DESCRIPTION
+staff   179   1            
+
+1 segment
+
+$ flagsmith flag update video_reviews --disable --yes; flagsmith flag update video_reviews --segment staff --disable --yes; flagsmith evaluate video_reviews --identity a --trait role=staff --jq '{enabled, value}'; flagsmith evaluate video_reviews --identity b --jq '{enabled, value}'
+Feature              video_reviews
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    video_reviews
+Type       standard
+Segment    staff (179)
+Priority   0
+State      off
+Value      -
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Disabled video_reviews in environment Development (<env-key>)
+✓ Disabled video_reviews for segment staff (179) in environment Development (<env-key>)
+
+$ flagsmith api api/v1/projects/184/segments/179/ --jq '.rules[0].rules[0].conditions'
+[{"description":null,"id":222,"operator":"EQUAL","property":"group","value":"staff"}]
+
+$ flagsmith evaluate video_reviews --identity s1 --trait group=staff --jq '{enabled, value}'
+{"enabled":false,"value":null}
+

@@ -1,0 +1,196 @@
+$ flagsmith --help; cat flagsmith.json; flagsmith flag get order_tracking --json
+The Flagsmith command-line interface
+
+Usage:
+  flagsmith [command] [flags]
+
+Available Commands:
+  api          Call the Flagsmith API with the CLI's credentials
+  auth         Inspect and manage authentication
+  completion   Generate the autocompletion script for the specified shell
+  config       Show the resolved context and where each value comes from
+  environment  Manage environments in the current project
+  evaluate     Show the flags an SDK resolves for the current environment
+  feature      Manage features in the current project
+  flag         Inspect feature flags in the current environment
+  help         Help about any command
+  init         Bind this directory to a Flagsmith project (writes flagsmith.json)
+  login        Log in to Flagsmith in your browser
+  logout       Log out of an instance and revoke the stored session
+  organisation Manage organisations
+  project      Manage projects
+  segment      Manage segments in the current project
+
+Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+  -h, --help                  help for flagsmith
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_J
+$ flagsmith flag --help; flagsmith feature --help; flagsmith segment --help
+e-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+Use "flagsmith flag [command] --help" for more information about a command.
+Manage features in the current project
+
+Usage:
+  flagsmith feature [command] [flags]
+
+Available Commands:
+  create      Create a feature
+  delete      Delete a feature
+  get         Show a feature and its variants
+  list        List features in the current project
+  update      Update a feature's description or archive state
+  
+$ flagsmith flag --help | head -20; flagsmith flag update --help; flagsmith flag override --help
+gsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment string       target this segment's override (id or name) instead of the environment default
+      --type string          force the value type: string, integer, or boolean
+      --value string         set the flag value
+      --weight stringArray   set a variant's weight, as <key|id>=<percentage> (repeatable, or comma-separated)
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAG
+$ flagsmith flag delete --help | head -15; flagsmith segment list
+Delete a flag's segment override in the current environment
+
+Usage:
+  flagsmith flag delete <feature> [flags]
+
+Examples:
+  # remove a segment or identity override (the flag itself is untouched)
+  flagsmith flag delete onboarding --segment 12
+  flagsmith flag delete onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for delete
+  -i, --identifier string   the identity whose override to delete
+      --segment string      the segment (id or name) whose override to delete
+
+NAME      ID    CONDITIONS   DESCRIPTION
+qa_team   416   1            
+
+1 segment
+
+$ flagsmith flag enable order_tracking && flagsmith flag delete order_tracking --segment qa_team --yes; flagsmith flag get order_tracking --json; flagsmith flag get order_tracking --segment qa_team --json
+{
+  "feature": "order_tracking",
+  "type": "standard",
+  "description": "",
+  "enabled": false,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+{
+  "feature": "order_tracking",
+  "type": "standard",
+  "segment": {
+    "id": 416,
+    "name": "qa_team"
+  },
+  "priority": 0,
+  "enabled": true,
+  "value": null
+}
+Error: pass --yes to confirm "Update order_tracking in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag enable <feature> [flags]
+
+Examples:
+  flagsmith flag enable onboarding
+
+  # target a segment or identity override
+  flagsmith flag enable onboarding --segment 12
+  flagsmith flag enable onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for enable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: 
+$ flagsmith flag enable order_tracking --yes && flagsmith flag delete order_tracking --segment qa_team --yes; flagsmith flag get order_tracking --json; flagsmith evaluate --identity someone_random --json | head -30
+Feature              order_tracking
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+{
+  "feature": "order_tracking",
+  "type": "standard",
+  "description": "",
+  "enabled": true,
+  "value": null,
+  "segment_overrides": 0,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-result.json",
+  "flags": {
+    "order_tracking": {
+      "name": "order_tracking",
+      "enabled": true,
+      "value": null,
+      "reason": "STATIC"
+    }
+  }
+}
+✓ Enabled order_tracking in environment Development (<env-key>)
+✓ Deleted order_tracking override for segment qa_team (416) in environment Development (<env-key>)
+

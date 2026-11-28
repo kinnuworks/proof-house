@@ -1,0 +1,53 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 499,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+gift_cards   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}' && flagsmith flag update gift_cards --segment rollout_50_percent --enable --yes
+Error: POST http://localhost:8000/api/v1/projects/499/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ for i in 1 2 3 4 5 6 7 8; do flagsmith evaluate gift_cards --identity s-$i --jq .enabled; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith segment list; flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}'
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/499/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/projects/499/segments/ -X POST --input - <<'EOF'
+{"name":"rollout_50_percent","project":499,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}]}
+EOF
+{"id":476,"uuid":"fab64408-ae53-4f45-b2a9-70006faea22a","created_at":"2026-11-26T22:24:39.909833Z","updated_at":"2026-11-26T22:24:39.913265Z","name":"rollout_50_percent","description":null,"project":499,"feature":null,"version_of":476,"rules":[{"id":945,"type":"ALL","rules":[{"id":946,"type":"ANY","conditions":[{"id":603,"operator":"PERCENTAGE_SPLIT","property":null,"value":"50","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith segment list; flagsmith flag update gift_cards --segment rollout_50_percent --enable --yes
+NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_50_percent   476   1            
+
+1 segment
+Feature    gift_cards
+Type       standard
+Segment    rollout_50_percent (476)
+Priority   0
+State      on
+Value      -
+✓ Enabled gift_cards for segment rollout_50_percent (476) in environment Development (<env-key>)
+
+$ seq 1 8 | xargs -I{} flagsmith evaluate gift_cards --identity s-{} --jq .enabled
+true
+true
+true
+true
+false
+true
+false
+true
+

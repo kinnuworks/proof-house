@@ -1,0 +1,225 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith flag list; flagsmith segment --help
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 215,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+smart_search   standard   off     -       new
+
+1 flag
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url str
+$ flagsmith segment create --help; flagsmith segment list; flagsmith flag --help
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ flagsmith flag update --help
+Change a flag's state in the current environment
+
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment string       target this segment's override (id or name) instead of the environment default
+      --type string          force the value type: string, integer, or boolean
+      --value string         set the flag value
+      --weight stringArray   set a variant's weight, as <key|id>=<percentage> (repeatable, or comma-separated)
+
+Global Flags:
+ 
+$ flagsmith segment create gold_group --rules '{"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"tier","value":"gold"}]}]}]}' && flagsmith segment get gold_group
+Error: segment rules nest at most two levels (a top-level rule of sub-rules, each holding conditions)
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+  
+$ flagsmith segment create gold_group --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"tier","value":"gold"}]}]}' && flagsmith segment get gold_group
+Segment       gold_group (214)
+Description   
+
+All of the below:
+  Any of the below:
+    tier  EQUAL  gold
+Segment       gold_group (214)
+Description   
+
+All of the below:
+  Any of the below:
+    tier  EQUAL  gold
+✓ Created segment gold_group (214)
+To get segment overrides, run flagsmith flag list --segment 214
+
+
+$ flagsmith flag update smart_search --enable --segment gold_group && flagsmith flag list && flagsmith flag list --segment 214; flagsmith eval smart_search --identity a 2>&1 | head; flagsmith eval --help | head -30
+Feature   smart_search
+Enabled   off
+Value     -
+Reason    STATIC
+Show the flags an SDK resolves for the current environment
+
+Usage:
+  flagsmith evaluate [feature] [flags]
+
+Aliases:
+  evaluate, eval
+
+Examples:
+  # the flags a fresh SDK sees
+  flagsmith evaluate
+
+  # resolved for one user: segment overrides applied, variants allocated
+  flagsmith evaluate --identity user-123
+
+  # a what-if: overlay traits without persisting the identity
+  flagsmith evaluate --identity user-123 --trait plan=premium --trait age=42
+
+  # one feature, for scripting
+  flagsmith eval onboarding --identity user-123 --jq .value
+
+  # bootstrap a frontend SDK (can be provided as state)
+  flagsmith eval --js > state.json
+
+  # gate a script on a flag: a disabled flag fails
+  flagsmith eval new-pipeline --test && ./deploy.sh
+
+Flags:
+  -h, --help                help for evaluate
+  -i, --identity string     resolve for this identifier
+Error: pass --yes to confirm "Update smart_search for segment gold_group (214) in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+$ flagsmith flag update smart_search --enable --segment gold_group --yes; flagsmith flag list --segment 214; flagsmith flag list; for t in gold silver; do flagsmith eval smart_search --identity u_$t --trait tier=$t; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith flag update smart_search --enable --segment gold_group --yes
+Feature    smart_search
+Type       standard
+Segment    gold_group (214)
+Priority   0
+State      on
+Value      -
+✓ Enabled smart_search for segment gold_group (214) in environment Development (<env-key>)
+
+$ flagsmith flag list
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+smart_search   standard   off     -       new
+
+1 flag
+
+$ flagsmith eval smart_search --identity u_gold --trait tier=gold
+Feature   smart_search
+Enabled   on
+Value     -
+Reason    TARGETING_MATCH; segment=gold_group
+
+$ flagsmith eval smart_search --identity u_silver --trait tier=silver
+Feature   smart_search
+Enabled   off
+Value     -
+Reason    DEFAULT
+

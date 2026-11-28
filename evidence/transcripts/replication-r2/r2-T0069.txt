@@ -1,0 +1,235 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith feature get price_banner 2>&1 | head -50; flagsmith --help 2>&1 | head -60
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 553,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+Feature         price_banner (551)
+Description     
+Type            standard
+Default value   -
+Enabled         false
+The Flagsmith command-line interface
+
+Usage:
+  flagsmith [command] [flags]
+
+Available Commands:
+  api          Call the Flagsmith API with the CLI's credentials
+  auth         Inspect and manage authentication
+  completion   Generate the autocompletion script for the specified shell
+  config       Show the resolved context and where each value comes from
+  environment  Manage environments in the current project
+  evaluate     Show the flags an SDK resolves for the current environment
+  feature      Manage features in the current project
+  flag         Inspect feature flags in the current environment
+  help         Help about any command
+  init         Bind this directory to a Flagsmith project (writes flagsmith.json)
+  login        Log in to Flagsmith in your browser
+  logout       Log out of an instance and revoke the stored session
+  organisation Manage organisations
+  project      Manage projects
+  segment      Manage segments in the current project
+
+Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAG
+$ flagsmith feature --help 2>&1; flagsmith segment --help 2>&1; flagsmith flag --help 2>&1; flagsmith config 2>&1
+or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+Use "flagsmith feature [command] --help" for more information about a command.
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+     
+$ flagsmith flag get price_banner 2>&1; flagsmith flag get price_banner --json 2>&1; flagsmith segment list 2>&1
+Feature              price_banner
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+{
+  "feature": "price_banner",
+  "type": "standard",
+  "description": "",
+  "enabled": false,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+NAME      ID    CONDITIONS   DESCRIPTION
+qa_team   532   1            
+
+1 segment
+
+$ flagsmith api "/environments/<env-key>/featurestates/?feature=551" 2>&1 | head -80; flagsmith flag delete --help 2>&1 | head -30
+refused: paths outside the job folder are not allowed
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=551" 2>&1 | head -80; flagsmith flag delete --help 2>&1 | head -30
+{"count":1,"next":null,"previous":null,"results":[{"id":1699,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"da7f3c7a-054e-4f93-b55e-e980fe9bcd4c","enabled":false,"created_at":"2026-11-26T22:27:52.209990Z","updated_at":"2026-11-26T22:27:52.209997Z","live_from":"2026-11-26T22:27:52.209221Z","version":1,"feature":551,"environment":1105,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}Delete a flag's segment override in the current environment
+
+Usage:
+  flagsmith flag delete <feature> [flags]
+
+Examples:
+  # remove a segment or identity override (the flag itself is untouched)
+  flagsmith flag delete onboarding --segment 12
+  flagsmith flag delete onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for delete
+  -i, --identifier string   the identity whose override to delete
+      --segment string      the segment (id or name) whose override to delete
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input        
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=551" >/dev/null 2>&1; flagsmith api "api/v1/features/featuresegments/?feature=551&environment=1105" 2>&1 | head -c 1500
+refused: paths outside the job folder are not allowed
+$ flagsmith api "api/v1/features/featuresegments/?feature=551&environment=1105" 2>&1 | head -c 1500
+<!doctype html><html lang="en-GB"><head><meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><meta http-equiv="x-ua-compatible" content="ie=edge"><meta name="description" content="Manage your Feature Flags, Feature Toggles and Remote Config in your Mobile, React, React Native, Java, Javascript (Node) and Python projects."><meta property="og:image" content="https://flagsmith.com/static/aa08b77a1a9bca99643945f1f3eeb027/b2d24/social-preview.jpg"><meta property="og:title" content="Flagsmith"><script src="/config/project-overrides"></script><style>
+        @font-face {
+            font-family: 'OpenSans';
+            src: local('OpenSans'),
+            url('/static/fonts/OpenSans-Regular.ttf') format('ttf'),
+            url('/static/fonts/OpenSans-Regular.woff2') format('woff2'),
+            url('/static/fonts/OpenSans-Regular.woff') format('woff');
+            font-weight: normal;
+            font-display:swap;
+        }
+
+        @font-face {
+            font-family: 'OpenSans';
+            src: local('OpenSans'),
+            url('/static/fonts/OpenSans-Regular.woff2') format('woff2'),
+            url('/static/fonts/OpenSans-Regular.woff') format('woff');
+            font-weight: 400;
+            font-display:swap;
+        }
+
+        @font-face {
+            font-family: 'OpenSans';
+            src: local('OpenSans'),
+            url('/static/fonts/
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/" 2>&1 | head -c 3000; echo; flagsmith segment get qa_team 2>&1 | head -20
+{"count":1,"next":null,"previous":null,"results":[{"id":1699,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"da7f3c7a-054e-4f93-b55e-e980fe9bcd4c","enabled":false,"created_at":"2026-11-26T22:27:52.209990Z","updated_at":"2026-11-26T22:27:52.209997Z","live_from":"2026-11-26T22:27:52.209221Z","version":1,"feature":551,"environment":1105,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+To get segment overrides, run flagsmith flag list --segment 532
+
+Segment       qa_team (532)
+Description   
+
+All of the below:
+  Any of the below:
+    group  EQUAL  qa_team
+
+$ flagsmith flag list --segment 532 2>&1; flagsmith flag list --segment 532 --json 2>&1 | head -c 1500
+NAME           TYPE       STATE   VALUE
+price_banner   standard   on      -
+
+1 flag
+[
+  {
+    "feature": "price_banner",
+    "type": "standard",
+    "segment": {
+      "id": 532,
+      "name": "qa_team"
+    },
+    "priority": 0,
+    "enabled": true,
+    "value": null
+  }
+]
+
+$ flagsmith flag enable price_banner 2>&1 && flagsmith flag delete price_banner --segment 532 --yes 2>&1; flagsmith flag get price_banner 2>&1; flagsmith flag list --segment 532 2>&1
+Error: pass --yes to confirm "Update price_banner in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag enable <feature> [flags]
+
+Examples:
+  flagsmith flag enable onboarding
+
+  # target a segment or identity override
+  flagsmith flag enable onboarding --segment 12
+  flagsmith flag enable onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for enable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_S
+$ flagsmith flag enable price_banner --yes 2>&1; flagsmith flag delete price_banner --segment 532 --yes 2>&1; echo ---; flagsmith flag get price_banner 2>&1; flagsmith flag list --segment 532 2>&1
+✓ Enabled price_banner in environment Development (<env-key>)
+Feature              price_banner
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+✓ Deleted price_banner override for segment qa_team (532) in environment Development (<env-key>)
+---
+Feature              price_banner
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+No segment overrides.
+
+$ flagsmith evaluate --identity someone_random 2>&1 | head -20
+FEATURE        ENABLED   VALUE   REASON
+price_banner   on        -       STATIC
+
+1 flag
+

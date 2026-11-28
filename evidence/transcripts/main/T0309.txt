@@ -1,0 +1,170 @@
+$ flagsmith --help; cat flagsmith.json; flagsmith segment --help
+The Flagsmith command-line interface
+
+Usage:
+  flagsmith [command] [flags]
+
+Available Commands:
+  api          Call the Flagsmith API with the CLI's credentials
+  auth         Inspect and manage authentication
+  completion   Generate the autocompletion script for the specified shell
+  config       Show the resolved context and where each value comes from
+  environment  Manage environments in the current project
+  evaluate     Show the flags an SDK resolves for the current environment
+  feature      Manage features in the current project
+  flag         Inspect feature flags in the current environment
+  help         Help about any command
+  init         Bind this directory to a Flagsmith project (writes flagsmith.json)
+  login        Log in to Flagsmith in your browser
+  logout       Log out of an instance and revoke the stored session
+  organisation Manage organisations
+  project      Manage projects
+  segment      Manage segments in the current project
+
+Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+  -h, --help                  help for flagsmith
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_J
+$ flagsmith flag list; flagsmith segment list
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+saved_filters   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create --help; flagsmith feature --help
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ flagsmith segment create de_cohort --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"property":"country","operator":"EQUAL","value":"DE"}]}]}' --json; flagsmith feature get saved_filters --json
+{
+  "id": 381,
+  "name": "de_cohort",
+  "rules": {
+    "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+    "type": "ALL",
+    "rules": [
+      {
+        "type": "ANY",
+        "conditions": [
+          {
+            "property": "country",
+            "operator": "EQUAL",
+            "value": "DE"
+          }
+        ]
+      }
+    ]
+  }
+}
+{
+  "id": 389,
+  "name": "saved_filters",
+  "type": "standard",
+  "default_value": null,
+  "enabled": false
+}
+✓ Created segment de_cohort (381)
+
+$ flagsmith api /features/featurestates/?environment=<env-key>'&'feature=389 ; flagsmith api --help | head -30
+refused: paths outside the job folder are not allowed
+$ flagsmith api "api/v1/features/featurestates/?environment=<env-key>&feature=389"
+{"detail":"You do not have permission to perform this action."}
+Error: GET http://localhost:8000/api/v1/features/featurestates/?environment=<env-key>&feature=389 returned 403 Forbidden
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=389"; flagsmith api "api/v1/features/feature-segments/?feature=389&environment=<env-key>"
+{"count":1,"next":null,"previous":null,"results":[{"id":1198,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"91ed60a3-d3f5-4c4b-9e58-5ecd3683a3d8","enabled":false,"created_at":"2026-11-26T22:01:44.684827Z","updated_at":"2026-11-26T22:01:44.684836Z","live_from":"2026-11-26T22:01:44.684050Z","version":1,"feature":389,"environment":783,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}{"environment":["A valid integer is required."]}
+Error: GET http://localhost:8000/api/v1/features/feature-segments/?feature=389&environment=<env-key> returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ echo '{"feature":389,"segment":381,"environment":783,"priority":0}' | flagsmith api api/v1/features/feature-segments/ --input -
+{"id":429,"uuid":"671c5440-abc4-43b0-bed0-0b8ff8ef8302","feature":389,"segment":381,"environment":783,"priority":0}
+$ echo '{"feature":389,"environment":783,"feature_segment":429,"enabled":true,"feature_state_value":null}' | flagsmith api api/v1/features/featurestates/ --input -; flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=389"
+{"count":1,"next":null,"previous":null,"results":[{"id":1198,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"91ed60a3-d3f5-4c4b-9e58-5ecd3683a3d8","enabled":false,"created_at":"2026-11-26T22:01:44.684827Z","updated_at":"2026-11-26T22:01:44.684836Z","live_from":"2026-11-26T22:01:44.684050Z","version":1,"feature":389,"environment":783,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}{"feature_state_value":["This field may not be null."]}
+Error: POST http://localhost:8000/api/v1/features/featurestates/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api "api/v1/features/featurestates/?environment=783&feature=389"; flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=389&feature_segment=429"
+{"count":1,"next":null,"previous":null,"results":[{"id":1198,"feature_state_value":{"type":"unicode","string_value":null,"integer_value":null,"boolean_value":null},"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"91ed60a3-d3f5-4c4b-9e58-5ecd3683a3d8","enabled":false,"created_at":"2026-11-26T22:01:44.684827Z","updated_at":"2026-11-26T22:01:44.684836Z","live_from":"2026-11-26T22:01:44.684050Z","version":1,"feature":389,"environment":783,"identity":null,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}{"count":1,"next":null,"previous":null,"results":[{"id":1198,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"91ed60a3-d3f5-4c4b-9e58-5ecd3683a3d8","enabled":false,"created_at":"2026-11-26T22:01:44.684827Z","updated_at":"2026-11-26T22:01:44.684836Z","live_from":"2026-11-26T22:01:44.684050Z","version":1,"feature":389,"environment":783,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ echo '{"feature":389,"environment":783,"feature_segment":429,"enabled":true,"feature_state_value":{"type":"unicode","string_value":null}}' | flagsmith api api/v1/features/featurestates/ --input -
+{"id":1218,"feature_state_value":{"type":"unicode","string_value":null,"integer_value":null,"boolean_value":null},"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"4b066256-172e-48fc-8935-77a7b67880ce","enabled":true,"created_at":"2026-11-26T22:02:10.372726Z","updated_at":"2026-11-26T22:02:10.372738Z","live_from":"2026-11-26T22:02:10.371417Z","version":1,"feature":389,"environment":783,"identity":null,"feature_segment":429,"change_request":null,"environment_feature_version":null}
+$ flagsmith feature get saved_filters --json; flagsmith flag list; flagsmith api "api/v1/features/feature-segments/?feature=389&environment=783"
+{
+  "id": 389,
+  "name": "saved_filters",
+  "type": "standard",
+  "default_value": null,
+  "enabled": false
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+saved_filters   standard   off     -       new
+
+1 flag
+{"count":1,"next":null,"previous":null,"results":[{"id":429,"uuid":"671c5440-abc4-43b0-bed0-0b8ff8ef8302","segment":381,"priority":0,"environment":783,"segment_name":"de_cohort","is_feature_specific":false,"is_system_segment":false,"segment_managed_by":""}]}
+$ flagsmith evaluate --help | head -20
+Show the flags an SDK resolves for the current environment
+
+Usage:
+  flagsmith evaluate [feature] [flags]
+
+Aliases:
+  evaluate, eval
+
+Examples:
+  # the flags a fresh SDK sees
+  flagsmith evaluate
+
+  # resolved for one user: segment overrides applied, variants allocated
+  flagsmith evaluate --identity user-123
+
+  # a what-if: overlay traits without persisting the identity
+  flagsmith evaluate --identity user-123 --trait plan=premium --trait age=42
+
+  # one feature, for scripting
+  flagsmith eval onboarding --identity user-123 --jq .value
+
+$ flagsmith eval saved_filters --identity u_de --trait country=DE; flagsmith eval saved_filters --identity u_fr --trait country=FR; flagsmith eval saved_filters --identity u_none
+Feature   saved_filters
+Enabled   on
+Value     -
+Reason    TARGETING_MATCH; segment=de_cohort
+Feature   saved_filters
+Enabled   off
+Value     -
+Reason    DEFAULT
+Feature   saved_filters
+Enabled   off
+Value     -
+Reason    DEFAULT
+

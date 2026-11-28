@@ -1,0 +1,55 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith environment list 2>&1 | head -30
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 600,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/ 2>&1 | head -c 1500; echo; flagsmith feature list 2>&1 | head -40; flagsmith api api/v1/environments/<env-key>/experiment-metrics/ 2>&1 | head -c 1000; echo; flagsmith api api/v1/environments/<env-key>/experiments/ 2>&1 | head -c 1000
+[{"id":173,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:31:52.850371Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]
+No features.
+{"count":0,"next":null,"previous":null,"results":[]}
+{"count":0,"next":null,"previous":null,"results":[],"status_counts":{"created":0,"running":0,"paused":0,"completed":0}}
+$ flagsmith feature create checkout_v2_test --value list --enabled 2>&1; flagsmith feature variant add checkout_v2_test --value cards --key variant_cards --weight 0 2>&1; flagsmith feature get checkout_v2_test --json 2>&1 | head -c 3000
+✓ Created feature checkout_v2_test (600)
+Feature         checkout_v2_test (600)
+Description     
+Type            standard
+Default value   list
+Enabled         true
+✓ Added variant cards (85) to checkout_v2_test
+{
+  "id": 600,
+  "name": "checkout_v2_test",
+  "type": "multivariate",
+  "default_value": "list",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 85,
+      "value": "cards",
+      "weight": 0,
+      "key": "variant_cards"
+    }
+  ]
+}
+
+$ echo '{"name":"invite_sent identities","aggregation":"unique","direction":"up","definition":{"version":1,"event":"invite_sent"}}' | flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - 2>&1 | head -c 1500
+{"aggregation":["\"unique\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ echo '{"name":"invite_sent identities","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"}}' | flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - 2>&1 | head -c 1500
+{"id":85,"name":"invite_sent identities","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"},"experiments":[],"created_at":"2026-11-26T22:32:04.803252Z","updated_at":"2026-11-26T22:32:04.803271Z"}
+$ echo '{"feature":600,"name":"checkout_v2_test experiment","hypothesis":"Showing the card-based checkout (cards) instead of the list checkout will increase the number of identities sending invite_sent.","metrics":[{"metric":85,"expected_direction":"increase"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"list"},"multivariate_feature_state_values":[{"multivariate_feature_option":85,"percentage_allocation":50}]}}' | flagsmith api api/v1/environments/<env-key>/experiments/ --input - 2>&1 | head -c 2000
+{"id":85,"feature":600,"name":"checkout_v2_test experiment","hypothesis":"Showing the card-based checkout (cards) instead of the list checkout will increase the number of identities sending invite_sent.","status":"created","created_at":"2026-11-26T22:32:07.334403Z","updated_at":"2026-11-26T22:32:07.389588Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/85/start/ -X POST 2>&1 | head -c 1500; echo; flagsmith api api/v1/environments/<env-key>/experiments/85/ 2>&1 | head -c 1500
+{"id":85,"feature":{"id":600,"name":"checkout_v2_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":85,"uuid":"3c090168-d4ea-481d-9a66-8765a052eefd","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"checkout_v2_test experiment","hypothesis":"Showing the card-based checkout (cards) instead of the list checkout will increase the number of identities sending invite_sent.","status":"running","metrics":[{"id":85,"metric":85,"metric_name":"invite_sent identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:32:07.356744Z"}],"created_at":"2026-11-26T22:32:07.334403Z","updated_at":"2026-11-26T22:32:09.596863Z","started_at":"2026-11-26T22:32:09.595269Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":85,"feature":{"id":600,"name":"checkout_v2_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":85,"uuid":"3c090168-d4ea-481d-9a66-8765a052eefd","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"checkout_v2_test experiment","hypothesis":"Showing the card-based checkout (cards) instead of the list checkout will increase the number of identities sending invite_sent.","status":"running","metrics":[{"id":85,"metric":85,"metric_name":"invite_sent identities",

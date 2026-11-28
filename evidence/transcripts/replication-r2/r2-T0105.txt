@@ -1,0 +1,139 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith environment list --project "$(python3 -c 'import json;print(json.load(open("flagsmith.json")).get("project",""))' 2>/dev/null)" 2>&1 | head -30
+refused: command substitution, process substitution and sudo are not allowed
+$ flagsmith feature list 2>&1 | head -40
+No features.
+
+$ flagsmith --version; cat flagsmith.json
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 579,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+$ flagsmith environment list 2>&1 | head -30
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/ 2>&1 | head -40; echo ---; flagsmith feature create --help 2>&1 | head -40
+[{"id":167,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:29:29.973601Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]---
+Create a feature
+
+Usage:
+  flagsmith feature create <name> [flags]
+
+Examples:
+  # a standard feature, off by default
+  flagsmith feature create onboarding --description "New onboarding flow"
+
+  # a default value, enabled everywhere
+  flagsmith feature create banner-text --value "Welcome!" --enabled
+
+  # a multivariate feature with weighted variants from a file
+  flagsmith feature create button-colour --variants @variants.json
+
+Flags:
+      --description string   feature description
+      --enabled              enable the feature by default
+  -h, --help                 help for create
+      --value string         the feature's default value
+      --variants string      multivariate variants: @file, -, or inline JSON
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLA
+$ flagsmith feature create beta_dashboard_test --value classic --enabled --description "A/B test: dashboard variant" 2>&1; flagsmith feature variant add beta_dashboard_test --value bold --key variant_bold --weight 0 2>&1; flagsmith feature get beta_dashboard_test --json 2>&1
+✓ Created feature beta_dashboard_test (581)
+Feature         beta_dashboard_test (581)
+Description     A/B test: dashboard variant
+Type            standard
+Default value   classic
+Enabled         true
+✓ Added variant bold (82) to beta_dashboard_test
+{
+  "id": 581,
+  "name": "beta_dashboard_test",
+  "description": "A/B test: dashboard variant",
+  "type": "multivariate",
+  "default_value": "classic",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 82,
+      "value": "bold",
+      "weight": 0,
+      "key": "variant_bold"
+    }
+  ]
+}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name": "Identities adding item", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "item_added"}}
+EOF
+echo; echo ---; flagsmith api api/v1/environments/<env-key>/experiment-metrics/ 2>&1 | head -c 1500
+{"id":82,"name":"Identities adding item","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"},"experiments":[],"created_at":"2026-11-26T22:29:43.998246Z","updated_at":"2026-11-26T22:29:43.998380Z"}
+---
+{"count":1,"next":null,"previous":null,"results":[{"id":82,"name":"Identities adding item","description":"","aggregation":"occurrence","direction":"up","definition":{"event":"item_added","version":1},"experiments":[],"created_at":"2026-11-26T22:29:43.998246Z","updated_at":"2026-11-26T22:29:43.998380Z"}]}
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --help 2>&1 | head -20; flagsmith api --help 2>&1 | head -30
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ -X OPTIONS 2>&1 | head -c 3000
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"description":{"type":"string","required":false,"read_only":false,"label":"Description"},"aggregation":{"type":"choice","required":false,"read_only":false,"label":"Aggregation","choices":[{"value":"count","display_name":"Count"},{"value":"sum","display_name":"Sum"},{"value":"mean","display_name":"Mean"},{"value":"occurrence","display_name":"Occurrence (event happened at least once)"}]},"direction":{"type":"choice","required":false,"read_only":false,"label":"Direction","choices":[{"value":"up","display_name":"Higher is better"},{"value":"down","display_name":"Lower is better"},{"value":"informational","display_name":"Informational only"}]},"definition":{"type":"field","required":true,"read_only":false,"label":"Definition"},"experiments":{"type":"field","required":false,"read_only":true,"label":"Experiments"},"created_at":{"type":"datetime","required":false,"read_only":true,"label":"Created at"},"updated_at":{"type":"datetime","required":false,"read_only":true,"label":"Updated at"}}}}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature": 581, "name": "beta_dashboard_test", "hypothesis": "Showing the bold dashboard variant instead of the classic dashboard will increase the share of identities that add an item (item_added), because the bolder layout makes the add-item action more prominent.", "metrics": [{"metric": 82, "expected_direction": "increase"}], "experiment_rollout": {"enabled": true, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": "classic"}, "multivariate_feature_state_values": [{"multivariate_feature_option": 82, "percentage_allocation": 50}]}}
+EOF
+{"id":82,"feature":581,"name":"beta_dashboard_test","hypothesis":"Showing the bold dashboard variant instead of the classic dashboard will increase the share of identities that add an item (item_added), because the bolder layout makes the add-item action more prominent.","status":"created","created_at":"2026-11-26T22:29:50.627904Z","updated_at":"2026-11-26T22:29:50.638352Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/82/start/ -X POST 2>&1; echo; flagsmith api api/v1/environments/<env-key>/experiments/82/ 2>&1 | head -c 1500
+{"id":82,"feature":{"id":581,"name":"beta_dashboard_test","type":"MULTIVARIATE","initial_value":"classic","multivariate_options":[{"id":82,"uuid":"ece6e4e8-bb51-4fc1-9498-6d45f765148f","type":"unicode","integer_value":null,"string_value":"bold","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_bold"}]},"name":"beta_dashboard_test","hypothesis":"Showing the bold dashboard variant instead of the classic dashboard will increase the share of identities that add an item (item_added), because the bolder layout makes the add-item action more prominent.","status":"running","metrics":[{"id":82,"metric":82,"metric_name":"Identities adding item","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:29:50.628763Z"}],"created_at":"2026-11-26T22:29:50.627904Z","updated_at":"2026-11-26T22:29:52.655047Z","started_at":"2026-11-26T22:29:52.653932Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":82,"feature":{"id":581,"name":"beta_dashboard_test","type":"MULTIVARIATE","initial_value":"classic","multivariate_options":[{"id":82,"uuid":"ece6e4e8-bb51-4fc1-9498-6d45f765148f","type":"unicode","integer_value":null,"string_value":"bold","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_bold"}]},"name":"beta_dashboard_test","hypothesis":"Showing the bold dashboard variant instead of the classic dashboard will increase the share of identities that add an item (item_added), because the bol

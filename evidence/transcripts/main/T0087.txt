@@ -1,0 +1,51 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 225,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+dark_mode   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}' && flagsmith flag update dark_mode --segment rollout_50_percent --enable --yes
+for i in 1 2 3 4 5 6 7 8; do flagsmith evaluate dark_mode --identity s-$i --jq .enabled; done
+false
+false
+false
+false
+false
+false
+false
+false
+Error: POST http://localhost:8000/api/v1/projects/225/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}'; flagsmith segment list
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/225/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/225/segments/ --input - <<'EOF'
+{"name":"rollout_50_percent","project":225,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"","value":"50"}]}]}]}
+EOF
+
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Server Error (500)</title>
+</head>
+<body>
+  <h1>Server Error (500)</h1><p></p>
+</body>
+</html>
+Error: POST http://localhost:8000/api/v1/projects/225/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)

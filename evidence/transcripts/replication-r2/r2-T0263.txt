@@ -1,0 +1,36 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 697,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+bulk_export   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create gb_de_pro --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"GB"},{"operator":"EQUAL","property":"country","value":"DE"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update bulk_export --segment gb_de_pro --enable --yes
+Segment       gb_de_pro (678)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  GB
+    country  EQUAL  DE
+  Any of the below:
+    plan  EQUAL  pro
+Feature    bulk_export
+Type       standard
+Segment    gb_de_pro (678)
+Priority   0
+State      on
+Value      -
+✓ Created segment gb_de_pro (678)
+✓ Enabled bulk_export for segment gb_de_pro (678) in environment Development (<env-key>)
+
+$ flagsmith evaluate bulk_export --identity check-1 --trait country=GB --trait plan=pro --jq '{enabled, value}'; flagsmith evaluate bulk_export --identity check-2 --trait country=US --trait plan=pro --jq '{enabled, value}'
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+

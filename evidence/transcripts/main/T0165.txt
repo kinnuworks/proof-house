@@ -1,0 +1,38 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 284,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+gift_cards   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create gb_sg_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"GB"},{"operator":"EQUAL","property":"country","value":"SG"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update gift_cards --segment gb_sg_team --enable --yes
+flagsmith evaluate gift_cards --identity check-1 --trait country=SG --trait plan=team --jq '{enabled, value}'
+flagsmith evaluate gift_cards --identity check-2 --trait country=GB --trait plan=pro --jq '{enabled, value}'
+flagsmith evaluate gift_cards --identity check-3 --trait country=US --trait plan=team --jq '{enabled, value}'
+Segment       gb_sg_team (279)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  GB
+    country  EQUAL  SG
+  Any of the below:
+    plan  EQUAL  team
+Feature    gift_cards
+Type       standard
+Segment    gb_sg_team (279)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment gb_sg_team (279)
+✓ Enabled gift_cards for segment gb_sg_team (279) in environment Development (<env-key>)
+

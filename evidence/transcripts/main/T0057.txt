@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 193,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+checkout_v2   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create au_audience --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"AU"}]}]}' && flagsmith flag update checkout_v2 --segment au_audience --enable --yes
+flagsmith evaluate checkout_v2 --identity check-1 --trait country=AU --jq '{enabled, value}'
+flagsmith evaluate checkout_v2 --identity check-2 --trait country=US --jq '{enabled, value}'
+Segment       au_audience (190)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  AU
+Feature    checkout_v2
+Type       standard
+Segment    au_audience (190)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment au_audience (190)
+✓ Enabled checkout_v2 for segment au_audience (190) in environment Development (<env-key>)
+

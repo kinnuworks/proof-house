@@ -1,0 +1,42 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 190,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+checkout_v2   standard   on      -       new
+
+1 flag
+NAME           ID    CONDITIONS   DESCRIPTION
+beta_testers   187   1            
+
+1 segment
+
+$ flagsmith flag update checkout_v2 --disable --yes; flagsmith flag update checkout_v2 --segment beta_testers --disable --yes; flagsmith evaluate checkout_v2 --identity check-1 --trait country=IN --jq '{enabled, value}'
+Feature              checkout_v2
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    checkout_v2
+Type       standard
+Segment    beta_testers (187)
+Priority   0
+State      off
+Value      -
+{"enabled":false,"value":null}
+✓ Disabled checkout_v2 in environment Development (<env-key>)
+✓ Disabled checkout_v2 for segment beta_testers (187) in environment Development (<env-key>)
+
+$ flagsmith segment get beta_testers --jq '.rules' 2>&1 | head -c 600
+{"$schema":"https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule","rules":[{"conditions":[{"operator":"EQUAL","property":"group","value":"beta_testers"}],"type":"ANY"}],"type":"ALL"}
+
+$ flagsmith evaluate checkout_v2 --identity beta-1 --trait group=beta_testers --jq '{enabled, value}'
+{"enabled":false,"value":null}
+

@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 261,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+auto_translate   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create us_in_pro --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"US"},{"operator":"EQUAL","property":"country","value":"IN"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update auto_translate --segment us_in_pro --enable --yes
+Segment       us_in_pro (256)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  US
+    country  EQUAL  IN
+  Any of the below:
+    plan  EQUAL  pro
+Feature    auto_translate
+Type       standard
+Segment    us_in_pro (256)
+Priority   0
+State      on
+Value      -
+✓ Created segment us_in_pro (256)
+✓ Enabled auto_translate for segment us_in_pro (256) in environment Development (<env-key>)
+
+$ flagsmith evaluate auto_translate --identity c1 --trait country=IN --trait plan=pro --jq '{enabled}'; flagsmith evaluate auto_translate --identity c2 --trait country=US --trait plan=free --jq '{enabled}'; flagsmith evaluate auto_translate --identity c3 --trait country=FR --trait plan=pro --jq '{enabled}'
+{"enabled":true}
+{"enabled":false}
+{"enabled":false}
+

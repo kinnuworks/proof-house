@@ -1,0 +1,67 @@
+$ cat flagsmith.json; echo; flagsmith flag list; echo; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 648,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+No flags.
+
+No segments.
+
+$ flagsmith feature create video_reviews_test --value bold --enabled && flagsmith feature variant add video_reviews_test --value compact --key variant_compact --weight 0 && flagsmith feature get video_reviews_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         video_reviews_test (646)
+Description     
+Type            standard
+Default value   bold
+Enabled         true
+✓ Created feature video_reviews_test (646)
+✓ Added variant compact (92) to video_reviews_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get video_reviews_test --jq '{id, mv: .multivariate_options}'; flagsmith api api/v1/features/646/ --jq '{id, mv: [.multivariate_options[]? | {id, key}]}'
+{"id":646,"mv":null}
+Error: response is not JSON, cannot apply --jq: invalid character '<' looking for beginning of value
+
+(exit code 1)
+$ flagsmith feature get video_reviews_test; echo; flagsmith api "api/v1/projects/648/features/646/" --jq '.' 2>&1 | head -c 1500
+Feature         video_reviews_test (646)
+Description     
+Type            multivariate
+Default value   bold
+Enabled         true
+
+Variants
+  VALUE    WEIGHT  KEY              ID
+  compact  0%      variant_compact  92
+
+{"code_references_counts":[],"created_date":"2026-11-26T22:35:54.833949Z","default_enabled":true,"description":null,"environment_feature_state":null,"group_owners":[],"id":646,"initial_value":"bold","is_archived":false,"is_num_identity_overrides_complete":true,"is_server_key_only":false,"last_modified_in_any_environment":null,"last_modified_in_current_environment":null,"metadata":[],"multivariate_options":[{"boolean_value":null,"default_percentage_allocation":0,"id":92,"integer_value":null,"key":"variant_compact","string_value":"compact","type":"unicode","uuid":"644d77a9-de2f-42bd-9e55-aa6854016164"}],"name":"video_reviews_test","num_identity_overrides":null,"num_segment_overrides":0,"owners":[],"project":648,"segment_feature_state":null,"tags":[],"type":"MULTIVARIATE","uuid":"3893a102-a733-4246-9355-b0fc617435e9"}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"checkout_completed","aggregation":"unique","direction":"up","definition":{"version":1,"event":"checkout_completed"}}
+EOF
+{"aggregation":["\"unique\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"checkout_completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"}}
+EOF
+{"id":92,"name":"checkout_completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"},"experiments":[],"created_at":"2026-11-26T22:36:03.283748Z","updated_at":"2026-11-26T22:36:03.283754Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":646,"name":"video_reviews_test test","hypothesis":"Showing the compact video review layout instead of the bold layout will increase completed checkouts, because a more compact review section keeps shoppers closer to the purchase button.","metrics":[{"metric":92,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"bold"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":92,"percentage_allocation":50}]}}
+EOF
+{"id":92,"feature":646,"name":"video_reviews_test test","hypothesis":"Showing the compact video review layout instead of the bold layout will increase completed checkouts, because a more compact review section keeps shoppers closer to the purchase button.","status":"created","created_at":"2026-11-26T22:36:07.118096Z","updated_at":"2026-11-26T22:36:07.134857Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/92/start/ -X POST --jq '{id, status}'; flagsmith api api/v1/environments/<env-key>/experiments/92/ --jq .status
+{"id":92,"status":"running"}
+running
+
+$ flagsmith evaluate video_reviews_test --identity check-1 --trait country=IN --jq '{enabled, value}'; flagsmith evaluate video_reviews_test --identity check-2 --trait country=US --jq '{enabled, value}'
+{"enabled":true,"value":"bold"}
+{"enabled":true,"value":"bold"}
+

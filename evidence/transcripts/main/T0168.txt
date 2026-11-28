@@ -1,0 +1,40 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 287,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create fast_cart_test --value list --enabled && flagsmith feature variant add fast_cart_test --value cards --key variant_cards --weight 0 && flagsmith feature get fast_cart_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"search_clicked","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"}}
+EOF
+Feature         fast_cart_test (288)
+Description     
+Type            standard
+Default value   list
+Enabled         true
+{"id":39,"name":"search_clicked","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T21:48:52.287124Z","updated_at":"2026-11-26T21:48:52.287145Z"}✓ Created feature fast_cart_test (288)
+✓ Added variant cards (39) to fast_cart_test
+Error: cannot iterate over: null
+
+$ flagsmith api api/v1/projects/287/features/288/ --jq '[.multivariate_options[] | {id, key:.string_value}]'; flagsmith feature get fast_cart_test --jq .multivariate_options
+[{"id":39,"key":"cards"}]
+null
+
+$ flagsmith api api/v1/projects/287/features/288/ --jq '.multivariate_options'
+[{"boolean_value":null,"default_percentage_allocation":0,"id":39,"integer_value":null,"key":"variant_cards","string_value":"cards","type":"unicode","uuid":"3c504eb3-1be8-4bbf-aedd-2057addfc433"}]
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":288,"name":"fast_cart_test test","hypothesis":"Showing the cards layout instead of the list will increase the number of identities who click search.","metrics":[{"metric":39,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"list"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":39,"percentage_allocation":50}]}}
+EOF
+{"id":39,"feature":288,"name":"fast_cart_test test","hypothesis":"Showing the cards layout instead of the list will increase the number of identities who click search.","status":"created","created_at":"2026-11-26T21:48:59.351277Z","updated_at":"2026-11-26T21:48:59.374876Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/39/start/ -X POST --jq .status; flagsmith api api/v1/environments/<env-key>/experiments/39/ --jq .status
+running
+running
+

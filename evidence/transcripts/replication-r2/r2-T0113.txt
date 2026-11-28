@@ -1,0 +1,210 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith segment --help; flagsmith feature --help; flagsmith feature get saved_filters --json
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 584,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   ans
+$ flagsmith segment list --json 2>&1 | head -c 3000; echo; flagsmith feature list --help 2>&1 | head -40
+[]
+
+List features in the current project
+
+Usage:
+  flagsmith feature list [flags]
+
+Examples:
+  flagsmith feature list
+
+  # include archived features
+  flagsmith feature list --include-archived
+
+Flags:
+  -h, --help               help for list
+      --include-archived   include archived features
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+$ flagsmith segment create --help | head -60; echo ----; flagsmith segment update --help | head -60; echo ----; flagsmith environment list --project 584 2>&1 | head -20
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ flagsmith feature --help >/dev/null; flagsmith environment --help | head -30; echo ----; flagsmith flag --help 2>&1 | head -30; echo ----; flagsmith api --help | head -30
+refused: paths outside the job folder are not allowed
+$ flagsmith api --help 2>&1 | head -30
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+
+$ flagsmith api api/v1/environments/<env-key>/featurestates/?feature=582 2>&1 | head -60
+{"count":1,"next":null,"previous":null,"results":[{"id":1792,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"54d5951f-bb78-4304-9145-74c5a5ebc577","enabled":false,"created_at":"2026-11-26T22:29:44.445328Z","updated_at":"2026-11-26T22:29:44.445339Z","live_from":"2026-11-26T22:29:44.444342Z","version":1,"feature":582,"environment":1167,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith segment create silver_audience --description "Identities with tier = silver" --rules '{"type":"ALL","conditions":[{"property":"tier","operator":"EQUAL","value":"silver"}],"rules":[]}' 2>&1; flagsmith segment list 2>&1
+✓ Created segment silver_audience (565)
+Segment       silver_audience (565)
+Description   Identities with tier = silver
+
+All of the below:
+  tier  EQUAL  silver
+NAME              ID    CONDITIONS   DESCRIPTION
+silver_audience   565   1            Identities with tier = silver
+
+1 segment
+
+$ flagsmith api api/v1/features/ -X GET -F feature=582 2>&1 | head -c 300; echo; printf '%s' '{"feature":582,"segment":565,"environment":1167,"priority":1}' | flagsmith api api/v1/featuresegments/ --input - 2>&1
+{"featurestates":"http://localhost:8000/api/v1/features/featurestates/","feature-segments":"http://localhost:8000/api/v1/features/feature-segments/"}
+Error: POST http://localhost:8000/api/v1/featuresegments/ returned 405 Method Not Allowed
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/features/feature-segments/?feature=582 2>&1 | head -c 1000; echo; printf '%s' '{"feature":582,"segment":565,"environment":1167,"priority":1}' | flagsmith api api/v1/features/feature-segments/ --input - 2>&1
+{"environment":["This field is required."]}
+Error: GET http://localhost:8000/api/v1/features/feature-segments/?feature=582 returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+{"id":635,"uuid":"e4ea15d4-ef61-4d59-90e9-3a57516a0646","feature":582,"segment":565,"environment":1167,"priority":0}
+$ printf '%s' '{"feature":582,"enabled":true,"feature_segment":635}' | flagsmith api api/v1/environments/<env-key>/featurestates/ --input - 2>&1
+{"id":1803,"feature_state_value":null,"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"48334a7a-297c-4783-991e-bfee9f4c5c74","enabled":true,"created_at":"2026-11-26T22:30:08.359930Z","updated_at":"2026-11-26T22:30:08.359943Z","live_from":"2026-11-26T22:30:08.353803Z","version":1,"feature":582,"environment":1167,"identity":null,"feature_segment":635,"change_request":null,"environment_feature_version":null}
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=582" --jq '.results[] | {id,enabled,feature_segment,environment}' 2>&1; flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=582" --jq '.results[] | {id,enabled,feature_segment}' 2>&1; flagsmith api api/v1/features/feature-segments/?environment=1167 --jq '.' 2>&1 | head -c 600
+{"enabled":false,"environment":1167,"feature_segment":null,"id":1792}
+{"enabled":false,"feature_segment":null,"id":1793}
+{"feature":["This field is required."]}
+Error: GET http://localhost:8000/api/v1/features/feature-segments/?environment=1167 returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/environments/<env-key>/featurestates/1803/ 2>&1 | head -c 500; echo; flagsmith api "api/v1/environments/<env-key>/featurestates/" --jq '.results[] | select(.feature==582) | {id,enabled,feature_segment}' 2>&1; echo ---; flagsmith evaluate --help | head -20
+{"detail":"No FeatureState matches the given query."}
+Error: GET http://localhost:8000/api/v1/environments/<env-key>/featurestates/1803/ returned 404 Not Found
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+{"enabled":false,"feature_segment":null,"id":1792}
+---
+Show the flags an SDK resolves for the current environment
+
+Usage:
+  flagsmith evaluate [feature] [flags]
+
+Aliases:
+  evaluate, eval
+
+Examples:
+  # the flags a fresh SDK sees
+  flagsmith evaluate
+
+  # resolved for one user: segment overrides applied, variants allocated
+  flagsmith evaluate --identity user-123
+
+  # a what-if: overlay traits without persisting the identity
+  flagsmith evaluate --identity user-123 --trait plan=premium --trait age=42
+
+  # one feature, for scripting
+  flagsmith eval onboarding --identity user-123 --jq .value
+
+$ flagsmith eval saved_filters --identity sv-test --trait tier=silver --json 2>&1; flagsmith eval saved_filters --identity other-test --trait tier=gold --json 2>&1; flagsmith eval saved_filters --identity plain-test --json 2>&1
+{
+  "name": "saved_filters",
+  "enabled": true,
+  "value": null,
+  "reason": "TARGETING_MATCH; segment=silver_audience"
+}
+{
+  "name": "saved_filters",
+  "enabled": false,
+  "value": null,
+  "reason": "DEFAULT"
+}
+{
+  "name": "saved_filters",
+  "enabled": false,
+  "value": null,
+  "reason": "DEFAULT"
+}
+

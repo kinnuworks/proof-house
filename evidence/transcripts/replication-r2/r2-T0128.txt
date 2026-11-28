@@ -1,0 +1,34 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 596,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE       LIFECYCLE
+saved_filters   standard   on      spotlight   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create team_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update saved_filters --segment team_plan --enable --value list --yes
+Segment       team_plan (581)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  team
+Feature    saved_filters
+Type       standard
+Segment    team_plan (581)
+Priority   0
+State      on
+Value      list
+✓ Created segment team_plan (581)
+✓ Set saved_filters to "list" for segment team_plan (581) in environment Development (<env-key>)
+✓ Enabled saved_filters for segment team_plan (581) in environment Development (<env-key>)
+
+$ flagsmith evaluate saved_filters --identity check-1 --trait plan=team --jq '{enabled, value}'; flagsmith evaluate saved_filters --identity check-2 --trait plan=free --jq '{enabled, value}'
+{"enabled":true,"value":"list"}
+{"enabled":true,"value":"spotlight"}
+

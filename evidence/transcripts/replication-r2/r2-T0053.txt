@@ -1,0 +1,36 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 538,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+order_tracking   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create fr_de_pro --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"FR"},{"operator":"EQUAL","property":"country","value":"DE"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update order_tracking --segment fr_de_pro --enable --yes
+Segment       fr_de_pro (516)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  FR
+    country  EQUAL  DE
+  Any of the below:
+    plan  EQUAL  pro
+Feature    order_tracking
+Type       standard
+Segment    fr_de_pro (516)
+Priority   0
+State      on
+Value      -
+✓ Created segment fr_de_pro (516)
+✓ Enabled order_tracking for segment fr_de_pro (516) in environment Development (<env-key>)
+
+$ flagsmith evaluate order_tracking --identity check-1 --trait country=FR --trait plan=pro --jq '{enabled, value}'; flagsmith evaluate order_tracking --identity check-2 --trait country=US --trait plan=pro --jq '{enabled, value}'
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+

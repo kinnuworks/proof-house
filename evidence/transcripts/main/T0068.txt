@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 206,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+price_banner   standard   on      -       new
+
+1 flag
+NAME    ID    CONDITIONS   DESCRIPTION
+staff   202   1            
+
+1 segment
+
+$ flagsmith flag update price_banner --disable --yes; flagsmith flag update price_banner --segment staff --disable --yes; flagsmith evaluate price_banner --identity a --trait group=staff --jq '{enabled, value}'; flagsmith evaluate price_banner --identity b --jq '{enabled, value}'
+Feature              price_banner
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    price_banner
+Type       standard
+Segment    staff (202)
+Priority   0
+State      off
+Value      -
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Disabled price_banner in environment Development (<env-key>)
+✓ Disabled price_banner for segment staff (202) in environment Development (<env-key>)
+

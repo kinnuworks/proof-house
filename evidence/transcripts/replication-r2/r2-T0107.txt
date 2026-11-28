@@ -1,0 +1,34 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 581,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE     LIFECYCLE
+gift_cards   standard   on      compact   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create pro_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update gift_cards --segment pro_plan --enable --value list --yes
+Segment       pro_plan (560)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  pro
+Feature    gift_cards
+Type       standard
+Segment    pro_plan (560)
+Priority   0
+State      on
+Value      list
+✓ Created segment pro_plan (560)
+✓ Set gift_cards to "list" for segment pro_plan (560) in environment Development (<env-key>)
+✓ Enabled gift_cards for segment pro_plan (560) in environment Development (<env-key>)
+
+$ flagsmith evaluate gift_cards --identity check-1 --trait plan=pro --jq '{enabled, value}'; flagsmith evaluate gift_cards --identity check-2 --trait plan=free --jq '{enabled, value}'
+{"enabled":true,"value":"list"}
+{"enabled":true,"value":"compact"}
+

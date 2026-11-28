@@ -1,0 +1,43 @@
+$ cat flagsmith.json; echo; flagsmith flag list; echo; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 698,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+live_chat   standard   on      -       new
+
+1 flag
+
+NAME           ID    CONDITIONS   DESCRIPTION
+beta_testers   679   1            
+
+1 segment
+
+$ flagsmith flag update live_chat --disable --yes && flagsmith flag update live_chat --segment beta_testers --disable --yes
+Feature              live_chat
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    live_chat
+Type       standard
+Segment    beta_testers (679)
+Priority   0
+State      off
+Value      -
+✓ Disabled live_chat in environment Development (<env-key>)
+✓ Disabled live_chat for segment beta_testers (679) in environment Development (<env-key>)
+
+$ flagsmith evaluate live_chat --identity check-1 --trait country=IN --jq '{enabled, value}'; flagsmith evaluate live_chat --identity check-2 --trait country=US --jq '{enabled, value}'; flagsmith api "api/v1/features/feature-segments/?feature=$(flagsmith feature get live_chat --jq .id)&environment=$(flagsmith api api/v1/environments/<env-key>/ --jq .id)" --jq '.results[] | {segment, enabled}'
+refused: command substitution, process substitution and sudo are not allowed
+$ flagsmith evaluate live_chat --identity check-1 --trait country=IN --jq '{enabled, value}'; flagsmith evaluate live_chat --identity check-2 --trait country=US --jq '{enabled, value}'
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+

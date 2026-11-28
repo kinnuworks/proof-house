@@ -1,0 +1,47 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 627,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+one_click_pay   standard   on      -       new
+
+1 flag
+NAME           ID    CONDITIONS   DESCRIPTION
+beta_testers   609   1            
+
+1 segment
+
+$ flagsmith feature get one_click_pay --jq .id; flagsmith api api/v1/environments/<env-key>/ --jq .id
+625
+1253
+
+$ flagsmith flag update one_click_pay --disable --yes; flagsmith flag update one_click_pay --segment beta_testers --disable --yes; flagsmith flag list
+Feature              one_click_pay
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    one_click_pay
+Type       standard
+Segment    beta_testers (609)
+Priority   0
+State      off
+Value      -
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+one_click_pay   standard   off     -       new
+
+1 flag
+✓ Disabled one_click_pay in environment Development (<env-key>)
+✓ Disabled one_click_pay for segment beta_testers (609) in environment Development (<env-key>)
+
+$ flagsmith evaluate one_click_pay --identity check-1 --trait beta=true --jq '{enabled, value}'; flagsmith evaluate one_click_pay --identity check-2 --jq '{enabled, value}'
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+

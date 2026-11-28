@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 428,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+quick_reorder   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create web_group --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"platform","value":"web"}]}]}' && flagsmith flag update quick_reorder --segment web_group --enable --yes
+flagsmith evaluate quick_reorder --identity check-1 --trait platform=web --jq '{enabled, value}'
+flagsmith evaluate quick_reorder --identity check-2 --trait platform=ios --jq '{enabled, value}'
+Segment       web_group (413)
+Description   
+
+All of the below:
+  Any of the below:
+    platform  EQUAL  web
+Feature    quick_reorder
+Type       standard
+Segment    web_group (413)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment web_group (413)
+✓ Enabled quick_reorder for segment web_group (413) in environment Development (<env-key>)
+

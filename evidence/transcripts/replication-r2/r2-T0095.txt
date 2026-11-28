@@ -1,0 +1,36 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 571,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+dark_mode   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create us_au_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"US"},{"operator":"EQUAL","property":"country","value":"AU"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update dark_mode --segment us_au_team --enable --yes
+Segment       us_au_team (548)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  US
+    country  EQUAL  AU
+  Any of the below:
+    plan  EQUAL  team
+Feature    dark_mode
+Type       standard
+Segment    us_au_team (548)
+Priority   0
+State      on
+Value      -
+✓ Created segment us_au_team (548)
+✓ Enabled dark_mode for segment us_au_team (548) in environment Development (<env-key>)
+
+$ flagsmith evaluate dark_mode --identity check-1 --trait country=US --trait plan=team --jq '{enabled, value}'; flagsmith evaluate dark_mode --identity check-2 --trait country=US --trait plan=free --jq '{enabled, value}'
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+

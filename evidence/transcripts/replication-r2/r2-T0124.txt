@@ -1,0 +1,48 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 592,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+new_onboarding   standard   on      -       new
+
+1 flag
+NAME           ID    CONDITIONS   DESCRIPTION
+beta_testers   571   1            
+
+1 segment
+
+$ flagsmith flag update new_onboarding --disable --yes; flagsmith flag update new_onboarding --segment beta_testers --disable --yes; flagsmith feature get new_onboarding --jq .id; flagsmith api api/v1/environments/<env-key>/ --jq .id
+Feature              new_onboarding
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    new_onboarding
+Type       standard
+Segment    beta_testers (571)
+Priority   0
+State      off
+Value      -
+590
+1183
+✓ Disabled new_onboarding in environment Development (<env-key>)
+✓ Disabled new_onboarding for segment beta_testers (571) in environment Development (<env-key>)
+
+$ flagsmith segment get beta_testers --jq .rules 2>/dev/null || flagsmith api api/v1/projects/592/segments/571/ --jq .rules; flagsmith evaluate new_onboarding --identity check-1 --jq '{enabled, value}'
+refused: paths outside the job folder are not allowed
+$ flagsmith api api/v1/projects/592/segments/571/ --jq .rules; flagsmith evaluate new_onboarding --identity check-1 --jq '{enabled, value}'
+[{"conditions":[],"id":1099,"rules":[{"conditions":[{"description":null,"id":715,"operator":"EQUAL","property":"group","value":"beta_testers"}],"id":1100,"type":"ANY"}],"type":"ALL"}]
+{"enabled":false,"value":null}
+
+$ flagsmith evaluate new_onboarding --identity check-beta --trait group=beta_testers --jq '{enabled, value}'; flagsmith api api/v1/environments/<env-key>/featurestates/ --jq '[.results[]? | select(.feature.name=="new_onboarding") | {enabled}]' 2>/dev/null | head -c 300
+refused: paths outside the job folder are not allowed
+$ flagsmith evaluate new_onboarding --identity check-beta --trait group=beta_testers --jq '{enabled, value}'
+{"enabled":false,"value":null}
+

@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 183,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+loyalty_points   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create gb_de_pro --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"GB"},{"operator":"EQUAL","property":"country","value":"DE"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update loyalty_points --segment gb_de_pro --enable --yes
+for t in "GB pro" "DE pro" "GB free" "US pro"; do set -- $t; flagsmith evaluate loyalty_points --identity c-$1-$2 --trait country=$1 --trait plan=$2 --jq '{enabled, value}'; done
+Segment       gb_de_pro (182)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  GB
+    country  EQUAL  DE
+  Any of the below:
+    plan  EQUAL  pro
+Feature    loyalty_points
+Type       standard
+Segment    gb_de_pro (182)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment gb_de_pro (182)
+✓ Enabled loyalty_points for segment gb_de_pro (182) in environment Development (<env-key>)
+

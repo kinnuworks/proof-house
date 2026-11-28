@@ -1,0 +1,38 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 638,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+loyalty_points   standard   off     -       new
+
+1 flag
+NAME      ID    CONDITIONS   DESCRIPTION
+qa_team   618   1            
+
+1 segment
+
+$ flagsmith flag update loyalty_points --enable --yes; flagsmith feature get loyalty_points --jq .id; flagsmith api api/v1/environments/<env-key>/ --jq .id
+Feature              loyalty_points
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+636
+1275
+✓ Enabled loyalty_points in environment Development (<env-key>)
+
+$ flagsmith api "api/v1/features/feature-segments/?feature=636&environment=1275" --jq '.results[] | {id, segment}'
+{"id":694,"segment":618}
+
+$ flagsmith api api/v1/features/feature-segments/694/ -X DELETE; flagsmith api "api/v1/features/feature-segments/?feature=636&environment=1275" --jq '.count'; flagsmith evaluate loyalty_points --identity check-1 --trait country=IN --jq '{enabled, value}'; flagsmith evaluate loyalty_points --identity check-2 --trait country=US --jq '{enabled, value}'
+0
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+

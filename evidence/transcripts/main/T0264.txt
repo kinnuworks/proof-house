@@ -1,0 +1,43 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 356,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+live_chat   standard   on      -       new
+
+1 flag
+NAME           ID    CONDITIONS   DESCRIPTION
+beta_testers   344   1            
+
+1 segment
+
+$ flagsmith flag update live_chat --disable --yes; flagsmith flag update live_chat --segment beta_testers --disable --yes; flagsmith evaluate live_chat --identity c1 --jq '{enabled, value}'; flagsmith segment list >/dev/null; flagsmith evaluate live_chat --identity c2 --trait country=IN --jq '{enabled}'
+refused: paths outside the job folder are not allowed
+$ flagsmith flag update live_chat --disable --yes
+Feature              live_chat
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+✓ Disabled live_chat in environment Development (<env-key>)
+
+$ flagsmith flag update live_chat --segment beta_testers --disable --yes
+Feature    live_chat
+Type       standard
+Segment    beta_testers (344)
+Priority   0
+State      off
+Value      -
+✓ Disabled live_chat for segment beta_testers (344) in environment Development (<env-key>)
+
+$ flagsmith evaluate live_chat --identity c1 --jq '{enabled, value}'; flagsmith evaluate live_chat --identity c2 --trait country=IN --jq '{enabled, value}'
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+

@@ -1,0 +1,151 @@
+$ flagsmith --help; cat flagsmith.json; flagsmith segment --help
+The Flagsmith command-line interface
+
+Usage:
+  flagsmith [command] [flags]
+
+Available Commands:
+  api          Call the Flagsmith API with the CLI's credentials
+  auth         Inspect and manage authentication
+  completion   Generate the autocompletion script for the specified shell
+  config       Show the resolved context and where each value comes from
+  environment  Manage environments in the current project
+  evaluate     Show the flags an SDK resolves for the current environment
+  feature      Manage features in the current project
+  flag         Inspect feature flags in the current environment
+  help         Help about any command
+  init         Bind this directory to a Flagsmith project (writes flagsmith.json)
+  login        Log in to Flagsmith in your browser
+  logout       Log out of an instance and revoke the stored session
+  organisation Manage organisations
+  project      Manage projects
+  segment      Manage segments in the current project
+
+Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+  -h, --help                  help for flagsmith
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_J
+$ flagsmith segment create --help; flagsmith feature --help; flagsmith segment list; flagsmith feature get invite_flow --json
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ flagsmith segment create bronze_group --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"property":"tier","operator":"EQUAL","value":"bronze"}]}]}' --json; flagsmith api "/environments/<env-key>/featurestates/?feature=321" --json
+refused: paths outside the job folder are not allowed
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create bronze_group --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"property":"tier","operator":"EQUAL","value":"bronze"}]}]}' --json
+{
+  "id": 315,
+  "name": "bronze_group",
+  "rules": {
+    "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+    "type": "ALL",
+    "rules": [
+      {
+        "type": "ANY",
+        "conditions": [
+          {
+            "property": "tier",
+            "operator": "EQUAL",
+            "value": "bronze"
+          }
+        ]
+      }
+    ]
+  }
+}
+✓ Created segment bronze_group (315)
+
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=321"
+{"count":1,"next":null,"previous":null,"results":[{"id":986,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"3683fece-6a2b-4180-be94-abd9e4d2e62b","enabled":false,"created_at":"2026-11-26T21:53:25.314678Z","updated_at":"2026-11-26T21:53:25.314695Z","live_from":"2026-11-26T21:53:25.311052Z","version":1,"feature":321,"environment":645,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ echo '{"feature":321,"segment":315,"environment":645,"priority":0}' | flagsmith api api/v1/features/feature-segments/ --input -
+{"id":348,"uuid":"822cd11e-0f18-4fa2-a6c2-a0e758f65c77","feature":321,"segment":315,"environment":645,"priority":0}
+$ echo '{"feature":321,"environment":645,"feature_segment":348,"enabled":true,"feature_state_value":{"type":"unicode","string_value":""}}' | flagsmith api api/v1/environments/<env-key>/featurestates/ --input -
+{"id":991,"feature_state_value":null,"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"7a6fae42-89ad-4184-8841-3aa0bf0eb3ef","enabled":true,"created_at":"2026-11-26T21:54:14.120138Z","updated_at":"2026-11-26T21:54:14.134450Z","live_from":"2026-11-26T21:54:14.029912Z","version":1,"feature":321,"environment":645,"identity":null,"feature_segment":348,"change_request":null,"environment_feature_version":null}
+$ flagsmith evaluate --help | head -30; flagsmith evaluate --identity u1 --trait tier=bronze --json; flagsmith evaluate --identity u2 --trait tier=gold --json; flagsmith flag list
+Show the flags an SDK resolves for the current environment
+
+Usage:
+  flagsmith evaluate [feature] [flags]
+
+Aliases:
+  evaluate, eval
+
+Examples:
+  # the flags a fresh SDK sees
+  flagsmith evaluate
+
+  # resolved for one user: segment overrides applied, variants allocated
+  flagsmith evaluate --identity user-123
+
+  # a what-if: overlay traits without persisting the identity
+  flagsmith evaluate --identity user-123 --trait plan=premium --trait age=42
+
+  # one feature, for scripting
+  flagsmith eval onboarding --identity user-123 --jq .value
+
+  # bootstrap a frontend SDK (can be provided as state)
+  flagsmith eval --js > state.json
+
+  # gate a script on a flag: a disabled flag fails
+  flagsmith eval new-pipeline --test && ./deploy.sh
+
+Flags:
+  -h, --help                help for evaluate
+  -i, --identity string     resolve for this identifier
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-result.json",
+  "flags": {
+    "invite_flow": {
+      "name": "invite_flow",
+      "enabled": true,
+      "value": null,
+      "reason": "TARGETING_MATCH; segment=bronze_group"
+    }
+  }
+}
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-result.json",
+  "flags": {
+    "invite_flow": {
+      "name": "invite_flow",
+      "enabled": false,
+      "value": null,
+      "reason": "DEFAULT"
+    }
+  }
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+invite_flow   standard   off     -       new
+
+1 flag
+

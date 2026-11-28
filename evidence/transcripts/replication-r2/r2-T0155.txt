@@ -1,0 +1,31 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 619,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+fast_cart   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create free_group --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"free"}]}]}' && flagsmith flag update fast_cart --segment free_group --enable --yes && flagsmith evaluate fast_cart --identity check-1 --trait plan=free --jq '{enabled, value}' && flagsmith evaluate fast_cart --identity check-2 --trait plan=pro --jq '{enabled, value}'
+Segment       free_group (599)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  free
+Feature    fast_cart
+Type       standard
+Segment    free_group (599)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment free_group (599)
+✓ Enabled fast_cart for segment free_group (599) in environment Development (<env-key>)
+

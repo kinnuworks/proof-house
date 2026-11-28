@@ -1,0 +1,53 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith environment list 2>&1 | head -50
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 587,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/ 2>&1 | head -40; echo ---; flagsmith feature list 2>&1 | head -40
+[{"id":169,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:29:58.383209Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]---
+No features.
+
+$ flagsmith feature create invite_flow_test --value spotlight --enabled 2>&1; flagsmith feature variant add invite_flow_test --value minimal --key variant_minimal --weight 0 2>&1; flagsmith feature get invite_flow_test --json 2>&1
+✓ Created feature invite_flow_test (586)
+Feature         invite_flow_test (586)
+Description     
+Type            standard
+Default value   spotlight
+Enabled         true
+✓ Added variant minimal (83) to invite_flow_test
+{
+  "id": 586,
+  "name": "invite_flow_test",
+  "type": "multivariate",
+  "default_value": "spotlight",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 83,
+      "value": "minimal",
+      "weight": 0,
+      "key": "variant_minimal"
+    }
+  ]
+}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name": "search_clicked identities", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "search_clicked"}}
+EOF
+{"id":83,"name":"search_clicked identities","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T22:30:13.119986Z","updated_at":"2026-11-26T22:30:13.119994Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature": 586, "name": "invite_flow_test", "hypothesis": "Showing the minimal invite flow instead of the spotlight invite flow will increase identities who click search, because a less cluttered entry point makes search easier to find and use.", "metrics": [{"metric": 83, "expected_direction": "increase"}], "experiment_rollout": {"enabled": true, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": "spotlight"}, "multivariate_feature_state_values": [{"multivariate_feature_option": 83, "percentage_allocation": 50}]}}
+EOF
+{"id":83,"feature":586,"name":"invite_flow_test","hypothesis":"Showing the minimal invite flow instead of the spotlight invite flow will increase identities who click search, because a less cluttered entry point makes search easier to find and use.","status":"created","created_at":"2026-11-26T22:30:16.942905Z","updated_at":"2026-11-26T22:30:16.957752Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api -X POST api/v1/environments/<env-key>/experiments/83/start/ 2>&1; echo; flagsmith api api/v1/environments/<env-key>/experiments/83/ 2>&1
+{"id":83,"feature":{"id":586,"name":"invite_flow_test","type":"MULTIVARIATE","initial_value":"spotlight","multivariate_options":[{"id":83,"uuid":"6ef2509a-bb17-4145-88f7-817d4bed1280","type":"unicode","integer_value":null,"string_value":"minimal","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_minimal"}]},"name":"invite_flow_test","hypothesis":"Showing the minimal invite flow instead of the spotlight invite flow will increase identities who click search, because a less cluttered entry point makes search easier to find and use.","status":"running","metrics":[{"id":83,"metric":83,"metric_name":"search_clicked identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:30:16.944186Z"}],"created_at":"2026-11-26T22:30:16.942905Z","updated_at":"2026-11-26T22:30:18.913757Z","started_at":"2026-11-26T22:30:18.912514Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":83,"feature":{"id":586,"name":"invite_flow_test","type":"MULTIVARIATE","initial_value":"spotlight","multivariate_options":[{"id":83,"uuid":"6ef2509a-bb17-4145-88f7-817d4bed1280","type":"unicode","integer_value":null,"string_value":"minimal","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_minimal"}]},"name":"invite_flow_test","hypothesis":"Showing the minimal invite flow instead of the spotlight invite flow will increase identities who click search, because a less cluttered entry point makes search ea

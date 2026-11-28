@@ -1,0 +1,135 @@
+$ flagsmith --help; cat flagsmith.json; flagsmith flag get new_onboarding --json; flagsmith segment --help
+The Flagsmith command-line interface
+
+Usage:
+  flagsmith [command] [flags]
+
+Available Commands:
+  api          Call the Flagsmith API with the CLI's credentials
+  auth         Inspect and manage authentication
+  completion   Generate the autocompletion script for the specified shell
+  config       Show the resolved context and where each value comes from
+  environment  Manage environments in the current project
+  evaluate     Show the flags an SDK resolves for the current environment
+  feature      Manage features in the current project
+  flag         Inspect feature flags in the current environment
+  help         Help about any command
+  init         Bind this directory to a Flagsmith project (writes flagsmith.json)
+  login        Log in to Flagsmith in your browser
+  logout       Log out of an instance and revoke the stored session
+  organisation Manage organisations
+  project      Manage projects
+  segment      Manage segments in the current project
+
+Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+  -h, --help                  help for flagsmith
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_J
+$ flagsmith segment create --help; flagsmith feature --help; flagsmith segment list
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ flagsmith segment create pro_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith segment get pro_plan --json; flagsmith feature get new_onboarding --json --jq .id; flagsmith api /environments/<env-key>/ --jq .id
+refused: paths outside the job folder are not allowed
+$ flagsmith segment create pro_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}'
+Segment       pro_plan (411)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  pro
+✓ Created segment pro_plan (411)
+
+$ flagsmith feature get new_onboarding --json
+{
+  "id": 421,
+  "name": "new_onboarding",
+  "type": "standard",
+  "default_value": "minimal",
+  "enabled": true
+}
+
+$ flagsmith api api/v1/environments/<env-key>/ --jq '{id,name}'
+{"id":845,"name":"Development"}
+
+$ echo '{"feature":421,"segment":411,"environment":845,"priority":0}' | flagsmith api api/v1/features/feature-segments/ --input - --json
+{"id":462,"uuid":"d6e45f62-938a-4ecb-af84-f1e2e9c45859","feature":421,"segment":411,"environment":845,"priority":0}
+$ flagsmith api "api/v1/features/featurestates/?feature=421&environment=845&feature_segment=462" --json
+{"count":0,"next":null,"previous":null,"results":[]}
+$ echo '{"feature":421,"environment":845,"feature_segment":462,"enabled":true,"feature_state_value":{"type":"unicode","string_value":"bold"}}' | flagsmith api api/v1/features/featurestates/ --input - --json
+{"id":1309,"feature_state_value":{"type":"unicode","string_value":"bold","integer_value":null,"boolean_value":null},"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"f1f9ffc9-4a98-4606-b1b3-c8ffab417785","enabled":true,"created_at":"2026-11-26T22:04:31.682015Z","updated_at":"2026-11-26T22:04:31.682125Z","live_from":"2026-11-26T22:04:31.462968Z","version":1,"feature":421,"environment":845,"identity":null,"feature_segment":462,"change_request":null,"environment_feature_version":null}
+$ flagsmith flag get new_onboarding --json; flagsmith evaluate --help | head -20
+{
+  "feature": "new_onboarding",
+  "type": "standard",
+  "description": "",
+  "enabled": true,
+  "value": "minimal",
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+Show the flags an SDK resolves for the current environment
+
+Usage:
+  flagsmith evaluate [feature] [flags]
+
+Aliases:
+  evaluate, eval
+
+Examples:
+  # the flags a fresh SDK sees
+  flagsmith evaluate
+
+  # resolved for one user: segment overrides applied, variants allocated
+  flagsmith evaluate --identity user-123
+
+  # a what-if: overlay traits without persisting the identity
+  flagsmith evaluate --identity user-123 --trait plan=premium --trait age=42
+
+  # one feature, for scripting
+  flagsmith eval onboarding --identity user-123 --jq .value
+
+$ flagsmith eval new_onboarding --identity u1 --trait plan=pro --json; flagsmith eval new_onboarding --identity u2 --trait plan=free --json
+{
+  "name": "new_onboarding",
+  "enabled": true,
+  "value": "bold",
+  "reason": "TARGETING_MATCH; segment=pro_plan"
+}
+{
+  "name": "new_onboarding",
+  "enabled": true,
+  "value": "minimal",
+  "reason": "DEFAULT"
+}
+

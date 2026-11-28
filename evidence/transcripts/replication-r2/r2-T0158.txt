@@ -1,0 +1,34 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 622,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+loyalty_points   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create us_gb_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"US"},{"operator":"EQUAL","property":"country","value":"GB"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update loyalty_points --segment us_gb_team --enable --yes && flagsmith evaluate loyalty_points --identity check-1 --trait country=US --trait plan=team --jq '{enabled, value}' && flagsmith evaluate loyalty_points --identity check-2 --trait country=US --trait plan=free --jq '{enabled, value}'
+Segment       us_gb_team (606)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  US
+    country  EQUAL  GB
+  Any of the below:
+    plan  EQUAL  team
+Feature    loyalty_points
+Type       standard
+Segment    us_gb_team (606)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment us_gb_team (606)
+✓ Enabled loyalty_points for segment us_gb_team (606) in environment Development (<env-key>)
+

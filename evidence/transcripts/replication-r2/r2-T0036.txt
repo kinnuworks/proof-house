@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 523,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+one_click_pay   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create bronze_audience --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"tier","value":"bronze"}]}]}' && flagsmith flag update one_click_pay --segment bronze_audience --enable --yes
+Segment       bronze_audience (499)
+Description   
+
+All of the below:
+  Any of the below:
+    tier  EQUAL  bronze
+Feature    one_click_pay
+Type       standard
+Segment    bronze_audience (499)
+Priority   0
+State      on
+Value      -
+✓ Created segment bronze_audience (499)
+✓ Enabled one_click_pay for segment bronze_audience (499) in environment Development (<env-key>)
+
+$ flagsmith evaluate one_click_pay --identity check-1 --trait tier=bronze --jq '{enabled, value}'; flagsmith evaluate one_click_pay --identity check-2 --trait tier=gold --jq '{enabled, value}'
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+

@@ -1,0 +1,208 @@
+$ cat flagsmith.json; flagsmith flag get fast_cart --json; flagsmith segment list --json; flagsmith --help | head -50
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 368,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+{
+  "feature": "fast_cart",
+  "type": "standard",
+  "description": "",
+  "enabled": true,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+[
+  {
+    "id": 353,
+    "name": "staff",
+    "rules": {
+      "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+      "type": "ALL",
+      "rules": [
+        {
+          "type": "ANY",
+          "conditions": [
+            {
+              "property": "group",
+              "operator": "EQUAL",
+              "value": "staff"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
+The Flagsmith command-line interface
+
+Usage:
+  flagsmith [command] [flags]
+
+Available Commands:
+  api          Call the Flagsmith API with the CLI's credentials
+  auth         Inspect and manage authentication
+  completion   Generate the autocompletion script for the specified shell
+  config       Show the resolved context and where each value comes from
+  environment  Manage environments in the current project
+  evaluate     Show the flags an SDK resolves for the current environment
+  feature      Manage features in the current project
+  flag         Inspect feature flags in the current environment
+  help         Help abo
+$ flagsmith flag --help; flagsmith segment --help; flagsmith config
+Inspect feature flags in the current environment
+
+Usage:
+  flagsmith flag [command] [flags]
+
+Available Commands:
+  delete      Delete a flag's segment override in the current environment
+  disable     Disable a flag (shorthand for `flag update --disable`)
+  enable      Enable a flag (shorthand for `flag update --enable`)
+  get         Show a single flag's state in the current environment
+  list        List every flag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --
+$ flagsmith flag update --help; flagsmith flag delete --help; flagsmith flag get fast_cart --segment staff --json
+he current environment
+
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment string       target this segment's override (id or name) instead of the environment default
+      --type string          force the value type: string, integer, or boolean
+      --value string         set the flag value
+      --weight stringArray   set a variant's weight, as <key|id>=<percentage> (repeatable, or comma-separated)
+
+Global Flags:
+      --api-url string     
+$ flagsmith flag disable fast_cart && flagsmith flag update fast_cart --disable --segment staff && flagsmith flag get fast_cart --json && flagsmith flag get fast_cart --segment staff --json
+Error: pass --yes to confirm "Update fast_cart in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag disable <feature> [flags]
+
+Examples:
+  flagsmith flag disable onboarding
+  flagsmith flag disable onboarding --segment 12
+
+Flags:
+  -h, --help                help for disable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+(exit code 2)
+$ flagsmith evaluate --identity bob --json 2>&1 | head -30
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-result.json",
+  "flags": {
+    "fast_cart": {
+      "name": "fast_cart",
+      "enabled": true,
+      "value": null,
+      "reason": "DEFAULT"
+    }
+  }
+}
+
+$ flagsmith flag disable fast_cart --yes && flagsmith flag disable fast_cart --segment staff --yes; flagsmith flag get fast_cart --json; flagsmith flag get fast_cart --segment staff --json
+Feature              fast_cart
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    fast_cart
+Type       standard
+Segment    staff (353)
+Priority   0
+State      off
+Value      -
+{
+  "feature": "fast_cart",
+  "type": "standard",
+  "description": "",
+  "enabled": false,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+{
+  "feature": "fast_cart",
+  "type": "standard",
+  "segment": {
+    "id": 353,
+    "name": "staff"
+  },
+  "priority": 0,
+  "enabled": false,
+  "value": null
+}
+✓ Disabled fast_cart in environment Development (<env-key>)
+✓ Disabled fast_cart for segment staff (353) in environment Development (<env-key>)
+
+$ flagsmith evaluate --identity bob --json | grep -A3 fast_cart
+    "fast_cart": {
+      "name": "fast_cart",
+      "enabled": false,
+      "value": null,
+      "reason": "DEFAULT"
+

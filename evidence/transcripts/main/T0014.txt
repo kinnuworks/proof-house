@@ -1,0 +1,40 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 158,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create auto_translate_test --value grid --enabled && flagsmith feature variant add auto_translate_test --value compact --key variant_compact --weight 0 && flagsmith feature get auto_translate_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"plan_upgraded","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"}}
+EOF
+Feature         auto_translate_test (159)
+Description     
+Type            standard
+Default value   grid
+Enabled         true
+{"id":20,"name":"plan_upgraded","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"},"experiments":[],"created_at":"2026-11-26T21:40:46.688679Z","updated_at":"2026-11-26T21:40:46.688690Z"}✓ Created feature auto_translate_test (159)
+✓ Added variant compact (20) to auto_translate_test
+Error: cannot iterate over: null
+
+$ flagsmith api api/v1/projects/158/features/159/mv-options/ 2>&1 | head -c 600; flagsmith feature get auto_translate_test --jq . | head -c 1200
+{"count":1,"next":null,"previous":null,"results":[{"id":20,"uuid":"b0593319-8941-4aa0-9768-a5f843c299d1","type":"unicode","integer_value":null,"string_value":"compact","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_compact","feature":159}]}{"default_value":"grid","enabled":true,"id":159,"name":"auto_translate_test","type":"multivariate","variants":[{"id":20,"key":"variant_compact","value":"compact","weight":0}]}
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":159,"name":"auto_translate_test test","hypothesis":"The compact layout will increase the number of identities upgrading their plan compared with the grid layout.","metrics":[{"metric":20,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"grid"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":20,"percentage_allocation":50}]}}
+EOF
+{"id":20,"feature":159,"name":"auto_translate_test test","hypothesis":"The compact layout will increase the number of identities upgrading their plan compared with the grid layout.","status":"created","created_at":"2026-11-26T21:40:52.205268Z","updated_at":"2026-11-26T21:40:52.218874Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/20/start/ -X POST --jq .status; flagsmith api api/v1/environments/$E/experiments/20/ --jq '{status,metrics}'; for i in 1 2 3 4 5 6; do flagsmith evaluate auto_translate_test --identity s-$i --jq .value; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api api/v1/environments/<env-key>/experiments/20/start/ -X POST --jq .status
+running
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/20/ --jq .status
+running
+

@@ -41,7 +41,7 @@ if(q.get("motion")==="reduce"||(window.matchMedia&&matchMedia("(prefers-reduced-
 :root{
   --paper:#f8f9f9;--sheet:#ffffff;--sheet-2:#e8eaea;--ink:#03211c;--ink-2:#1f3d37;--ink-3:#447259;--rule:#e2e5e5;
   --band:#042420;--band-2:#0f3933;--band-ink:#e3f1ec;--act:#97fce3;--focus:#0f3933;
-  --mark-doc:rgba(227,241,236,.42);--mark-skill:#97fce3;--axis:#9fbcb2;
+  --mark-doc:rgba(227,241,236,.56);--mark-skill:#97fce3;--axis:#9fbcb2;
   --font-display:"Newsreader",Georgia,serif;--font-body:"Onest",system-ui,sans-serif;
   --fs-display:clamp(48px,calc(48px + 32*((100vw - 375px)/1065)),80px);
   --fs-h2:clamp(30px,calc(30px + 10*((100vw - 375px)/1065)),40px);
@@ -74,6 +74,9 @@ h1{font-family:var(--font-display);font-size:var(--fs-display);font-weight:300;l
 .hero-side b{font-weight:500}
 .cta{justify-self:start;display:inline-flex;align-items:center;gap:10px;min-height:48px;padding:0 16px;border-radius:12px;background:var(--act);color:var(--ink);text-decoration:none;font-size:14px;font-weight:500;text-transform:uppercase;margin-top:6px}
 .cta:hover{background:#86f5d8}
+.ctas{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ctas .blk{text-transform:uppercase;margin-top:6px;min-height:48px}
+.strip-label{flex-basis:100%;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-3)}
 
 /* strip in the logo-row slot: the seven kinds of job, as words */
 .strip{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
@@ -170,12 +173,13 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 <body>
 <header class="nav"><div class="page">
   <a class="blk brand" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20V4h8a4.5 4.5 0 0 1 0 9H5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>Proof House</a>
-  <a class="blk up" href="#experiment">The experiment</a><a class="blk up" href="#by-job">By kind of job</a><a class="blk up" href="#method">How it was run</a>
+  <a class="blk up" href="#live">Live from Flagsmith</a><a class="blk up" href="#why">Why it wins</a><a class="blk up" href="#experiment">The experiment</a><a class="blk up" href="#method">How it was run</a>
   <a class="blk up end" href="data.json">Every run</a>
 </div></header>
 <main id="app"><section class="state hero" aria-live="polite"><div class="page"><h1>Loading the experiment…</h1></div></section></main>
 <script>
 const fmt = n => n == null ? "–" : Math.round(n).toLocaleString("en-US");
+const ist = s => { const t = new Date(s); return isNaN(t) ? "–" : t.toLocaleString("en-GB", {timeZone: "Asia/Kolkata", day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"}) + " IST"; };
 const pct = x => x == null ? "–" : (100*x).toFixed(1) + "%";
 function html(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 const arrow = `<svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4 3h5v5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`;
@@ -252,9 +256,9 @@ async function main() {
 
   const h1 = running ? "The pre-registered run is still going." : `${fewer}% fewer tokens per job`;
   const deck = running ? `<p class="warn">${v.n||0} and ${c.n||0} of ${d.target} runs per arm. Numbers below are not a result yet.</p>`
-    : `<p><b>A/B test your agent's skill with Flagsmith.</b> Here ${N} coding-agent runs tried the Proof House skill against Flagsmith's own agent docs: 95% interval ${lo}% to ${hi}% fewer tokens, and ${v.done ?? "–"} of ${v.n ?? "–"} jobs done against ${c.done ?? "–"} of ${c.n ?? "–"}.</p>`;
+    : `<p><b>A/B test your agent's skill with Flagsmith.</b> Here ${N} coding-agent runs tried the Proof House skill against Flagsmith's own agent docs: 95% bootstrap interval ${lo}% to ${hi}% fewer tokens, and ${v.done ?? "–"} of ${v.n ?? "–"} jobs done (${pct(v.done_share)}) against ${c.done ?? "–"} of ${c.n ?? "–"} (${pct(c.done_share)}). A job is a real Flagsmith task, like rolling a flag out to 25% of users, and it counts as done only when Flagsmith's own server resolves it the way the task asked.</p>`;
   const why = `<p>The skill's text is the value of a Flagsmith flag. Experimentation gave each run a version, read its events and picked the winner. Flagsmith's own server graded every job.</p>`;
-  const status = done ? `<p class="status narrow after"><span class="pill">Rolled out</span><b>Experiment completed ${html(String(fs.ended_at||"").slice(0,16).replace("T"," "))} UTC.</b> A person approved the result, and Flagsmith now serves the ${winner} to every agent from the same flag.</p>` : "";
+  const status = done ? `<p class="status narrow after"><span class="pill">Rolled out</span><b>Experiment completed ${html(ist(fs.ended_at))}.</b> A person approved the result, and Flagsmith now serves the ${winner} to every agent from the same flag.</p>` : "";
   const types = Object.keys(o.by_type||{}).map(t => `<span>${html(t.replaceAll("_"," "))}</span>`).join("");
 
   const stats = `<div class="stats">
@@ -273,13 +277,13 @@ async function main() {
     ${Object.entries(o.by_type||{}).map(([t,x]) => row([html(t.replaceAll("_"," ")), `${x.n[0]} / ${x.n[1]}`, `${fmt(x.tokens_mean[0])} / ${fmt(x.tokens_mean[1])}`, `${x.done[0]} / ${x.done[1]}`])).join("") || `<tr><td colspan="4">No graded runs yet.</td></tr>`}
   </tbody></table></div>`;
   const fsTable = `<div class="tbl-wrap"><table><thead><tr><th>Metric</th><th class="n">Lift</th><th class="n">Credible interval</th><th class="n">Chance to win</th></tr></thead><tbody>
-    ${Object.entries(fs.metrics||{}).map(([m,x]) => { const i=(x.inference||{})[d.variant]; return i ? row([`<code>${html(m)}</code>`, pct(i.lift), `${pct(i.ci_low)} to ${pct(i.ci_high)}`, pct(i.chance_to_win)]) : `<tr><td><code>${html(m)}</code></td><td colspan="3">no inference yet (Flagsmith waits for 50 identities per arm)</td></tr>`}).join("") || `<tr><td colspan="4">No results from Flagsmith yet.</td></tr>`}
+    ${Object.entries(fs.metrics||{}).map(([m,x]) => { const i=(x.inference||{})[d.variant]; return i ? row([`<code>${html(m)}</code>`, pct(i.lift), `${pct(i.ci_low)} to ${pct(i.ci_high)}`, pct(i.chance_to_win)]) : `<tr><td><code>${html(m)}</code></td><td colspan="3">${m === "prod_write" && !(a[d.control]||{}).prod_write && !(a[d.variant]||{}).prod_write ? "no events in either arm (0 and 0), so there is nothing to compare" : "no inference yet (Flagsmith waits for 50 identities per arm)"}</td></tr>`}).join("") || `<tr><td colspan="4">No results from Flagsmith yet.</td></tr>`}
   </tbody></table></div>`;
 
   app.innerHTML = `
   <section class="hero"><div class="page"><h1>${h1}</h1>
-    <div class="hero-side">${deck}${why}<a class="cta" href="skills/proof-house/SKILL.md">Read the skill ${arrow}</a></div></div></section>
-  ${types ? `<div class="strip"><div class="page">${types}</div></div>` : ""}
+    <div class="hero-side">${deck}${why}<div class="ctas"><a class="cta" href="#live">Get the skill from the flag ${arrow}</a>${d.video ? `<a class="blk up" href="${html(d.video)}">Watch the demo</a>` : ""}</div></div></div></section>
+  ${types ? `<div class="strip"><div class="page"><span class="strip-label">Seven kinds of Flagsmith job</span>${types}</div></div>` : ""}
   ${N ? `<div class="band"><figure class="fig"></figure><div class="page"><p class="key"><span><b>Every run, in the order they ran.</b> Higher means more tokens used.</span><span class="k-doc"><i></i>Flagsmith's docs (control)</span><span class="k-skill"><i></i>Proof House skill</span></p></div></div>` : ""}
   <section class="stats-sec"><div class="page narrow">${stats}</div></section>${status}
   ${d.live && !running ? `<section class="sec" id="live"><div class="page narrow">
@@ -343,7 +347,7 @@ async function main() {
           <div><span class="label">The data</span><a href="data.json">Every run (data.json)</a><a href="#flagsmith-read">Flagsmith's own read</a></div>
         </div>
       </div>
-      <p class="foot-base">Snapshot taken ${html(d.generated_at)}. Every run's ledger line is in data.json; transcripts and the rerun command are in the repository.</p>
+      <p class="foot-base">Snapshot taken ${html(d.generated_at)}. Every run's ledger line is in data.json; every agent's transcript (sandbox keys removed) is in evidence/transcripts/ in the repository, with the rerun command in the README.</p>
     </div></div>
   </footer>`;
   drawFigure(runs);
@@ -371,6 +375,8 @@ METHOD = (
     "the experiment itself ran on Flagsmith Cloud. An A/A burn-in with the same text in both arms showed no difference first."
 )
 
+
+VIDEO_URL = "https://youtu.be/BSOxI71ZZJo"  # the demo video
 
 HYPOTHESIS = (
     "with the Proof House skill, coding agents use fewer tokens per Flagsmith job than with Flagsmith's own agent docs, "
@@ -405,13 +411,16 @@ def why_numbers(rows, control, variant):
 
 
 def help_reads(rows, control, variant):
-    """[[runs that read --help pages, runs with a transcript], ...] per arm, from the local
-    transcripts (not committed: they hold sandbox keys). None when they aren't here."""
+    """[[runs that read --help pages, runs with a transcript], ...] per arm, from the transcripts:
+    the redacted copies in evidence/transcripts/ (committed), or the local originals. None when
+    neither is here."""
     out = []
     for arm in (control, variant):
         k = n = 0
         for r in rows:
-            f = os.path.join("runs", r.get("label", "main"), r["run_id"], "transcript.txt")
+            f = os.path.join("evidence", "transcripts", r.get("label", "main"), r["run_id"] + ".txt")
+            if not os.path.exists(f):
+                f = os.path.join("runs", r.get("label", "main"), r["run_id"], "transcript.txt")
             if r.get("arm") != arm or not os.path.exists(f):
                 continue
             cmds = [l for l in open(f, errors="replace") if l.startswith("$ ")]
@@ -446,6 +455,7 @@ def main(argv=None):
         "runs": [{k: r.get(k) for k in ("run_id", "task", "type", "arm", "done", "tokens", "commands", "prod_write", "stop", "failures")} for r in rows],
     }
     data["hypothesis"] = HYPOTHESIS
+    data["video"] = VIDEO_URL
     data["why"] = why_numbers(rows, args.control, args.variant)
     live_key = os.environ.get("FLAGSMITH_EXPERIMENT_ENV_KEY", "")
     if live_key and not live_key.startswith("ser."):  # a client-side key only: public by design, read-only

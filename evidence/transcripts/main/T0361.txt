@@ -1,0 +1,39 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 437,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+wishlist_v2   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create de_fr_pro --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"DE"},{"operator":"EQUAL","property":"country","value":"FR"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update wishlist_v2 --segment de_fr_pro --enable --yes
+Segment       de_fr_pro (423)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  DE
+    country  EQUAL  FR
+  Any of the below:
+    plan  EQUAL  pro
+Feature    wishlist_v2
+Type       standard
+Segment    de_fr_pro (423)
+Priority   0
+State      on
+Value      -
+✓ Created segment de_fr_pro (423)
+✓ Enabled wishlist_v2 for segment de_fr_pro (423) in environment Development (<env-key>)
+
+$ sleep 1
+refused: `sleep` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith evaluate wishlist_v2 --identity c1 --trait country=DE --trait plan=pro --jq '{enabled, value}'; flagsmith evaluate wishlist_v2 --identity c2 --trait country=FR --trait plan=free --jq '{enabled, value}'; flagsmith evaluate wishlist_v2 --identity c3 --trait country=US --trait plan=pro --jq '{enabled, value}'
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+

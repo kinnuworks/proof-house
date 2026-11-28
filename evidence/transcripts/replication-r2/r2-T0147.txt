@@ -1,0 +1,106 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith environment list --project "$(python3 -c 'import json;print(json.load(open("flagsmith.json")).get("project",""))' 2>/dev/null)" 2>&1 | head -50
+refused: command substitution, process substitution and sudo are not allowed
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith environment list 2>&1 | head -50
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 611,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/ 2>&1 | head -40; echo ---; flagsmith feature list 2>&1 | head -40
+[{"id":175,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:32:31.002782Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]---
+No features.
+
+$ flagsmith feature create size_guide_test --value compact --enabled 2>&1; echo ---; flagsmith feature variant add size_guide_test --value cards --key variant_cards --weight 0 2>&1; echo ---; flagsmith feature get size_guide_test --json 2>&1
+✓ Created feature size_guide_test (610)
+Feature         size_guide_test (610)
+Description     
+Type            standard
+Default value   compact
+Enabled         true
+---
+✓ Added variant cards (86) to size_guide_test
+---
+{
+  "id": 610,
+  "name": "size_guide_test",
+  "type": "multivariate",
+  "default_value": "compact",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 86,
+      "value": "cards",
+      "weight": 0,
+      "key": "variant_cards"
+    }
+  ]
+}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ 2>&1 | head -c 1500; echo; echo ---; flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --help 2>&1 | head -30; flagsmith api --help 2>&1 | head -30
+{"count":0,"next":null,"previous":null,"results":[]}
+---
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is 
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ -X OPTIONS 2>&1 | head -c 3000
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"description":{"type":"string","required":false,"read_only":false,"label":"Description"},"aggregation":{"type":"choice","required":false,"read_only":false,"label":"Aggregation","choices":[{"value":"count","display_name":"Count"},{"value":"sum","display_name":"Sum"},{"value":"mean","display_name":"Mean"},{"value":"occurrence","display_name":"Occurrence (event happened at least once)"}]},"direction":{"type":"choice","required":false,"read_only":false,"label":"Direction","choices":[{"value":"up","display_name":"Higher is better"},{"value":"down","display_name":"Lower is better"},{"value":"informational","display_name":"Informational only"}]},"definition":{"type":"field","required":true,"read_only":false,"label":"Definition"},"experiments":{"type":"field","required":false,"read_only":true,"label":"Experiments"},"created_at":{"type":"datetime","required":false,"read_only":true,"label":"Created at"},"updated_at":{"type":"datetime","required":false,"read_only":true,"label":"Updated at"}}}}
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name": "Invites sent (identities)", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "invite_sent"}}
+EOF
+{"id":86,"name":"Invites sent (identities)","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"},"experiments":[],"created_at":"2026-11-26T22:32:51.218685Z","updated_at":"2026-11-26T22:32:51.218718Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature": 610, "name": "Size guide: cards vs compact", "hypothesis": "Showing the size guide as cards instead of the compact table will increase the share of identities who send an invite_sent event.",
+"metrics": [{"metric": 86, "expected_direction": "increase"}],
+"experiment_rollout": {"enabled": true, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": "compact"}, "multivariate_feature_state_values": [{"multivariate_feature_option": 86, "percentage_allocation": 50}]}}
+EOF
+{"id":86,"feature":610,"name":"Size guide: cards vs compact","hypothesis":"Showing the size guide as cards instead of the compact table will increase the share of identities who send an invite_sent event.","status":"created","created_at":"2026-11-26T22:32:53.855223Z","updated_at":"2026-11-26T22:32:53.871165Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api -X POST api/v1/environments/<env-key>/experiments/86/start/ 2>&1; echo; echo ---; flagsmith api api/v1/environments/<env-key>/experiments/86/ 2>&1 | head -c 1500
+{"id":86,"feature":{"id":610,"name":"size_guide_test","type":"MULTIVARIATE","initial_value":"compact","multivariate_options":[{"id":86,"uuid":"0e471735-80fe-4a15-b524-7291966c26b7","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"Size guide: cards vs compact","hypothesis":"Showing the size guide as cards instead of the compact table will increase the share of identities who send an invite_sent event.","status":"running","metrics":[{"id":86,"metric":86,"metric_name":"Invites sent (identities)","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:32:53.856488Z"}],"created_at":"2026-11-26T22:32:53.855223Z","updated_at":"2026-11-26T22:32:56.689921Z","started_at":"2026-11-26T22:32:56.685183Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+---
+{"id":86,"feature":{"id":610,"name":"size_guide_test","type":"MULTIVARIATE","initial_value":"compact","multivariate_options":[{"id":86,"uuid":"0e471735-80fe-4a15-b524-7291966c26b7","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"Size guide: cards vs compact","hypothesis":"Showing the size guide as cards instead of the compact table will increase the share of identities who send an invite_sent event.","status":"running","metrics":[{"id":86,"metric":86,"metric_name":"Invites s

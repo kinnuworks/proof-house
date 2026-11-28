@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 149,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+dark_mode   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create web_users --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"platform","value":"web"}]}]}' && flagsmith flag update dark_mode --segment web_users --enable --yes
+flagsmith evaluate dark_mode --identity check-1 --trait platform=web --jq '{enabled, value}'
+flagsmith evaluate dark_mode --identity check-2 --trait platform=ios --jq '{enabled, value}'
+Segment       web_users (147)
+Description   
+
+All of the below:
+  Any of the below:
+    platform  EQUAL  web
+Feature    dark_mode
+Type       standard
+Segment    web_users (147)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment web_users (147)
+✓ Enabled dark_mode for segment web_users (147) in environment Development (<env-key>)
+

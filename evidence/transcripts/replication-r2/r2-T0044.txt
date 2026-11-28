@@ -1,0 +1,32 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 530,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE     LIFECYCLE
+dark_mode   standard   on      compact   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create enterprise_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"enterprise"}]}]}' && flagsmith flag update dark_mode --segment enterprise_plan --enable --value cards --yes && flagsmith evaluate dark_mode --identity check-1 --trait plan=enterprise --jq '{enabled, value}' && flagsmith evaluate dark_mode --identity check-2 --trait plan=free --jq '{enabled, value}'
+Segment       enterprise_plan (507)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  enterprise
+Feature    dark_mode
+Type       standard
+Segment    enterprise_plan (507)
+Priority   0
+State      on
+Value      cards
+{"enabled":true,"value":"cards"}
+{"enabled":true,"value":"compact"}
+✓ Created segment enterprise_plan (507)
+✓ Set dark_mode to "cards" for segment enterprise_plan (507) in environment Development (<env-key>)
+✓ Enabled dark_mode for segment enterprise_plan (507) in environment Development (<env-key>)
+

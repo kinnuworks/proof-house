@@ -1,0 +1,69 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 165,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+loyalty_points   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}' && flagsmith flag update loyalty_points --segment rollout_50_percent --enable --yes; for i in 1 2 3 4 5 6 7 8; do flagsmith evaluate loyalty_points --identity s-$i --jq .enabled; done; flagsmith flag list
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}'
+Error: POST http://localhost:8000/api/v1/projects/165/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith flag update loyalty_points --segment rollout_50_percent --enable --yes
+Error: segment "rollout_50_percent" not found in project 165
+Run `flagsmith segment list` to see the segments in this project.
+
+(exit code 1)
+$ flagsmith segment list; flagsmith api "api/v1/projects/165/segments/" --jq '.results[] | {id,name}'
+No segments.
+
+$ flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}'; flagsmith segment list
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/165/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/165/segments/ --input - <<'EOF'
+{"name":"rollout_50_percent","project":165,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"","value":"50"}]}]}]}
+EOF
+{"rules":[{"rules":[{"conditions":[{"property":["This field may not be blank."]}]}]}]}
+Error: POST http://localhost:8000/api/v1/projects/165/segments/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/projects/165/segments/ --input - <<'EOF'
+{"name":"rollout_50_percent","project":165,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}]}
+EOF
+{"id":165,"uuid":"77ba3cb2-a589-4abc-a64f-739e02f98633","created_at":"2026-11-26T21:41:16.569376Z","updated_at":"2026-11-26T21:41:16.571418Z","name":"rollout_50_percent","description":null,"project":165,"feature":null,"version_of":165,"rules":[{"id":322,"type":"ALL","rules":[{"id":323,"type":"ANY","conditions":[{"id":204,"operator":"PERCENTAGE_SPLIT","property":null,"value":"50","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith flag update loyalty_points --segment rollout_50_percent --enable --yes; flagsmith segment list; flagsmith flag list
+Feature    loyalty_points
+Type       standard
+Segment    rollout_50_percent (165)
+Priority   0
+State      on
+Value      -
+NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_50_percent   165   1            
+
+1 segment
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+loyalty_points   standard   off     -       new
+
+1 flag
+✓ Enabled loyalty_points for segment rollout_50_percent (165) in environment Development (<env-key>)
+
+$ seq 1 10 | xargs -I{} flagsmith evaluate loyalty_points --identity s-{} --jq .enabled | sort | uniq -c
+   4 false
+   6 true
+

@@ -1,0 +1,50 @@
+$ cat flagsmith.json; echo; flagsmith flag list; echo; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 618,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+No flags.
+
+No segments.
+
+$ flagsmith feature create gift_cards_test --value bold --enabled && flagsmith feature variant add gift_cards_test --value grid --key variant_grid --weight 0 && flagsmith feature get gift_cards_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         gift_cards_test (617)
+Description     
+Type            standard
+Default value   bold
+Enabled         true
+✓ Created feature gift_cards_test (617)
+✓ Added variant grid (87) to gift_cards_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get gift_cards_test --jq '{id, mv: .multivariate_options}'; flagsmith api api/v1/environments/<env-key>/ --jq .id
+{"id":617,"mv":null}
+1235
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"invite_sent","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"}}
+EOF
+{"id":87,"name":"invite_sent","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"},"experiments":[],"created_at":"2026-11-26T22:33:14.035432Z","updated_at":"2026-11-26T22:33:14.035482Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ -X OPTIONS --jq '.actions.POST.aggregation // .' 2>&1 | head -c 1500
+{"choices":[{"display_name":"Count","value":"count"},{"display_name":"Sum","value":"sum"},{"display_name":"Mean","value":"mean"},{"display_name":"Occurrence (event happened at least once)","value":"occurrence"}],"label":"Aggregation","read_only":false,"required":false,"type":"choice"}
+
+$ flagsmith api "api/v1/projects/618/features/617/" --jq '{id, mv: [.multivariate_options[]? | {id, key}]}' 2>&1 | head -c 800; echo; flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=617" --jq '.results[] | {id, mv: [.multivariate_feature_state_values[]? | {id, mv: .multivariate_feature_option}]}' 2>&1 | head -c 800
+{"id":617,"mv":[{"id":87,"key":"variant_grid"}]}
+
+{"id":1903,"mv":[{"id":259,"mv":87}]}
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":617,"name":"gift_cards_test test","hypothesis":"Showing the grid gift card layout instead of the bold layout will increase the share of identities who send at least one invite.","metrics":[{"metric":87,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"bold"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":87,"percentage_allocation":50}]}}
+EOF
+{"id":87,"feature":617,"name":"gift_cards_test test","hypothesis":"Showing the grid gift card layout instead of the bold layout will increase the share of identities who send at least one invite.","status":"created","created_at":"2026-11-26T22:33:26.733255Z","updated_at":"2026-11-26T22:33:26.784767Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/87/start/ -X POST; echo; flagsmith api api/v1/environments/<env-key>/experiments/87/ --jq .status; flagsmith evaluate gift_cards_test --identity check-1 --jq '{enabled, value}'
+{"id":87,"feature":{"id":617,"name":"gift_cards_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":87,"uuid":"4394439d-9883-4da4-b7fa-b93cdebdebad","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"gift_cards_test test","hypothesis":"Showing the grid gift card layout instead of the bold layout will increase the share of identities who send at least one invite.","status":"running","metrics":[{"id":87,"metric":87,"metric_name":"invite_sent","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:33:26.738695Z"}],"created_at":"2026-11-26T22:33:26.733255Z","updated_at":"2026-11-26T22:33:29.866551Z","started_at":"2026-11-26T22:33:29.861408Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+running
+{"enabled":true,"value":"bold"}
+

@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 338,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+auto_translate   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create br_jp_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"BR"},{"operator":"EQUAL","property":"country","value":"JP"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update auto_translate --segment br_jp_team --enable --yes
+for t in "BR team" "JP team" "BR pro" "US team"; do set -- $t; flagsmith evaluate auto_translate --identity c-$1-$2 --trait country=$1 --trait plan=$2 --jq '{enabled, value}'; done
+Segment       br_jp_team (330)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  BR
+    country  EQUAL  JP
+  Any of the below:
+    plan  EQUAL  team
+Feature    auto_translate
+Type       standard
+Segment    br_jp_team (330)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment br_jp_team (330)
+✓ Enabled auto_translate for segment br_jp_team (330) in environment Development (<env-key>)
+

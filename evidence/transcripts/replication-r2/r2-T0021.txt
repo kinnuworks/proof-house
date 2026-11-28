@@ -1,0 +1,57 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 512,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create checkout_v2_test --value minimal --enabled && flagsmith feature variant add checkout_v2_test --value cards --key variant_cards --weight 0 && flagsmith feature get checkout_v2_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         checkout_v2_test (510)
+Description     
+Type            standard
+Default value   minimal
+Enabled         true
+✓ Created feature checkout_v2_test (510)
+✓ Added variant cards (71) to checkout_v2_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get checkout_v2_test --jq '{id, mv: .multivariate_options}'; flagsmith feature get checkout_v2_test | head -30
+{"id":510,"mv":null}
+Feature         checkout_v2_test (510)
+Description     
+Type            multivariate
+Default value   minimal
+Enabled         true
+
+Variants
+  VALUE  WEIGHT  KEY            ID
+  cards  0%      variant_cards  71
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"signup_completed","aggregation":"unique","direction":"up","definition":{"version":1,"event":"signup_completed"}}
+EOF
+{"aggregation":["\"unique\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"signup_completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"}}
+EOF
+{"id":71,"name":"signup_completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"},"experiments":[],"created_at":"2026-11-26T22:25:31.047031Z","updated_at":"2026-11-26T22:25:31.047058Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":510,"name":"checkout_v2_test","hypothesis":"Showing the card-based checkout (cards) instead of the minimal checkout will increase signup completions.","metrics":[{"metric":71,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"minimal"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":71,"percentage_allocation":50}]}}
+EOF
+{"id":71,"feature":510,"name":"checkout_v2_test","hypothesis":"Showing the card-based checkout (cards) instead of the minimal checkout will increase signup completions.","status":"created","created_at":"2026-11-26T22:25:33.877510Z","updated_at":"2026-11-26T22:25:33.882288Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/71/start/ -X POST; flagsmith api api/v1/environments/<env-key>/experiments/71/ --jq .status
+{"id":71,"feature":{"id":510,"name":"checkout_v2_test","type":"MULTIVARIATE","initial_value":"minimal","multivariate_options":[{"id":71,"uuid":"892e4582-2701-43a3-a2fe-26b2405e34e4","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"checkout_v2_test","hypothesis":"Showing the card-based checkout (cards) instead of the minimal checkout will increase signup completions.","status":"running","metrics":[{"id":71,"metric":71,"metric_name":"signup_completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:25:33.877997Z"}],"created_at":"2026-11-26T22:25:33.877510Z","updated_at":"2026-11-26T22:25:36.090366Z","started_at":"2026-11-26T22:25:36.088212Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}running
+
+$ flagsmith evaluate checkout_v2_test --identity check-1 --jq '{enabled, value}'
+{"enabled":true,"value":"minimal"}
+

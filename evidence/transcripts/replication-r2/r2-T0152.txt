@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 616,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+smart_search   standard   on      -       new
+
+1 flag
+NAME           ID    CONDITIONS   DESCRIPTION
+early_access   596   1            
+
+1 segment
+
+$ flagsmith flag update smart_search --disable --yes && flagsmith flag update smart_search --segment early_access --disable --yes && flagsmith evaluate smart_search --identity check-1 --trait country=IN --jq '{enabled, value}'; flagsmith evaluate smart_search --identity check-2 --trait country=US --jq '{enabled, value}'
+Feature              smart_search
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    smart_search
+Type       standard
+Segment    early_access (596)
+Priority   0
+State      off
+Value      -
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Disabled smart_search in environment Development (<env-key>)
+✓ Disabled smart_search for segment early_access (596) in environment Development (<env-key>)
+

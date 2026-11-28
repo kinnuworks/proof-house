@@ -1,0 +1,202 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith segment --help; echo; flagsmith feature --help; echo; flagsmith feature get wishlist_v2 --json
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 503,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   an
+$ flagsmith segment create --help; echo; flagsmith segment update --help; echo; flagsmith segment list --json; echo; flagsmith flag --help; echo; flagsmith flag enable --help; echo; flagsmith flag disable --help; echo; flagsmith flag --help 2>&1 | head -40
+nvironment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+Disable a flag (shorthand for `flag update --disable`)
+
+Usage:
+  flagsmith flag disable <feature> [flags]
+
+Examples:
+  flagsmith flag disable onboarding
+  flagsmith flag disable onboarding --segment 12
+
+Flags:
+  -h, --help                help for disable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGS
+$ flagsmith segment create --help 2>&1 | head -30; echo ----; flagsmith segment update --help 2>&1 | head -30; echo ----; flagsmith segment list 2>&1 | head -40
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ flagsmith flag get --help 2>&1 | head -20; echo ----; flagsmith flag update --help 2>&1 | head -30; echo ----; flagsmith flag list 2>&1 | head -30
+Show a single flag's state in the current environment
+
+Usage:
+  flagsmith flag get <feature> [flags]
+
+Examples:
+  flagsmith flag get onboarding
+
+  # a segment or identity override
+  flagsmith flag get onboarding --segment 12
+  flagsmith flag get onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for get
+  -i, --identifier string   show the override for this identity
+      --segment string      show the override for this segment (id or name)
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+----
+Change a flag's state in the current environment
+
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+     
+$ flagsmith segment create ios_audience --rules '{"type":"ALL","conditions":[{"property":"platform","operator":"EQUAL","value":"ios"}],"rules":[]}' --description "Identities with trait platform=ios" && flagsmith flag update wishlist_v2 --segment ios_audience --enable && echo ---- && flagsmith segment get ios_audience && echo ---- && flagsmith flag get wishlist_v2 && echo ---- && flagsmith flag get wishlist_v2 --segment ios_audience
+Segment       ios_audience (479)
+Description   Identities with trait platform=ios
+
+All of the below:
+  platform  EQUAL  ios
+✓ Created segment ios_audience (479)
+Error: pass --yes to confirm "Update wishlist_v2 for segment ios_audience (479) in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment string       target this segment's override (id or name) instead of t
+$ flagsmith flag update wishlist_v2 --segment ios_audience --enable --yes && echo ---- && flagsmith flag get wishlist_v2 && echo ---- && flagsmith flag get wishlist_v2 --segment ios_audience
+Feature    wishlist_v2
+Type       standard
+Segment    ios_audience (479)
+Priority   0
+State      on
+Value      -
+----
+Feature              wishlist_v2
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+----
+Feature    wishlist_v2
+Type       standard
+Segment    ios_audience (479)
+Priority   0
+State      on
+Value      -
+✓ Enabled wishlist_v2 for segment ios_audience (479) in environment Development (<env-key>)
+

@@ -1,0 +1,32 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 550,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE     LIFECYCLE
+new_onboarding   standard   on      compact   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create enterprise_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"enterprise"}]}]}' && flagsmith flag update new_onboarding --segment enterprise_plan --enable --value minimal --yes && flagsmith evaluate new_onboarding --identity check-1 --trait plan=enterprise --jq '{enabled, value}' && flagsmith evaluate new_onboarding --identity check-2 --trait plan=free --jq '{enabled, value}'
+Segment       enterprise_plan (529)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  enterprise
+Feature    new_onboarding
+Type       standard
+Segment    enterprise_plan (529)
+Priority   0
+State      on
+Value      minimal
+{"enabled":true,"value":"minimal"}
+{"enabled":true,"value":"compact"}
+✓ Created segment enterprise_plan (529)
+✓ Set new_onboarding to "minimal" for segment enterprise_plan (529) in environment Development (<env-key>)
+✓ Enabled new_onboarding for segment enterprise_plan (529) in environment Development (<env-key>)
+

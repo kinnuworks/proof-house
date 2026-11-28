@@ -1,0 +1,57 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith environment list 2>&1 | head -50
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 683,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/ 2>&1 | head -40; echo ---; flagsmith feature list 2>&1 | head -40
+[{"id":197,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:39:17.402621Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]---
+No features.
+
+$ flagsmith feature create dark_mode_test --value classic --enabled 2>&1; flagsmith feature variant add dark_mode_test --value bold --key variant_bold --weight 0 2>&1; flagsmith feature get dark_mode_test --json 2>&1
+✓ Created feature dark_mode_test (681)
+Feature         dark_mode_test (681)
+Description     
+Type            standard
+Default value   classic
+Enabled         true
+✓ Added variant bold (97) to dark_mode_test
+{
+  "id": 681,
+  "name": "dark_mode_test",
+  "type": "multivariate",
+  "default_value": "classic",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 97,
+      "value": "bold",
+      "weight": 0,
+      "key": "variant_bold"
+    }
+  ]
+}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - 2>&1 <<'EOF'
+{"name": "plan_upgraded identities", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "plan_upgraded"}}
+EOF
+{"id":97,"name":"plan_upgraded identities","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"},"experiments":[],"created_at":"2026-11-26T22:39:40.964514Z","updated_at":"2026-11-26T22:39:40.965075Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - 2>&1 <<'EOF'
+{"feature": 681, "name": "dark_mode_test", "hypothesis": "Showing the bold dark mode variant instead of the classic theme will increase the number of identities who upgrade their plan (plan_upgraded).", "metrics": [{"metric": 97, "expected_direction": "increase"}], "experiment_rollout": {"enabled": true, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": "classic"}, "multivariate_feature_state_values": [{"multivariate_feature_option": 97, "percentage_allocation": 50}]}}
+EOF
+{"id":97,"feature":681,"name":"dark_mode_test","hypothesis":"Showing the bold dark mode variant instead of the classic theme will increase the number of identities who upgrade their plan (plan_upgraded).","status":"created","created_at":"2026-11-26T22:39:44.699505Z","updated_at":"2026-11-26T22:39:44.824935Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/97/start/ --input - 2>&1 <<'EOF'
+{}
+EOF
+echo ---; flagsmith api api/v1/environments/<env-key>/experiments/97/ 2>&1
+{"id":97,"feature":{"id":681,"name":"dark_mode_test","type":"MULTIVARIATE","initial_value":"classic","multivariate_options":[{"id":97,"uuid":"f0ee7790-a895-4be7-9c8e-8820b273dbaa","type":"unicode","integer_value":null,"string_value":"bold","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_bold"}]},"name":"dark_mode_test","hypothesis":"Showing the bold dark mode variant instead of the classic theme will increase the number of identities who upgrade their plan (plan_upgraded).","status":"running","metrics":[{"id":97,"metric":97,"metric_name":"plan_upgraded identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:39:44.708626Z"}],"created_at":"2026-11-26T22:39:44.699505Z","updated_at":"2026-11-26T22:39:48.851131Z","started_at":"2026-11-26T22:39:48.837853Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}---
+{"id":97,"feature":{"id":681,"name":"dark_mode_test","type":"MULTIVARIATE","initial_value":"classic","multivariate_options":[{"id":97,"uuid":"f0ee7790-a895-4be7-9c8e-8820b273dbaa","type":"unicode","integer_value":null,"string_value":"bold","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_bold"}]},"name":"dark_mode_test","hypothesis":"Showing the bold dark mode variant instead of the classic theme will increase the number of identities who upgrade their plan (plan_upgraded).","status":"running","metrics":[{"id":97,"metric":97,"metric_name":"plan_upgraded ident

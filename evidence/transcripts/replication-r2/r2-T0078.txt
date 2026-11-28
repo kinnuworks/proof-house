@@ -1,0 +1,31 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 561,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+smart_search   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create gold_group --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"tier","value":"gold"}]}]}' && flagsmith flag update smart_search --segment gold_group --enable --yes && flagsmith evaluate smart_search --identity check-1 --trait tier=gold --jq '{enabled, value}' && flagsmith evaluate smart_search --identity check-2 --trait tier=silver --jq '{enabled, value}'
+Segment       gold_group (539)
+Description   
+
+All of the below:
+  Any of the below:
+    tier  EQUAL  gold
+Feature    smart_search
+Type       standard
+Segment    gold_group (539)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment gold_group (539)
+✓ Enabled smart_search for segment gold_group (539) in environment Development (<env-key>)
+

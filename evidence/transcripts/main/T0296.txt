@@ -1,0 +1,34 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 380,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE     LIFECYCLE
+store_locator   standard   on      compact   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create team_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update store_locator --segment team_plan --enable --value minimal --yes
+flagsmith evaluate store_locator --identity check-1 --trait plan=team --jq '{enabled, value}'
+flagsmith evaluate store_locator --identity check-2 --trait plan=free --jq '{enabled, value}'
+Segment       team_plan (368)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  team
+Feature    store_locator
+Type       standard
+Segment    team_plan (368)
+Priority   0
+State      on
+Value      minimal
+{"enabled":true,"value":"minimal"}
+{"enabled":true,"value":"compact"}
+✓ Created segment team_plan (368)
+✓ Set store_locator to "minimal" for segment team_plan (368) in environment Development (<env-key>)
+✓ Enabled store_locator for segment team_plan (368) in environment Development (<env-key>)
+

@@ -1,0 +1,50 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 370,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create order_tracking_test --value compact --enabled && flagsmith feature variant add order_tracking_test --value bold --key variant_bold --weight 0 && flagsmith feature get order_tracking_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         order_tracking_test (370)
+Description     
+Type            standard
+Default value   compact
+Enabled         true
+✓ Created feature order_tracking_test (370)
+✓ Added variant bold (51) to order_tracking_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"invite_sent","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"}}
+EOF
+{"id":51,"name":"invite_sent","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"},"experiments":[],"created_at":"2026-11-26T21:59:59.173874Z","updated_at":"2026-11-26T21:59:59.173894Z"}
+$ flagsmith feature get order_tracking_test --jq '{id, mv: .multivariate_options}'
+{"id":370,"mv":null}
+
+$ flagsmith feature get order_tracking_test | head -30; flagsmith api "api/v1/projects/370/features/370/mv-options/" 2>&1 | head -c 600
+Feature         order_tracking_test (370)
+Description     
+Type            multivariate
+Default value   compact
+Enabled         true
+
+Variants
+  VALUE  WEIGHT  KEY           ID
+  bold   0%      variant_bold  51
+{"count":1,"next":null,"previous":null,"results":[{"id":51,"uuid":"89d9024b-ca45-475d-992e-971b912d6511","type":"unicode","integer_value":null,"string_value":"bold","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_bold","feature":370}]}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":370,"name":"order_tracking_test test","hypothesis":"Showing the bold order tracking style will increase the number of identities who send an invite compared with the compact style.","metrics":[{"metric":51,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"compact"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":51,"percentage_allocation":50}]}}
+EOF
+{"id":51,"feature":370,"name":"order_tracking_test test","hypothesis":"Showing the bold order tracking style will increase the number of identities who send an invite compared with the compact style.","status":"created","created_at":"2026-11-26T22:00:08.750892Z","updated_at":"2026-11-26T22:00:08.789058Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=api/v1/environments/<env-key>/experiments/51; flagsmith api $E/start/ -X POST --jq .status; flagsmith api $E/ --jq .status; flagsmith evaluate order_tracking_test --identity check-1 --jq '{enabled, value}'
+running
+running
+{"enabled":true,"value":"bold"}
+

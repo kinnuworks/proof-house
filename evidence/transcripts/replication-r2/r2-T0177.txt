@@ -1,0 +1,32 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 635,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE     LIFECYCLE
+live_chat   standard   on      compact   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create enterprise_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"enterprise"}]}]}' && flagsmith flag update live_chat --segment enterprise_plan --enable --value grid --yes && flagsmith evaluate live_chat --identity check-1 --trait plan=enterprise --jq '{enabled, value}' && flagsmith evaluate live_chat --identity check-2 --trait plan=free --jq '{enabled, value}'
+Segment       enterprise_plan (616)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  enterprise
+Feature    live_chat
+Type       standard
+Segment    enterprise_plan (616)
+Priority   0
+State      on
+Value      grid
+{"enabled":true,"value":"grid"}
+{"enabled":true,"value":"compact"}
+✓ Created segment enterprise_plan (616)
+✓ Set live_chat to "grid" for segment enterprise_plan (616) in environment Development (<env-key>)
+✓ Enabled live_chat for segment enterprise_plan (616) in environment Development (<env-key>)
+

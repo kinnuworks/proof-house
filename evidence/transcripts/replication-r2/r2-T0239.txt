@@ -1,0 +1,35 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 678,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+fast_cart   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create enterprise_cohort --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"enterprise"}]}]}' && flagsmith flag update fast_cart --segment enterprise_cohort --enable --yes && flagsmith evaluate fast_cart --identity check-1 --trait plan=enterprise --jq '{enabled, value}'; flagsmith evaluate fast_cart --identity check-2 --trait plan=pro --jq '{enabled, value}'; flagsmith flag list
+Segment       enterprise_cohort (660)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  enterprise
+Feature    fast_cart
+Type       standard
+Segment    enterprise_cohort (660)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+fast_cart   standard   off     -       new
+
+1 flag
+✓ Created segment enterprise_cohort (660)
+✓ Enabled fast_cart for segment enterprise_cohort (660) in environment Development (<env-key>)
+

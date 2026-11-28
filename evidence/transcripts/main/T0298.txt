@@ -1,0 +1,38 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 381,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+size_guide   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create au_de_pro --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"AU"},{"operator":"EQUAL","property":"country","value":"DE"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update size_guide --segment au_de_pro --enable --yes
+flagsmith evaluate size_guide --identity c1 --trait country=DE --trait plan=pro --jq '{enabled, value}'
+flagsmith evaluate size_guide --identity c2 --trait country=DE --trait plan=free --jq '{enabled, value}'
+flagsmith evaluate size_guide --identity c3 --trait country=US --trait plan=pro --jq '{enabled, value}'
+Segment       au_de_pro (371)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  AU
+    country  EQUAL  DE
+  Any of the below:
+    plan  EQUAL  pro
+Feature    size_guide
+Type       standard
+Segment    au_de_pro (371)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment au_de_pro (371)
+✓ Enabled size_guide for segment au_de_pro (371) in environment Development (<env-key>)
+

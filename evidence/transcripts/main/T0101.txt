@@ -1,0 +1,76 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 233,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+video_reviews   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_25_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"25"}]}]}' && flagsmith flag update video_reviews --segment rollout_25_percent --enable --yes
+for i in 1 2 3 4 5 6 7 8; do flagsmith evaluate video_reviews --identity s-$i --jq .enabled; done
+false
+false
+false
+false
+false
+false
+false
+false
+Error: POST http://localhost:8000/api/v1/projects/233/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith segment list; flagsmith flag list
+No segments.
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+video_reviews   standard   off     -       new
+
+1 flag
+
+$ flagsmith segment create rollout_25_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"25"}]}]}'; flagsmith segment list
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/233/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/233/segments/ --input - <<'EOF'
+{"name":"rollout_25_percent","project":233,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"","value":"25"}]}]}]}
+EOF
+{"rules":[{"rules":[{"conditions":[{"property":["This field may not be blank."]}]}]}]}
+Error: POST http://localhost:8000/api/v1/projects/233/segments/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/projects/233/segments/ --input - <<'EOF'
+{"name":"rollout_25_percent","project":233,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"25"}]}]}]}
+EOF
+flagsmith segment list
+{"id":232,"uuid":"643b712d-c1e8-4124-86cb-6d05ab63fade","created_at":"2026-11-26T21:45:52.054439Z","updated_at":"2026-11-26T21:45:52.058886Z","name":"rollout_25_percent","description":null,"project":233,"feature":null,"version_of":232,"rules":[{"id":456,"type":"ALL","rules":[{"id":457,"type":"ANY","conditions":[{"id":290,"operator":"PERCENTAGE_SPLIT","property":null,"value":"25","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_25_percent   232   1            
+
+1 segment
+
+$ flagsmith flag update video_reviews --segment rollout_25_percent --enable --yes; flagsmith flag list; for i in 1 2 3 4 5 6 7 8 9 10 11 12; do flagsmith evaluate video_reviews --identity s-$i --jq .enabled; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith flag update video_reviews --segment rollout_25_percent --enable --yes
+Feature    video_reviews
+Type       standard
+Segment    rollout_25_percent (232)
+Priority   0
+State      on
+Value      -
+✓ Enabled video_reviews for segment rollout_25_percent (232) in environment Development (<env-key>)
+
+$ flagsmith flag list
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+video_reviews   standard   off     -       new
+
+1 flag
+
+$ seq 1 12 | xargs -I{} flagsmith evaluate video_reviews --identity s-{} --jq .enabled | sort | uniq -c
+   8 false
+   4 true
+

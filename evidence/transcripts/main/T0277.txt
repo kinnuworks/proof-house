@@ -1,0 +1,36 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 367,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+new_onboarding   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create au_ca_pro --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"AU"},{"operator":"EQUAL","property":"country","value":"CA"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update new_onboarding --segment au_ca_pro --enable --yes
+for t in "AU pro" "CA free" "US pro"; do set -- $t; flagsmith evaluate new_onboarding --identity c-$1-$2 --trait country=$1 --trait plan=$2 --jq '{enabled, value}'; done
+Segment       au_ca_pro (355)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  CA
+    country  EQUAL  AU
+  Any of the below:
+    plan  EQUAL  pro
+Feature    new_onboarding
+Type       standard
+Segment    au_ca_pro (355)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment au_ca_pro (355)
+✓ Enabled new_onboarding for segment au_ca_pro (355) in environment Development (<env-key>)
+

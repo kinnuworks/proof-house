@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 164,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+new_onboarding   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create sg_audience --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"SG"}]}]}' && flagsmith flag update new_onboarding --segment sg_audience --enable --yes
+flagsmith evaluate new_onboarding --identity check-1 --trait country=SG --jq '{enabled, value}'
+flagsmith evaluate new_onboarding --identity check-2 --trait country=US --jq '{enabled, value}'
+Segment       sg_audience (160)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  SG
+Feature    new_onboarding
+Type       standard
+Segment    sg_audience (160)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment sg_audience (160)
+✓ Enabled new_onboarding for segment sg_audience (160) in environment Development (<env-key>)
+

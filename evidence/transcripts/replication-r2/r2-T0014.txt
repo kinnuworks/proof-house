@@ -1,0 +1,162 @@
+$ flagsmith --version; echo ---; cat flagsmith.json; echo ---; flagsmith environment list --json 2>&1 | head -c 3000
+flagsmith version v2.0.0
+---
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 507,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+---
+[
+  {
+    "id": 1013,
+    "uuid": "3922fe8a-e82a-4a9e-b6e3-45d3787e73ee",
+    "name": "Development",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 507,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  },
+  {
+    "id": 1014,
+    "uuid": "749af923-18db-4bef-bea2-d59b4f4a4af7",
+    "name": "Production",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 507,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  }
+]
+
+$ flagsmith feature list --help 2>&1 | head -40; echo ---; flagsmith feature create --help 2>&1 | head -40
+List features in the current project
+
+Usage:
+  flagsmith feature list [flags]
+
+Examples:
+  flagsmith feature list
+
+  # include archived features
+  flagsmith feature list --include-archived
+
+Flags:
+  -h, --help               help for list
+      --include-archived   include archived features
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+---
+Create a feature
+
+Usage:
+  flagsmith feature create <name> [flags]
+
+Examples:
+  # a standard feature, off by default
+  flagsmith feature create onboarding --description "New onboarding flow"
+
+  # a default value, enabled everywhere
+  flagsmith feature create ba
+$ E=<env-key>; flagsmith -e $E feature list 2>&1 | head -30; echo ---; flagsmith -e $E feature create auto_translate_test --value grid --enabled 2>&1; echo ---; flagsmith -e $E feature variant add auto_translate_test --value compact --key variant_compact --weight 0 2>&1; echo ---; flagsmith -e $E feature get auto_translate_test --json 2>&1
+No features.
+---
+✓ Created feature auto_translate_test (506)
+Feature         auto_translate_test (506)
+Description     
+Type            standard
+Default value   grid
+Enabled         true
+---
+✓ Added variant compact (70) to auto_translate_test
+---
+{
+  "id": 506,
+  "name": "auto_translate_test",
+  "type": "multivariate",
+  "default_value": "grid",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 70,
+      "value": "compact",
+      "weight": 0,
+      "key": "variant_compact"
+    }
+  ]
+}
+
+$ E=<env-key>; echo '{"name":"plan_upgraded identities","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"}}' | flagsmith -e $E api api/v1/environments/$E/experiment-metrics/ --input - 2>&1
+{"id":70,"name":"plan_upgraded identities","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"},"experiments":[],"created_at":"2026-11-26T22:25:05.685723Z","updated_at":"2026-11-26T22:25:05.685730Z"}
+$ E=<env-key>; flagsmith api --help 2>&1 | head -30; echo ---; flagsmith api -X OPTIONS api/v1/environments/$E/experiment-metrics/ 2>&1 | head -c 3000
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+---
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"
+$ E=<env-key>; cat <<'EOF' | flagsmith -e $E api api/v1/environments/$E/experiments/ --input - 2>&1
+{"feature":506,"name":"auto_translate_test: compact vs grid","hypothesis":"Showing the compact translation layout instead of the grid layout will increase the number of identities who upgrade their plan (plan_upgraded).","metrics":[{"metric":70,"expected_direction":"increase"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"grid"},"multivariate_feature_state_values":[{"multivariate_feature_option":70,"percentage_allocation":50}]}}
+EOF
+{"id":70,"feature":506,"name":"auto_translate_test: compact vs grid","hypothesis":"Showing the compact translation layout instead of the grid layout will increase the number of identities who upgrade their plan (plan_upgraded).","status":"created","created_at":"2026-11-26T22:25:12.768561Z","updated_at":"2026-11-26T22:25:12.801431Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith -e $E api -X POST api/v1/environments/$E/experiments/70/start/ 2>&1; echo ---; flagsmith -e $E api api/v1/environments/$E/experiments/70/ 2>&1
+{"id":70,"feature":{"id":506,"name":"auto_translate_test","type":"MULTIVARIATE","initial_value":"grid","multivariate_options":[{"id":70,"uuid":"650d06ac-be00-4b7c-b761-327f238ce025","type":"unicode","integer_value":null,"string_value":"compact","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_compact"}]},"name":"auto_translate_test: compact vs grid","hypothesis":"Showing the compact translation layout instead of the grid layout will increase the number of identities who upgrade their plan (plan_upgraded).","status":"running","metrics":[{"id":70,"metric":70,"metric_name":"plan_upgraded identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:25:12.769813Z"}],"created_at":"2026-11-26T22:25:12.768561Z","updated_at":"2026-11-26T22:25:15.005319Z","started_at":"2026-11-26T22:25:15.004509Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}---
+{"id":70,"feature":{"id":506,"name":"auto_translate_test","type":"MULTIVARIATE","initial_value":"grid","multivariate_options":[{"id":70,"uuid":"650d06ac-be00-4b7c-b761-327f238ce025","type":"unicode","integer_value":null,"string_value":"compact","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_compact"}]},"name":"auto_translate_test: compact vs grid","hypothesis":"Showing the compact translation layout instead of the grid layout will increase the number of identities who upgrade their plan (plan_upgraded).","status":"running","m

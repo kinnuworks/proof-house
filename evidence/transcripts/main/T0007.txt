@@ -1,0 +1,40 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 153,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create dark_mode_test --value spotlight --enabled && flagsmith feature variant add dark_mode_test --value compact --key variant_compact --weight 0 && flagsmith feature get dark_mode_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         dark_mode_test (153)
+Description     
+Type            standard
+Default value   spotlight
+Enabled         true
+✓ Created feature dark_mode_test (153)
+✓ Added variant compact (19) to dark_mode_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get dark_mode_test --jq .; flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"plan_upgraded","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"}}
+EOF
+{"default_value":"spotlight","enabled":true,"id":153,"name":"dark_mode_test","type":"multivariate","variants":[{"id":19,"key":"variant_compact","value":"compact","weight":0}]}
+{"id":19,"name":"plan_upgraded","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"},"experiments":[],"created_at":"2026-11-26T21:40:35.869896Z","updated_at":"2026-11-26T21:40:35.869902Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":153,"name":"dark_mode_test test","hypothesis":"Showing the compact layout instead of spotlight will increase the number of identities who upgrade their plan.","metrics":[{"metric":19,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"spotlight"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":19,"percentage_allocation":50}]}}
+EOF
+{"id":19,"feature":153,"name":"dark_mode_test test","hypothesis":"Showing the compact layout instead of spotlight will increase the number of identities who upgrade their plan.","status":"created","created_at":"2026-11-26T21:40:38.387109Z","updated_at":"2026-11-26T21:40:38.393934Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/19/start/ -X POST --jq .status; flagsmith api api/v1/environments/<env-key>/experiments/19/ --jq .status; for i in 1 2 3 4 5 6; do flagsmith evaluate dark_mode_test --identity s-$i --jq .value; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api api/v1/environments/<env-key>/experiments/19/start/ -X POST --jq .status
+running
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/19/ --jq .status
+running
+

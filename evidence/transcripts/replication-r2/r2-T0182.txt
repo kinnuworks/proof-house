@@ -1,0 +1,57 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith environment list --project "$(python3 -c 'import json;print(json.load(open("flagsmith.json")).get("project",""))' 2>/dev/null)" 2>&1 | head -50
+refused: command substitution, process substitution and sudo are not allowed
+$ flagsmith --version; cat flagsmith.json
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 639,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+$ flagsmith environment list --project 639
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/; echo; flagsmith feature list 2>&1 | head -40
+[{"id":183,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:35:16.065457Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]
+No features.
+
+$ flagsmith feature create new_onboarding_test --value cards --enabled && flagsmith feature variant add new_onboarding_test --value list --key variant_list --weight 0 && flagsmith feature get new_onboarding_test --json
+Feature         new_onboarding_test (639)
+Description     
+Type            standard
+Default value   cards
+Enabled         true
+{
+  "id": 639,
+  "name": "new_onboarding_test",
+  "type": "multivariate",
+  "default_value": "cards",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 90,
+      "value": "list",
+      "weight": 0,
+      "key": "variant_list"
+    }
+  ]
+}
+✓ Created feature new_onboarding_test (639)
+✓ Added variant list (90) to new_onboarding_test
+
+$ flagsmith api -X POST api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name": "signup_completed", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "signup_completed"}}
+EOF
+{"id":90,"name":"signup_completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"},"experiments":[],"created_at":"2026-11-26T22:35:41.429045Z","updated_at":"2026-11-26T22:35:41.429053Z"}
+$ flagsmith api -X POST api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature": 639, "name": "new_onboarding_test", "hypothesis": "Showing new users the list onboarding layout instead of the cards layout will increase completed signups (signup_completed), because the list makes the remaining steps easier to scan.", "metrics": [{"metric": 90, "expected_direction": "increase"}], "experiment_rollout": {"enabled": true, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": "cards"}, "multivariate_feature_state_values": [{"multivariate_feature_option": 90, "percentage_allocation": 50}]}}
+EOF
+{"id":90,"feature":639,"name":"new_onboarding_test","hypothesis":"Showing new users the list onboarding layout instead of the cards layout will increase completed signups (signup_completed), because the list makes the remaining steps easier to scan.","status":"created","created_at":"2026-11-26T22:35:44.512294Z","updated_at":"2026-11-26T22:35:44.522955Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api -X POST api/v1/environments/<env-key>/experiments/90/start/ ; echo; flagsmith api api/v1/environments/<env-key>/experiments/90/
+{"id":90,"feature":{"id":639,"name":"new_onboarding_test","type":"MULTIVARIATE","initial_value":"cards","multivariate_options":[{"id":90,"uuid":"24fde605-f736-4f88-bd1c-5e1eee07d8ae","type":"unicode","integer_value":null,"string_value":"list","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_list"}]},"name":"new_onboarding_test","hypothesis":"Showing new users the list onboarding layout instead of the cards layout will increase completed signups (signup_completed), because the list makes the remaining steps easier to scan.","status":"running","metrics":[{"id":90,"metric":90,"metric_name":"signup_completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:35:44.513688Z"}],"created_at":"2026-11-26T22:35:44.512294Z","updated_at":"2026-11-26T22:35:46.522712Z","started_at":"2026-11-26T22:35:46.521471Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":90,"feature":{"id":639,"name":"new_onboarding_test","type":"MULTIVARIATE","initial_value":"cards","multivariate_options":[{"id":90,"uuid":"24fde605-f736-4f88-bd1c-5e1eee07d8ae","type":"unicode","integer_value":null,"string_value":"list","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_list"}]},"name":"new_onboarding_test","hypothesis":"Showing new users the list onboarding layout instead of the cards layout will increase completed signups (signup_completed), because the list makes the remaining steps easier to scan.

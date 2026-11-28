@@ -1,0 +1,32 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 270,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+loyalty_points   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create silver_group --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"tier","value":"silver"}]}]}' && flagsmith flag update loyalty_points --segment silver_group --enable --yes
+flagsmith evaluate loyalty_points --identity check-1 --trait tier=silver --jq '{enabled, value}'; flagsmith evaluate loyalty_points --identity check-2 --trait tier=gold --jq '{enabled, value}'
+Segment       silver_group (264)
+Description   
+
+All of the below:
+  Any of the below:
+    tier  EQUAL  silver
+Feature    loyalty_points
+Type       standard
+Segment    silver_group (264)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment silver_group (264)
+✓ Enabled loyalty_points for segment silver_group (264) in environment Development (<env-key>)
+

@@ -1,0 +1,38 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 578,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+auto_translate   standard   off     -       new
+
+1 flag
+NAME      ID    CONDITIONS   DESCRIPTION
+qa_team   557   1            
+
+1 segment
+
+$ flagsmith flag update auto_translate --enable --yes; flagsmith feature get auto_translate --jq .id; flagsmith api api/v1/environments/<env-key>/ --jq .id
+Feature              auto_translate
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+576
+1155
+✓ Enabled auto_translate in environment Development (<env-key>)
+
+$ flagsmith api "api/v1/features/feature-segments/?feature=576&environment=1155" --jq '.results[] | {id, segment}'
+{"id":627,"segment":557}
+
+$ flagsmith api api/v1/features/feature-segments/627/ -X DELETE; flagsmith api "api/v1/features/feature-segments/?feature=576&environment=1155" --jq '.results | length'; flagsmith evaluate auto_translate --identity check-1 --trait country=IN --jq '{enabled, value}'; flagsmith evaluate auto_translate --identity check-2 --trait country=US --jq '{enabled, value}'
+0
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+

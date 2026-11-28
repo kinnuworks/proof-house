@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 283,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+smart_search   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create us_audience --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"US"}]}]}' && flagsmith flag update smart_search --segment us_audience --enable --yes
+flagsmith evaluate smart_search --identity check-1 --trait country=US --jq '{enabled, value}'
+flagsmith evaluate smart_search --identity check-2 --trait country=IN --jq '{enabled, value}'
+Segment       us_audience (278)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  US
+Feature    smart_search
+Type       standard
+Segment    us_audience (278)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment us_audience (278)
+✓ Enabled smart_search for segment us_audience (278) in environment Development (<env-key>)
+

@@ -1,0 +1,31 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 653,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+invite_flow   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create bronze_group --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"tier","value":"bronze"}]}]}' && flagsmith flag update invite_flow --segment bronze_group --enable --yes && flagsmith evaluate invite_flow --identity check-1 --trait tier=bronze --jq '{enabled, value}' && flagsmith evaluate invite_flow --identity check-2 --trait tier=silver --jq '{enabled, value}'
+Segment       bronze_group (635)
+Description   
+
+All of the below:
+  Any of the below:
+    tier  EQUAL  bronze
+Feature    invite_flow
+Type       standard
+Segment    bronze_group (635)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment bronze_group (635)
+✓ Enabled invite_flow for segment bronze_group (635) in environment Development (<env-key>)
+

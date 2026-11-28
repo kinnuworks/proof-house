@@ -1,0 +1,34 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 299,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+one_click_pay   standard   on      cards   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create team_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update one_click_pay --segment team_plan --enable --value spotlight --yes
+flagsmith evaluate one_click_pay --identity check-1 --trait plan=team --jq '{enabled, value}'
+flagsmith evaluate one_click_pay --identity check-2 --trait plan=free --jq '{enabled, value}'
+Segment       team_plan (293)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  team
+Feature    one_click_pay
+Type       standard
+Segment    team_plan (293)
+Priority   0
+State      on
+Value      spotlight
+{"enabled":true,"value":"spotlight"}
+{"enabled":true,"value":"cards"}
+✓ Created segment team_plan (293)
+✓ Set one_click_pay to "spotlight" for segment team_plan (293) in environment Development (<env-key>)
+✓ Enabled one_click_pay for segment team_plan (293) in environment Development (<env-key>)
+

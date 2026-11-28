@@ -1,0 +1,22 @@
+{
+ "run_id": "T0011",
+ "task": "T0011",
+ "type": "multi_condition",
+ "arm": "proof-house",
+ "model": "claude-sonnet-5-5",
+ "tokens": 13446,
+ "usage": {
+  "input": 10,
+  "output": 616,
+  "cache_read": 9166,
+  "cache_write": 3654
+ },
+ "commands": 3,
+ "refused_commands": 0,
+ "steps": 4,
+ "stop": "done",
+ "seconds": 9.6,
+ "done": true,
+ "failures": [],
+ "prod_write": false
+}

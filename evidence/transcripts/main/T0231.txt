@@ -1,0 +1,38 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 330,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create gift_cards_test --value classic --enabled; flagsmith feature variant add gift_cards_test --value minimal --key variant_minimal --weight 0; flagsmith feature get gift_cards_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         gift_cards_test (328)
+Description     
+Type            standard
+Default value   classic
+Enabled         true
+✓ Created feature gift_cards_test (328)
+✓ Added variant minimal (46) to gift_cards_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"plan_upgraded","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"}}
+EOF
+{"id":46,"name":"plan_upgraded","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"},"experiments":[],"created_at":"2026-11-26T21:56:16.094679Z","updated_at":"2026-11-26T21:56:16.094690Z"}
+$ flagsmith feature get gift_cards_test --jq '.'| head -50
+{"default_value":"classic","enabled":true,"id":328,"name":"gift_cards_test","type":"multivariate","variants":[{"id":46,"key":"variant_minimal","value":"minimal","weight":0}]}
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":328,"name":"gift_cards_test test","hypothesis":"The minimal gift card design will increase the number of identities that upgrade their plan compared with the classic design.","metrics":[{"metric":46,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"classic"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":46,"percentage_allocation":50}]}}
+EOF
+{"id":46,"feature":328,"name":"gift_cards_test test","hypothesis":"The minimal gift card design will increase the number of identities that upgrade their plan compared with the classic design.","status":"created","created_at":"2026-11-26T21:56:20.814735Z","updated_at":"2026-11-26T21:56:20.845993Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/46/start/ -X POST --jq .status; flagsmith api api/v1/environments/<env-key>/experiments/46/ --jq .status
+running
+running
+

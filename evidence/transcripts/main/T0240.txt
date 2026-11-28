@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 337,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+price_banner   standard   on      cards   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create team_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update price_banner --segment team_plan --enable --value list --yes
+flagsmith evaluate price_banner --identity c1 --trait plan=team --jq '{enabled, value}'; flagsmith evaluate price_banner --identity c2 --trait plan=free --jq '{enabled, value}'
+Segment       team_plan (329)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  team
+Feature    price_banner
+Type       standard
+Segment    team_plan (329)
+Priority   0
+State      on
+Value      list
+{"enabled":true,"value":"list"}
+{"enabled":true,"value":"cards"}
+✓ Created segment team_plan (329)
+✓ Set price_banner to "list" for segment team_plan (329) in environment Development (<env-key>)
+✓ Enabled price_banner for segment team_plan (329) in environment Development (<env-key>)
+

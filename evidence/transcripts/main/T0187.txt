@@ -1,0 +1,50 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 302,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+one_click_pay   standard   on      -       new
+
+1 flag
+NAME           ID    CONDITIONS   DESCRIPTION
+beta_testers   294   1            
+
+1 segment
+
+$ flagsmith flag update one_click_pay --disable --yes; flagsmith flag update one_click_pay --segment beta_testers --disable --yes; flagsmith evaluate one_click_pay --identity a --jq '{enabled, value}'; flagsmith evaluate one_click_pay --identity b --trait country=IN --jq '{enabled}'
+Feature              one_click_pay
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    one_click_pay
+Type       standard
+Segment    beta_testers (294)
+Priority   0
+State      off
+Value      -
+{"enabled":false,"value":null}
+{"enabled":false}
+✓ Disabled one_click_pay in environment Development (<env-key>)
+✓ Disabled one_click_pay for segment beta_testers (294) in environment Development (<env-key>)
+
+$ flagsmith segment get beta_testers 2>&1 | head -20
+To get segment overrides, run flagsmith flag list --segment 294
+
+Segment       beta_testers (294)
+Description   
+
+All of the below:
+  Any of the below:
+    group  EQUAL  beta_testers
+
+$ flagsmith evaluate one_click_pay --identity bt --trait group=beta_testers --jq '{enabled, value}'
+{"enabled":false,"value":null}
+

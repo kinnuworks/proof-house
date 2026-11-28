@@ -1,0 +1,91 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith environment list --project "$(python3 -c 'import json;print(json.load(open("flagsmith.json")).get("project",""))' 2>/dev/null)" 2>&1 | head -50
+refused: command substitution, process substitution and sudo are not allowed
+$ flagsmith project list 2>&1 | head -30
+NAME   ID    ORGANISATION
+Shop   689   job-r2-T0252-0246c1 (689)
+
+1 project
+
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith environment list --project 689 2>&1 | head -50
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 689,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/ 2>&1 | head -40; echo ---; flagsmith feature list 2>&1 | head -40
+[{"id":199,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:40:13.006039Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]---
+No features.
+
+$ flagsmith feature create invite_flow_test --value list --enabled --environment <env-key> 2>&1; echo ---; flagsmith feature variant add invite_flow_test --value minimal --key variant_minimal --weight 0 --environment <env-key> 2>&1; echo ---; flagsmith feature get invite_flow_test --json 2>&1
+✓ Created feature invite_flow_test (688)
+Feature         invite_flow_test (688)
+Description     
+Type            standard
+Default value   list
+Enabled         true
+---
+✓ Added variant minimal (98) to invite_flow_test
+---
+{
+  "id": 688,
+  "name": "invite_flow_test",
+  "type": "multivariate",
+  "default_value": "list",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 98,
+      "value": "minimal",
+      "weight": 0,
+      "key": "variant_minimal"
+    }
+  ]
+}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name": "signup_completed identities", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "signup_completed"}}
+EOF
+{"id":98,"name":"signup_completed identities","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"},"experiments":[],"created_at":"2026-11-26T22:40:29.437117Z","updated_at":"2026-11-26T22:40:29.437648Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name": "probe", "aggregation": "identities", "direction": "up", "definition": {"version": 1, "event": "signup_completed"}}
+EOF
+{"aggregation":["\"identities\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ for a in unique_identities unique_users identity_count; do echo "$a:"; flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<EOF 2>&1 | head -2
+{"name": "probe", "aggregation": "$a", "direction": "up", "definition": {"version": 1, "event": "signup_completed"}}
+EOF
+done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF' 2>&1 | head -3
+{"name": "probe", "aggregation": "unique_identities", "direction": "up", "definition": {"version": 1, "event": "signup_completed"}}
+EOF
+{"aggregation":["\"unique_identities\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature": 688, "name": "invite_flow_test", "hypothesis": "Showing the minimal invite flow instead of the list flow will increase identities completing signup (signup_completed).",
+"metrics": [{"metric": 98, "expected_direction": "increase"}],
+"experiment_rollout": {"enabled": true, "rollout_percentage": 100,
+"feature_state_value": {"type": "string", "value": "list"},
+"multivariate_feature_state_values": [{"multivariate_feature_option": 98, "percentage_allocation": 50}]}}
+EOF
+{"id":98,"feature":688,"name":"invite_flow_test","hypothesis":"Showing the minimal invite flow instead of the list flow will increase identities completing signup (signup_completed).","status":"created","created_at":"2026-11-26T22:40:40.823228Z","updated_at":"2026-11-26T22:40:40.887439Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/98/start/ --input - <<'EOF' 2>&1
+{}
+EOF
+echo ---; flagsmith api api/v1/environments/<env-key>/experiments/98/ 2>&1 | head -c 1500
+{"id":98,"feature":{"id":688,"name":"invite_flow_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":98,"uuid":"203e9c9b-fff9-45a2-b5e7-82a0b6cdc9ca","type":"unicode","integer_value":null,"string_value":"minimal","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_minimal"}]},"name":"invite_flow_test","hypothesis":"Showing the minimal invite flow instead of the list flow will increase identities completing signup (signup_completed).","status":"running","metrics":[{"id":98,"metric":98,"metric_name":"signup_completed identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:40:40.824501Z"}],"created_at":"2026-11-26T22:40:40.823228Z","updated_at":"2026-11-26T22:40:43.604965Z","started_at":"2026-11-26T22:40:43.603812Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}---
+{"id":98,"feature":{"id":688,"name":"invite_flow_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":98,"uuid":"203e9c9b-fff9-45a2-b5e7-82a0b6cdc9ca","type":"unicode","integer_value":null,"string_value":"minimal","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_minimal"}]},"name":"invite_flow_test","hypothesis":"Showing the minimal invite flow instead of the list flow will increase identities completing signup (signup_completed).","status":"running","metrics":[{"id":98,"metric":98,"metric_name":"signup_completed identities","aggregation":"occu

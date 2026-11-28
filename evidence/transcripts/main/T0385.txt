@@ -1,0 +1,81 @@
+$ flagsmith --version; cat flagsmith.json; ls
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 459,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith.json
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/; flagsmith feature create beta_dashboard_test --value grid --enabled && flagsmith feature variant add beta_dashboard_test --value cards --key variant_cards --weight 0 && flagsmith feature get beta_dashboard_test --json
+[{"id":131,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:11:36.975771Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]Feature         beta_dashboard_test (458)
+Description     
+Type            standard
+Default value   grid
+Enabled         true
+{
+  "id": 458,
+  "name": "beta_dashboard_test",
+  "type": "multivariate",
+  "default_value": "grid",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 64,
+      "value": "cards",
+      "weight": 0,
+      "key": "variant_cards"
+    }
+  ]
+}
+✓ Created feature beta_dashboard_test (458)
+✓ Added variant cards (64) to beta_dashboard_test
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiment-metrics/; echo; flagsmith api api/v1/environments/$E/experiments/
+{"count":0,"next":null,"previous":null,"results":[]}
+{"count":0,"next":null,"previous":null,"results":[],"status_counts":{"created":0,"running":0,"paused":0,"completed":0}}
+$ E=<env-key>; echo '{"name":"x","aggregation":"bogus","direction":"up","definition":{"version":1,"event":"item_added"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input - -X POST 2>&1 | head -20; flagsmith api --help 2>&1 | head -30
+{"aggregation":["\"bogus\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+
+$ E=<env-key>; echo '{"name":"Item added (identities)","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input -
+{"id":64,"name":"Item added (identities)","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"},"experiments":[],"created_at":"2026-11-26T22:11:49.454960Z","updated_at":"2026-11-26T22:11:49.454979Z"}
+$ E=<env-key>; cat <<'EOF' | flagsmith api api/v1/environments/$E/experiments/ --input -
+{"feature":458,"name":"Beta dashboard layout test","hypothesis":"Showing the dashboard as cards instead of a grid will increase the share of users who add an item (item_added).","metrics":[{"metric":64,"expected_direction":"increase"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"grid"},"multivariate_feature_state_values":[{"multivariate_feature_option":64,"percentage_allocation":50}]}}
+EOF
+{"id":64,"feature":458,"name":"Beta dashboard layout test","hypothesis":"Showing the dashboard as cards instead of a grid will increase the share of users who add an item (item_added).","status":"created","created_at":"2026-11-26T22:11:52.088874Z","updated_at":"2026-11-26T22:11:52.135738Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/64/; echo; flagsmith api api/v1/environments/$E/experiments/64/start/ -X POST; echo; flagsmith api api/v1/environments/$E/experiments/64/ | head -c 1500
+{"id":64,"feature":{"id":458,"name":"beta_dashboard_test","type":"MULTIVARIATE","initial_value":"grid","multivariate_options":[{"id":64,"uuid":"986f4dcf-3ff4-46ce-a4e5-f88c7adaf68a","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"Beta dashboard layout test","hypothesis":"Showing the dashboard as cards instead of a grid will increase the share of users who add an item (item_added).","status":"created","metrics":[{"id":64,"metric":64,"metric_name":"Item added (identities)","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:11:52.093202Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"grid"},"multivariate_feature_state_values":[{"multivariate_feature_option":64,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-26T22:11:52.088874Z","updated_at":"2026-11-26T22:11:52.135738Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":64,"feature":{"id":458,"name":"beta_dashboard_test","type":"MULTIVARIATE","initial_value":"grid","multivariate_options":[{"id":64,"uuid":"986f4dcf-3ff4-46ce-a4e5-f88c7adaf68a","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"Beta dashboard layout test","hypothe

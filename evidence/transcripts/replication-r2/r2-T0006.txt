@@ -1,0 +1,275 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith feature get dark_mode --json; flagsmith api /environments/ 2>&1 | head -c 1500
+refused: paths outside the job folder are not allowed
+$ flagsmith --version; flagsmith feature get dark_mode --json
+flagsmith version v2.0.0
+{
+  "id": 498,
+  "name": "dark_mode",
+  "type": "standard",
+  "default_value": null,
+  "enabled": false
+}
+
+$ flagsmith environment list --help 2>&1 | head -40; flagsmith feature --help 2>&1 | head -60
+List environments in the current project
+
+Usage:
+  flagsmith environment list [flags]
+
+Examples:
+  flagsmith environment list
+
+Flags:
+  -h, --help   help for list
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+Manage features in the current project
+
+Usage:
+  flagsmith feature [command] [flags]
+
+Available Commands:
+  create      Create a feature
+  delete      Delete a feature
+  get         Show a feature and its variants
+  list        List features in the current project
+  update      Update a feature's description or archive state
+  variant     Manage a multivariate feature's variants
+
+Flags:
+  -
+$ flagsmith environment list; flagsmith flag --help 2>&1 | head -30; flagsmith flag list --help 2>&1 | sed -n 1,30p
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+Inspect feature flags in the current environment
+
+Usage:
+  flagsmith flag [command] [flags]
+
+Available Commands:
+  delete      Delete a flag's segment override in the current environment
+  disable     Disable a flag (shorthand for `flag update --disable`)
+  enable      Enable a flag (shorthand for `flag update --enable`)
+  get         Show a single flag's state in the current environment
+  list        List every flag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        p
+$ flagsmith flag get dark_mode; echo ---; flagsmith flag list --feature dark_mode; echo ---; flagsmith flag list --feature dark_mode --identities; echo ---; flagsmith flag list --segment qa_team
+Feature              dark_mode
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+PRIORITY   SEGMENT         STATE   VALUE
+0          qa_team (474)   on      -
+
+1 override
+---
+No identity overrides.
+---
+NAME        TYPE       STATE   VALUE
+dark_mode   standard   on      -
+
+1 flag
+
+$ flagsmith environment --help 2>&1 | head -20; flagsmith environment list --json
+Manage environments in the current project
+
+Usage:
+  flagsmith environment [command] [flags]
+
+Aliases:
+  environment, env
+
+Available Commands:
+  clone       Clone an environment into a new one
+  create      Create an environment (mints a client-side key)
+  delete      Delete an environment
+  document    Output the environment document (JSON for local SDK evaluation)
+  get         Show an environment
+  key         Manage an environment's server-side SDK keys
+  list        List environments in the current project
+  update      Update an environment
+
+Flags:
+  -h, --help   help for environment
+[
+  {
+    "id": 1001,
+    "uuid": "7bd5bf86-a920-4cc8-94f0-adf93c6b33ee",
+    "name": "Development",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 501,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  },
+  {
+    "id": 1002,
+    "uuid": "3b2e936e-bf82-4fa0-8f38-e3cc98239605",
+    "name": "Production",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 501,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    
+$ flagsmith flag delete --help 2>&1 | head -25; flagsmith flag update --help 2>&1 | sed -n 1,20p
+Delete a flag's segment override in the current environment
+
+Usage:
+  flagsmith flag delete <feature> [flags]
+
+Examples:
+  # remove a segment or identity override (the flag itself is untouched)
+  flagsmith flag delete onboarding --segment 12
+  flagsmith flag delete onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for delete
+  -i, --identifier string   the identity whose override to delete
+      --segment string      the segment (id or name) whose override to delete
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+Change a flag's state in the current environment
+
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the e
+$ E=<env-key>; flagsmith -e $E flag update dark_mode --enable && flagsmith -e $E flag delete dark_mode --segment qa_team && echo OK; echo ---; flagsmith -e $E flag get dark_mode; flagsmith -e $E flag list --feature dark_mode; echo ---; flagsmith -e <env-key> flag get dark_mode
+---
+Feature              dark_mode
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+PRIORITY   SEGMENT         STATE   VALUE
+0          qa_team (474)   on      -
+
+1 override
+---
+Feature              dark_mode
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Error: pass --yes to confirm "Update dark_mode in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enabl
+$ E=<env-key>; flagsmith -e $E flag update dark_mode --enable --yes && flagsmith -e $E flag delete dark_mode --segment qa_team --yes && echo OK; echo ---; flagsmith -e $E flag get dark_mode; flagsmith -e $E flag list --feature dark_mode; echo ---; flagsmith -e <env-key> flag get dark_mode
+Feature              dark_mode
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+OK
+---
+Feature              dark_mode
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+No segment overrides.
+---
+Feature              dark_mode
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+✓ Enabled dark_mode in environment Development (<env-key>)
+✓ Deleted dark_mode override for segment qa_team (474) in environment Development (<env-key>)
+

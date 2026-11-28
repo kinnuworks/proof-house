@@ -1,0 +1,175 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith segment --help; echo ---; flagsmith feature --help; echo ---; flagsmith flag --help
+pi.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+Use "flagsmith segment [command] --help" for more information about a command.
+---
+Manage features in the current project
+
+Usage:
+  flagsmith feature [command] [flags]
+
+Available Commands:
+  create      Create a feature
+  delete      Delete a feature
+  get         Show a feature and its variants
+  list        List features in the current project
+  update      Update a feature's description or archive state
+  variant     Manage a multivariate feature's variants
+
+Flags:
+  -h, --help   help for feature
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    p
+$ flagsmith flag list; echo ---; flagsmith segment list 2>&1 | head -50
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+invite_flow   standard   off     -       new
+
+1 flag
+---
+No segments.
+
+$ cat flagsmith.json; echo; flagsmith segment --help 2>&1 | head -30; echo ---; flagsmith segment create --help 2>&1 | head -40; echo ---; flagsmith flag update --help 2>&1 | head -40; echo ---; flagsmith environment list 2>&1 | head
+DK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+Use "flagsmith segment [command] --help" for more information about a command.
+---
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+$ cat flagsmith.json; echo; flagsmith environment list --json 2>&1 | head -c 600; echo; flagsmith flag get invite_flow 2>&1
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 634,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+[
+  {
+    "id": 1267,
+    "uuid": "57f4c45c-8056-4c73-83d9-d9122281cd72",
+    "name": "Development",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 634,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata
+Feature              invite_flow
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+
+$ flagsmith segment create web_audience --rules '{"type":"ALL","conditions":[{"property":"platform","operator":"EQUAL","value":"web"}],"rules":[]}' --description "Identities with platform trait = web" 2>&1
+✓ Created segment web_audience (620)
+Segment       web_audience (620)
+Description   Identities with platform trait = web
+
+All of the below:
+  platform  EQUAL  web
+
+$ flagsmith flag update invite_flow --segment web_audience --enable 2>&1
+Error: pass --yes to confirm "Update invite_flow for segment web_audience (620) in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment string       target this segment's override (id or name) instead of the environment default
+      --type string          force the value type: string, integer, or boolean
+      --value string         set the flag value
+      --wei
+$ flagsmith flag update invite_flow --segment web_audience --enable --yes 2>&1; echo ---; flagsmith flag get invite_flow 2>&1; echo ---; flagsmith flag list 2>&1
+✓ Enabled invite_flow for segment web_audience (620) in environment Development (<env-key>)
+Feature    invite_flow
+Type       standard
+Segment    web_audience (620)
+Priority   0
+State      on
+Value      -
+---
+Feature              invite_flow
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+invite_flow   standard   off     -       new
+
+1 flag
+

@@ -1,0 +1,36 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 597,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+video_reviews   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create sg_jp_pro --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"SG"},{"operator":"EQUAL","property":"country","value":"JP"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}'; flagsmith flag update video_reviews --segment sg_jp_pro --enable --yes
+Segment       sg_jp_pro (582)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  SG
+    country  EQUAL  JP
+  Any of the below:
+    plan  EQUAL  pro
+Feature    video_reviews
+Type       standard
+Segment    sg_jp_pro (582)
+Priority   0
+State      on
+Value      -
+✓ Created segment sg_jp_pro (582)
+✓ Enabled video_reviews for segment sg_jp_pro (582) in environment Development (<env-key>)
+
+$ flagsmith evaluate video_reviews --identity check-1 --trait country=SG --trait plan=pro --jq '{enabled, value}'; flagsmith evaluate video_reviews --identity check-2 --trait country=US --trait plan=pro --jq '{enabled, value}'
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+

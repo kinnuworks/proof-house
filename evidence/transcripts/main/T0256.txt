@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 350,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+invite_flow   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create us_ca_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"US"},{"operator":"EQUAL","property":"country","value":"CA"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update invite_flow --segment us_ca_team --enable --yes
+for t in "country=US plan=team" "country=CA plan=team" "country=US plan=free" "country=IN plan=team"; do set -- $t; flagsmith evaluate invite_flow --identity c-$1-$2 --trait $1 --trait $2 --jq '{enabled}' ; done
+Segment       us_ca_team (338)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  US
+    country  EQUAL  CA
+  Any of the below:
+    plan  EQUAL  team
+Feature    invite_flow
+Type       standard
+Segment    us_ca_team (338)
+Priority   0
+State      on
+Value      -
+{"enabled":true}
+{"enabled":true}
+{"enabled":false}
+{"enabled":false}
+✓ Created segment us_ca_team (338)
+✓ Enabled invite_flow for segment us_ca_team (338) in environment Development (<env-key>)
+

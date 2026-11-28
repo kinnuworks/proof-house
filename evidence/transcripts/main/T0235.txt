@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 333,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+saved_filters   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create sg_jp_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"SG"},{"operator":"EQUAL","property":"country","value":"JP"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update saved_filters --segment sg_jp_team --enable --yes
+for t in "SG team" "JP team" "SG free" "US team"; do set -- $t; flagsmith evaluate saved_filters --identity c-$1-$2 --trait country=$1 --trait plan=$2 --jq '{enabled, value}'; done
+Segment       sg_jp_team (326)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  SG
+    country  EQUAL  JP
+  Any of the below:
+    plan  EQUAL  team
+Feature    saved_filters
+Type       standard
+Segment    sg_jp_team (326)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment sg_jp_team (326)
+✓ Enabled saved_filters for segment sg_jp_team (326) in environment Development (<env-key>)
+

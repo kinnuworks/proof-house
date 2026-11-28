@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 410,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+smart_search   standard   on      cards   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create team_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update smart_search --segment team_plan --enable --value bold --yes
+flagsmith evaluate smart_search --identity c1 --trait plan=team --jq '{enabled, value}'; flagsmith evaluate smart_search --identity c2 --trait plan=free --jq '{enabled, value}'
+Segment       team_plan (398)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  team
+Feature    smart_search
+Type       standard
+Segment    team_plan (398)
+Priority   0
+State      on
+Value      bold
+{"enabled":true,"value":"bold"}
+{"enabled":true,"value":"cards"}
+✓ Created segment team_plan (398)
+✓ Set smart_search to "bold" for segment team_plan (398) in environment Development (<env-key>)
+✓ Enabled smart_search for segment team_plan (398) in environment Development (<env-key>)
+

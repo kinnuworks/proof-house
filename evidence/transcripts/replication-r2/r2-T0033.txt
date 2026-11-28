@@ -1,0 +1,237 @@
+$ flagsmith --version; cat flagsmith.json; echo ---; flagsmith feature get promo_ribbon --json
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 521,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+---
+{
+  "id": 518,
+  "name": "promo_ribbon",
+  "type": "standard",
+  "default_value": null,
+  "enabled": true
+}
+
+$ flagsmith flag --help 2>&1 | head -60; echo ---; flagsmith segment --help 2>&1 | head -40
+Inspect feature flags in the current environment
+
+Usage:
+  flagsmith flag [command] [flags]
+
+Available Commands:
+  delete      Delete a flag's segment override in the current environment
+  disable     Disable a flag (shorthand for `flag update --disable`)
+  enable      Enable a flag (shorthand for `flag update --enable`)
+  get         Show a single flag's state in the current environment
+  list        List every flag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --
+$ flagsmith flag get promo_ribbon --json; echo ---; flagsmith flag get promo_ribbon 2>&1 | head -40; echo ---; flagsmith api /environments/<env-key>/featurestates/?feature=518 2>&1 | head -c 4000
+refused: paths outside the job folder are not allowed
+$ flagsmith flag get promo_ribbon --json 2>&1; echo ---; flagsmith flag get promo_ribbon 2>&1 | head -40; echo ---; flagsmith environment list --project 521 --json 2>&1 | head -c 3000
+{
+  "feature": "promo_ribbon",
+  "type": "standard",
+  "description": "",
+  "enabled": true,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+---
+Feature              promo_ribbon
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+[
+  {
+    "id": 1041,
+    "uuid": "57f2c21d-f092-46d5-8242-181f0caa399c",
+    "name": "Development",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 521,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  },
+  {
+    "id": 1042,
+    "uuid": "23e308a5-e377-4015-8916-d3e2fb6b4902",
+    "name": "Production",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 521,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    
+$ flagsmith flag update --help 2>&1 | head -40; echo ---; flagsmith flag list --json 2>&1 | head -c 1500; echo ---; flagsmith api --help 2>&1 | head -30
+Change a flag's state in the current environment
+
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment string       target this segment's override (id or name) instead of the environment default
+      --type string          force the value type: string, integer, or boolean
+      --value string         set the flag value
+      --weight stringArray   set a variant's weight, as <key|id>=<percentage> (repeatable, or comma-separated)
+
+Global Flags:
+ 
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ --json 2>&1 | head -c 6000
+{"count":1,"next":null,"previous":null,"results":[{"id":1592,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"89ea4fc9-140c-4af9-b02e-94fac5f201a7","enabled":true,"created_at":"2026-11-26T22:25:51.155197Z","updated_at":"2026-11-26T22:25:51.155206Z","live_from":"2026-11-26T22:25:51.154252Z","version":1,"feature":518,"environment":1041,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith segment list --json 2>&1 | head -c 3000
+[
+  {
+    "id": 495,
+    "name": "staff",
+    "rules": {
+      "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+      "type": "ALL",
+      "rules": [
+        {
+          "type": "ANY",
+          "conditions": [
+            {
+              "property": "group",
+              "operator": "EQUAL",
+              "value": "staff"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
+
+$ flagsmith flag disable promo_ribbon 2>&1; echo ---; flagsmith flag update promo_ribbon --segment staff --disable 2>&1
+promo_ribbon in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag disable <feature> [flags]
+
+Examples:
+  flagsmith flag disable onboarding
+  flagsmith flag disable onboarding --segment 12
+
+Flags:
+  -h, --help                help for disable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+---
+Error: pass --yes to confirm "Update promo_ribbon fo
+$ flagsmith flag disable promo_ribbon --yes 2>&1; echo ---; flagsmith flag update promo_ribbon --segment staff --disable --yes 2>&1
+✓ Disabled promo_ribbon in environment Development (<env-key>)
+Feature              promo_ribbon
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+✓ Disabled promo_ribbon for segment staff (495) in environment Development (<env-key>)
+Feature    promo_ribbon
+Type       standard
+Segment    staff (495)
+Priority   0
+State      off
+Value      -
+
+$ flagsmith flag get promo_ribbon --json 2>&1; echo ---; flagsmith api api/v1/environments/<env-key>/featurestates/ 2>&1 | head -c 1500; echo; echo ---; flagsmith eval --help 2>&1 | head -5
+{
+  "feature": "promo_ribbon",
+  "type": "standard",
+  "description": "",
+  "enabled": false,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+---
+{"count":1,"next":null,"previous":null,"results":[{"id":1592,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"89ea4fc9-140c-4af9-b02e-94fac5f201a7","enabled":false,"created_at":"2026-11-26T22:25:51.155197Z","updated_at":"2026-11-26T22:25:51.155206Z","live_from":"2026-11-26T22:25:51.154252Z","version":1,"feature":518,"environment":1041,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+---
+Show the flags an SDK resolves for the current environment
+
+Usage:
+  flagsmith evaluate [feature] [flags]
+
+

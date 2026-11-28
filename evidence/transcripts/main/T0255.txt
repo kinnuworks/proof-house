@@ -1,0 +1,54 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 349,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+gift_cards   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_25_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"25"}]}]}' && flagsmith flag update gift_cards --segment rollout_25_percent --enable --yes
+for i in 1 2 3 4 5 6 7 8 9 10 11 12; do flagsmith evaluate gift_cards --identity s-$i --jq .enabled; done | sort | uniq -c
+  12 false
+Error: POST http://localhost:8000/api/v1/projects/349/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create rollout_25_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"25"}]}]}'; flagsmith segment list
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/349/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/349/segments/ --input - <<'EOF' 2>&1 | head -c 1500
+{"name":"rollout_25_percent","project":349,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"","value":"25"}]}]}]}
+EOF
+flagsmith segment list
+{"rules":[{"rules":[{"conditions":[{"property":["This field may not be blank."]}]}]}]}
+Error: POST http://localhost:8000/api/v1/projects/349/segments/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+No segments.
+
+$ flagsmith api api/v1/projects/349/segments/ --input - <<'EOF' 2>&1 | head -c 1500
+{"name":"rollout_25_percent","project":349,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","value":"25"}]}]}]}
+EOF
+flagsmith segment list
+
+<!doctype html>
+<html lang="en">
+<head>
+  <title>Server Error (500)</title>
+</head>
+<body>
+  <h1>Server Error (500)</h1><p></p>
+</body>
+</html>
+Error: POST http://localhost:8000/api/v1/projects/349/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+No segments.
+

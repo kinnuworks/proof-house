@@ -1,0 +1,68 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 455,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+gift_cards   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_40_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}' && flagsmith flag update gift_cards --segment rollout_40_percent --enable --yes
+Error: POST http://localhost:8000/api/v1/projects/455/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith segment list; flagsmith segment create rollout_40_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}'; flagsmith segment list
+No segments.
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/455/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/455/segments/ --input - <<'EOF'
+{"name":"rollout_40_percent","project":455,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"","value":"40"}]}]}]}
+EOF
+{"rules":[{"rules":[{"conditions":[{"property":["This field may not be blank."]}]}]}]}
+Error: POST http://localhost:8000/api/v1/projects/455/segments/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/projects/455/segments/ --input - <<'EOF'
+{"name":"rollout_40_percent","project":455,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"40"}]}]}]}
+EOF
+flagsmith segment list
+{"id":440,"uuid":"17709ab4-06b9-4ce0-bbe6-a89884f6a7e6","created_at":"2026-11-26T22:11:36.309098Z","updated_at":"2026-11-26T22:11:36.315319Z","name":"rollout_40_percent","description":null,"project":455,"feature":null,"version_of":440,"rules":[{"id":874,"type":"ALL","rules":[{"id":875,"type":"ANY","conditions":[{"id":560,"operator":"PERCENTAGE_SPLIT","property":null,"value":"40","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_40_percent   440   1            
+
+1 segment
+
+$ flagsmith flag update gift_cards --segment rollout_40_percent --enable --yes; flagsmith flag list; for i in 1 2 3 4 5 6 7 8 9 10; do flagsmith evaluate gift_cards --identity s-$i --jq .enabled; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith flag update gift_cards --segment rollout_40_percent --enable --yes; flagsmith flag list
+Feature    gift_cards
+Type       standard
+Segment    rollout_40_percent (440)
+Priority   0
+State      on
+Value      -
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+gift_cards   standard   off     -       new
+
+1 flag
+✓ Enabled gift_cards for segment rollout_40_percent (440) in environment Development (<env-key>)
+
+$ seq 1 10 | xargs -I{} flagsmith evaluate gift_cards --identity s-{} --jq .enabled
+true
+true
+true
+true
+false
+false
+false
+false
+false
+true
+

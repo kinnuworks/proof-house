@@ -1,0 +1,38 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 540,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+live_chat   standard   off     -       new
+
+1 flag
+NAME             ID    CONDITIONS   DESCRIPTION
+internal_staff   520   1            
+
+1 segment
+
+$ flagsmith flag update live_chat --enable --yes; flagsmith feature get live_chat --jq .id; flagsmith api api/v1/environments/<env-key>/ --jq .id
+Feature              live_chat
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+538
+1079
+✓ Enabled live_chat in environment Development (<env-key>)
+
+$ flagsmith api "api/v1/features/feature-segments/?feature=538&environment=1079" --jq '.results[] | {id, segment}'
+{"id":584,"segment":520}
+
+$ flagsmith api api/v1/features/feature-segments/584/ -X DELETE; flagsmith api "api/v1/features/feature-segments/?feature=538&environment=1079" --jq '.count'; flagsmith evaluate live_chat --identity check-1 --trait country=IN --jq '{enabled, value}'; flagsmith evaluate live_chat --identity check-2 --trait country=US --jq '{enabled, value}'
+0
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+

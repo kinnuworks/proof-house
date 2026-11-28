@@ -1,0 +1,75 @@
+$ cat flagsmith.json; flagsmith --version; flagsmith feature list --json | head -c 1500
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 223,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith version v2.0.0
+[]
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/warehouse-connections/; flagsmith feature create sms_alerts_test --value minimal --enabled && flagsmith feature variant add sms_alerts_test --value grid --key variant_grid --weight 0 && flagsmith feature get sms_alerts_test --json
+[{"id":63,"warehouse_type":"postgres","status":"errored","status_detail":"Could not connect to the host.","name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T21:45:00.515233Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]Feature         sms_alerts_test (223)
+Description     
+Type            standard
+Default value   minimal
+Enabled         true
+{
+  "id": 223,
+  "name": "sms_alerts_test",
+  "type": "multivariate",
+  "default_value": "minimal",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 31,
+      "value": "grid",
+      "weight": 0,
+      "key": "variant_grid"
+    }
+  ]
+}
+✓ Created feature sms_alerts_test (223)
+✓ Added variant grid (31) to sms_alerts_test
+
+$ E=<env-key>; echo '{"name":"Search clicked","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input - -X POST; flagsmith api --help | head -30
+{"id":31,"name":"Search clicked","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T21:45:09.431117Z","updated_at":"2026-11-26T21:45:09.431137Z"}Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+
+$ E=<env-key>; cat <<'EOF' | flagsmith api api/v1/environments/$E/experiments/ --input - -X POST
+{"feature":223,"name":"SMS alerts layout test","hypothesis":"Showing the grid layout instead of the minimal layout will increase the number of identities who click search, because the grid makes content easier to scan.",
+"metrics":[{"metric":31,"expected_direction":"increase"}],
+"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"minimal"},"multivariate_feature_state_values":[{"multivariate_feature_option":31,"percentage_allocation":50}]}}
+EOF
+{"id":31,"feature":223,"name":"SMS alerts layout test","hypothesis":"Showing the grid layout instead of the minimal layout will increase the number of identities who click search, because the grid makes content easier to scan.","status":"created","created_at":"2026-11-26T21:45:12.166626Z","updated_at":"2026-11-26T21:45:12.190271Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/31/start/ -X POST; echo; flagsmith api api/v1/environments/$E/experiments/31/
+{"id":31,"feature":{"id":223,"name":"sms_alerts_test","type":"MULTIVARIATE","initial_value":"minimal","multivariate_options":[{"id":31,"uuid":"ae87619c-1e8c-4452-b87f-57cac1014d71","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"SMS alerts layout test","hypothesis":"Showing the grid layout instead of the minimal layout will increase the number of identities who click search, because the grid makes content easier to scan.","status":"running","metrics":[{"id":31,"metric":31,"metric_name":"Search clicked","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:45:12.167633Z"}],"created_at":"2026-11-26T21:45:12.166626Z","updated_at":"2026-11-26T21:45:14.237506Z","started_at":"2026-11-26T21:45:14.236003Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":31,"feature":{"id":223,"name":"sms_alerts_test","type":"MULTIVARIATE","initial_value":"minimal","multivariate_options":[{"id":31,"uuid":"ae87619c-1e8c-4452-b87f-57cac1014d71","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"SMS alerts layout test","hypothesis":"Showing the grid layout instead of the minimal layout will increase the number of identities who click search, because the grid makes content easier to scan.","status":"running","metrics":[{"id":31,"metric":31

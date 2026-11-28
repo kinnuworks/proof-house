@@ -1,0 +1,42 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 322,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create quick_reorder_test --value bold --enabled && flagsmith feature variant add quick_reorder_test --value grid --key variant_grid --weight 0 && flagsmith feature get quick_reorder_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         quick_reorder_test (320)
+Description     
+Type            standard
+Default value   bold
+Enabled         true
+✓ Created feature quick_reorder_test (320)
+✓ Added variant grid (44) to quick_reorder_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"signup_completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"}}
+EOF
+{"id":44,"name":"signup_completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"},"experiments":[],"created_at":"2026-11-26T21:53:35.840122Z","updated_at":"2026-11-26T21:53:35.840142Z"}
+$ flagsmith feature get quick_reorder_test --jq '{id, mv: .multivariate_options}'; flagsmith api "api/v1/projects/322/features/320/mv-options/" 2>&1 | head -c 600
+{"id":320,"mv":null}
+{"count":1,"next":null,"previous":null,"results":[{"id":44,"uuid":"ecd68925-ae74-4d20-880f-4c2cb862962a","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid","feature":320}]}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":320,"name":"quick_reorder_test test","hypothesis":"Showing the quick reorder as a grid instead of the bold layout will increase the number of identities completing signup.","metrics":[{"metric":44,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"bold"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":44,"percentage_allocation":50}]}}
+EOF
+{"id":44,"feature":320,"name":"quick_reorder_test test","hypothesis":"Showing the quick reorder as a grid instead of the bold layout will increase the number of identities completing signup.","status":"created","created_at":"2026-11-26T21:53:50.706705Z","updated_at":"2026-11-26T21:53:50.856961Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/44/start/ -X POST --jq .status; flagsmith api api/v1/environments/$E/experiments/44/ --jq .status; for i in 1 2 3 4 5 6; do flagsmith evaluate quick_reorder_test --identity s-$i --jq .value; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api api/v1/environments/<env-key>/experiments/44/start/ -X POST --jq .status
+running
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/44/ --jq .status
+running
+

@@ -1,0 +1,49 @@
+$ cat flagsmith.json; echo; flagsmith flag list; echo; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 669,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+No flags.
+
+No segments.
+
+$ flagsmith feature create video_reviews_test --value compact --enabled && flagsmith feature variant add video_reviews_test --value bold --key variant_bold --weight 0 && flagsmith feature get video_reviews_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         video_reviews_test (669)
+Description     
+Type            standard
+Default value   compact
+Enabled         true
+✓ Created feature video_reviews_test (669)
+✓ Added variant bold (95) to video_reviews_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get video_reviews_test --jq '{id, mv: .multivariate_options}'; flagsmith api api/v1/projects/669/features/669/ --jq '{id, mv: .multivariate_options}' 2>&1 | head -c 800
+{"id":669,"mv":null}
+{"id":669,"mv":[{"boolean_value":null,"default_percentage_allocation":0,"id":95,"integer_value":null,"key":"variant_bold","string_value":"bold","type":"unicode","uuid":"6e0bbf25-1810-4d8b-9126-38d690d96f90"}]}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"search_clicked","aggregation":"unique","direction":"up","definition":{"version":1,"event":"search_clicked"}}
+EOF
+{"aggregation":["\"unique\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"search_clicked","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"}}
+EOF
+{"id":95,"name":"search_clicked","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T22:37:54.226479Z","updated_at":"2026-11-26T22:37:54.226492Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":669,"name":"video_reviews_test test","hypothesis":"Showing the bold video review layout instead of the compact one will increase search_clicked events per identity.","metrics":[{"metric":95,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"compact"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":95,"percentage_allocation":50}]}}
+EOF
+{"id":95,"feature":669,"name":"video_reviews_test test","hypothesis":"Showing the bold video review layout instead of the compact one will increase search_clicked events per identity.","status":"created","created_at":"2026-11-26T22:37:57.171434Z","updated_at":"2026-11-26T22:37:57.184519Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/95/start/ -X POST; flagsmith api api/v1/environments/<env-key>/experiments/95/ --jq .status; flagsmith evaluate video_reviews_test --identity check-1 --trait country=IN --jq '{enabled, value}'
+{"id":95,"feature":{"id":669,"name":"video_reviews_test","type":"MULTIVARIATE","initial_value":"compact","multivariate_options":[{"id":95,"uuid":"6e0bbf25-1810-4d8b-9126-38d690d96f90","type":"unicode","integer_value":null,"string_value":"bold","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_bold"}]},"name":"video_reviews_test test","hypothesis":"Showing the bold video review layout instead of the compact one will increase search_clicked events per identity.","status":"running","metrics":[{"id":95,"metric":95,"metric_name":"search_clicked","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:37:57.172116Z"}],"created_at":"2026-11-26T22:37:57.171434Z","updated_at":"2026-11-26T22:37:59.319612Z","started_at":"2026-11-26T22:37:59.316645Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}running
+{"enabled":true,"value":"bold"}
+

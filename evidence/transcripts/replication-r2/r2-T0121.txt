@@ -1,0 +1,261 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith feature get new_onboarding; echo; flagsmith segment --help 2>&1 | head -40; flagsmith feature --help 2>&1 | head -40
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 589,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+Feature         new_onboarding (587)
+Description     
+Type            standard
+Default value   grid
+Enabled         true
+
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      
+$ flagsmith --help 2>&1 | head -60; flagsmith segment list 2>&1 | head -30
+The Flagsmith command-line interface
+
+Usage:
+  flagsmith [command] [flags]
+
+Available Commands:
+  api          Call the Flagsmith API with the CLI's credentials
+  auth         Inspect and manage authentication
+  completion   Generate the autocompletion script for the specified shell
+  config       Show the resolved context and where each value comes from
+  environment  Manage environments in the current project
+  evaluate     Show the flags an SDK resolves for the current environment
+  feature      Manage features in the current project
+  flag         Inspect feature flags in the current environment
+  help         Help about any command
+  init         Bind this directory to a Flagsmith project (writes flagsmith.json)
+  login        Log in to Flagsmith in your browser
+  logout       Log out of an instance and revoke the stored session
+  organisation Manage organisations
+  project      Manage projects
+  segment      Manage segments in the current project
+
+Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+  -h, --help                  help for flagsmith
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_J
+$ flagsmith segment create --help; flagsmith segment update --help; flagsmith flag --help; flagsmith flag enable --help 2>&1 | head -30; flagsmith config
+TION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+Inspect feature flags in the current environment
+
+Usage:
+  flagsmith flag [command] [flags]
+
+Available Commands:
+  delete      Delete a flag's segment override in the current environment
+  disable     Disable a flag (shorthand for `flag update --disable`)
+  enable      Enable a flag (shorthand for `flag update --enable`)
+  get         Show a single flag's state in the current environment
+  list        List every flag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation 
+$ flagsmith segment create --help | head -40; flagsmith segment update --help | head -40
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ flagsmith flag update --help | head -40; flagsmith segment list --json 2>&1 | head -5; flagsmith flag list 2>&1
+Change a flag's state in the current environment
+
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment string       target this segment's override (id or name) instead of the environment default
+      --type string          force the value type: string, integer, or boolean
+      --value string         set the flag value
+      --weight stringArray   set a variant's weight, as <key|id>=<percentage> (repeatable, or comma-separated)
+
+Global Flags:
+ 
+$ flagsmith segment create enterprise_plan --rules '{"type":"ALL","conditions":[{"property":"plan","operator":"EQUAL","value":"enterprise"}],"rules":[]}' --description "Identities with plan = enterprise" && flagsmith segment get enterprise_plan
+Segment       enterprise_plan (573)
+Description   Identities with plan = enterprise
+
+All of the below:
+  plan  EQUAL  enterprise
+Segment       enterprise_plan (573)
+Description   Identities with plan = enterprise
+
+All of the below:
+  plan  EQUAL  enterprise
+✓ Created segment enterprise_plan (573)
+To get segment overrides, run flagsmith flag list --segment 573
+
+
+$ flagsmith flag update new_onboarding --segment enterprise_plan --enable --value bold && flagsmith flag get new_onboarding --segment enterprise_plan && flagsmith flag list && flagsmith flag get new_onboarding
+Error: pass --yes to confirm "Update new_onboarding for segment enterprise_plan (573) in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment string       target this segment's override (id or name) instead of the environment default
+      --type string          force the value type: string, integer, or boolean
+      --value string         set the flag value
+     
+$ flagsmith flag update new_onboarding --segment enterprise_plan --enable --value bold --yes && flagsmith flag get new_onboarding --segment enterprise_plan; flagsmith flag list; flagsmith flag list --segment 573
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+new_onboarding   standard   on      grid    new
+
+1 flag
+No segment overrides.
+Error: Get "http://localhost:8000/api/v1/features/feature-segments/?environment=1177&feature=587&page_size=999": net/http: timeout awaiting response headers
+
+$ flagsmith flag list --segment 573; flagsmith flag get new_onboarding --segment enterprise_plan
+No segment overrides.
+Error: "new_onboarding" has no override for segment 573 in Development (<env-key>)
+
+(exit code 1)
+$ flagsmith flag update new_onboarding --segment enterprise_plan --enable --value bold --yes; echo "exit=$?"
+Feature    new_onboarding
+Type       standard
+Segment    enterprise_plan (573)
+Priority   0
+State      on
+Value      bold
+exit=0
+✓ Set new_onboarding to "bold" for segment enterprise_plan (573) in environment Development (<env-key>)
+✓ Enabled new_onboarding for segment enterprise_plan (573) in environment Development (<env-key>)
+
+$ flagsmith flag get new_onboarding --segment enterprise_plan; flagsmith flag get new_onboarding; flagsmith flag list --segment 573; flagsmith segment list
+Feature    new_onboarding
+Type       standard
+Segment    enterprise_plan (573)
+Priority   0
+State      on
+Value      bold
+Feature              new_onboarding
+Description          
+Type                 standard
+State                on
+Value                grid
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+NAME             TYPE       STATE   VALUE
+new_onboarding   standard   on      bold
+
+1 flag
+NAME              ID    CONDITIONS   DESCRIPTION
+enterprise_plan   573   1            Identities with plan = enterprise
+
+1 segment
+

@@ -1,0 +1,138 @@
+$ flagsmith --version; cat flagsmith.json; ls; flagsmith feature list 2>&1 | head -20
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 317,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith.json
+No features.
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/warehouse-connections/; flagsmith feature create store_locator_test --value list --enabled && flagsmith feature variant add store_locator_test --value minimal --key variant_minimal --weight 0 && flagsmith feature get store_locator_test --json
+[{"id":89,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T21:52:36.681546Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]Feature         store_locator_test (317)
+Description     
+Type            standard
+Default value   list
+Enabled         true
+{
+  "id": 317,
+  "name": "store_locator_test",
+  "type": "multivariate",
+  "default_value": "list",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 43,
+      "value": "minimal",
+      "weight": 0,
+      "key": "variant_minimal"
+    }
+  ]
+}
+✓ Created feature store_locator_test (317)
+✓ Added variant minimal (43) to store_locator_test
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiment-metrics/ --input - <<'EOF'
+{"name":"Search clicked (identities)","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"}}
+EOF
+{"id":43,"name":"Search clicked (identities)","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T21:52:45.947562Z","updated_at":"2026-11-26T21:52:45.947579Z"}
+$ E=<env-key>; flagsmith api -X OPTIONS api/v1/environments/$E/experiment-metrics/ 2>&1 | head -40
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"description":{"type":"string","required":false,"read_only":false,"label":"Description"},"aggregation":{"type":"choice","required":false,"read_only":false,"label":"Aggregation","choices":[{"value":"count","display_name":"Count"},{"value":"sum","display_name":"Sum"},{"value":"mean","display_name":"Mean"},{"value":"occurrence","display_name":"Occurrence (event happened at least once)"}]},"direction":{"type":"choice","required":false,"read_only":false,"label":"Direction","choices":[{"value":"up","display_name":"Higher is better"},{"value":"down","display_name":"Lower is better"},{"value":"informational","display_name":"Informational only"}]},"definition":{"type":"field","required":true,"read_only":false,"label":"Definition"},"experiments":{"type":"field","required":false,"read_only":true,"label":"Experiments"},"created_at":{"type":"datetime","required":false,"read_only":true,"label":"Created at"},"updated_at":{"type":"datetime","required":false,"read_only":true,"label":"Updated at"}}}}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/ --input - <<'EOF'
+{"feature":317,"name":"Store locator: minimal vs list","hypothesis":"Showing a minimal store locator instead of the list layout will make more users click search, increasing the number of identities that send search_clicked.",
+"metrics":[{"metric":43,"expected_direction":"increase","is_primary":true}],
+"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"list"},"multivariate_feature_state_values":[{"multivariate_feature_option":43,"percentage_allocation":50}]}}
+EOF
+{"id":43,"feature":317,"name":"Store locator: minimal vs list","hypothesis":"Showing a minimal store locator instead of the list layout will make more users click search, increasing the number of identities that send search_clicked.","status":"created","created_at":"2026-11-26T21:52:52.667951Z","updated_at":"2026-11-26T21:52:52.949867Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/43/
+{"id":43,"feature":{"id":317,"name":"store_locator_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":43,"uuid":"b1b3bf5b-e9d9-4ff1-86a0-a388be5326b0","type":"unicode","integer_value":null,"string_value":"minimal","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_minimal"}]},"name":"Store locator: minimal vs list","hypothesis":"Showing a minimal store locator instead of the list layout will make more users click search, increasing the number of identities that send search_clicked.","status":"created","metrics":[{"id":43,"metric":43,"metric_name":"Search clicked (identities)","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:52:52.676657Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"list"},"multivariate_feature_state_values":[{"multivariate_feature_option":43,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-26T21:52:52.667951Z","updated_at":"2026-11-26T21:52:52.949867Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api -X OPTIONS api/v1/environments/$E/experiments/ | python3 -c "import json,sys; print(json.dumps(json.load(sys.stdin)['actions']['POST']['metrics'],indent=1))"
+refused: `python3` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ E=<env-key>; flagsmith api -X OPTIONS api/v1/environments/$E/experiments/ | jq '.actions.POST.metrics, .actions.POST.experiment_rollout'
+{
+  "type": "field",
+  "required": false,
+  "read_only": false,
+  "label": "Metrics",
+  "child": {
+    "type": "nested object",
+    "required": false,
+    "read_only": false,
+    "children": {
+      "metric": {
+        "type": "field",
+        "required": true,
+        "read_only": false,
+        "label": "Metric"
+      },
+      "expected_direction": {
+        "type": "choice",
+        "required": true,
+        "read_only": false,
+        "label": "Expected direction",
+        "choices": [
+          {
+            "value": "increase",
+            "display_name": "Increase"
+          },
+          {
+            "value": "decrease",
+            "display_name": "Decrease"
+          },
+          {
+            "value": "not_increase",
+            "display_name": "Should not increase"
+          },
+          {
+            "value": "not_decrease",
+            "display_name": "Should not decrease"
+          }
+        ]
+      }
+    }
+  }
+}
+{
+  "type": "nested object",
+  "required": false,
+  "read_only": false,
+  "label": "Experiment rollout",
+  "children": {
+    "enabled": {
+      "type": "boolean",
+      "required": true,
+      "read_only": false,
+      "label": "Enabled"
+    },
+    "rollout_percentage": {
+      "type": "float",
+      "required": true,
+      "read_only": false,
+      "label": "Rollout percentage",
+      "min_value": 0,
+      "max_value": 100
+    },
+    "feature_state_value": {
+      "type": "nested object",
+      "required": true,
+      "read_only": false,
+      "label"
+$ flagsmith environment list --project 317 2>&1 | head; 
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/43/start/ -X POST; echo; flagsmith api api/v1/environments/$E/experiments/43/ | jq '{status,started_at}'; flagsmith flag list --environment <env-key>
+{"id":43,"feature":{"id":317,"name":"store_locator_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":43,"uuid":"b1b3bf5b-e9d9-4ff1-86a0-a388be5326b0","type":"unicode","integer_value":null,"string_value":"minimal","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_minimal"}]},"name":"Store locator: minimal vs list","hypothesis":"Showing a minimal store locator instead of the list layout will make more users click search, increasing the number of identities that send search_clicked.","status":"running","metrics":[{"id":43,"metric":43,"metric_name":"Search clicked (identities)","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:52:52.676657Z"}],"created_at":"2026-11-26T21:52:52.667951Z","updated_at":"2026-11-26T21:53:15.064376Z","started_at":"2026-11-26T21:53:15.062351Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{
+  "status": "running",
+  "started_at": "2026-11-26T21:53:15.062351Z"
+}
+NAME                 TYPE           STATE   VALUE   LIFECYCLE
+store_locator_test   multivariate   on      list    new
+
+1 flag
+

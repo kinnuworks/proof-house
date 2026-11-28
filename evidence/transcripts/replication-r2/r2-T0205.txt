@@ -1,0 +1,32 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 654,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+quick_reorder   standard   on      cards   new
+
+1 flag
+No segments.
+
+$ flagsmith segment create pro_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update quick_reorder --segment pro_plan --enable --value bold --yes && flagsmith evaluate quick_reorder --identity check-1 --trait plan=pro --jq '{enabled, value}' && flagsmith evaluate quick_reorder --identity check-2 --trait plan=free --jq '{enabled, value}'
+Segment       pro_plan (636)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  pro
+Feature    quick_reorder
+Type       standard
+Segment    pro_plan (636)
+Priority   0
+State      on
+Value      bold
+{"enabled":true,"value":"bold"}
+{"enabled":true,"value":"cards"}
+✓ Created segment pro_plan (636)
+✓ Set quick_reorder to "bold" for segment pro_plan (636) in environment Development (<env-key>)
+✓ Enabled quick_reorder for segment pro_plan (636) in environment Development (<env-key>)
+

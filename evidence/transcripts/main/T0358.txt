@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 435,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+gift_cards   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create silver_users --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"tier","value":"silver"}]}]}' && flagsmith flag update gift_cards --segment silver_users --enable --yes
+flagsmith evaluate gift_cards --identity check-1 --trait tier=silver --jq '{enabled, value}'
+flagsmith evaluate gift_cards --identity check-2 --trait tier=gold --jq '{enabled, value}'
+Segment       silver_users (419)
+Description   
+
+All of the below:
+  Any of the below:
+    tier  EQUAL  silver
+Feature    gift_cards
+Type       standard
+Segment    silver_users (419)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment silver_users (419)
+✓ Enabled gift_cards for segment silver_users (419) in environment Development (<env-key>)
+

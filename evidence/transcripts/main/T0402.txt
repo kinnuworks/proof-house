@@ -1,0 +1,70 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 472,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+saved_filters   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_30_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"30"}]}]}' && flagsmith flag update saved_filters --segment rollout_30_percent --enable --yes
+for i in 1 2 3 4 5 6 7 8 9 10; do flagsmith evaluate saved_filters --identity s-$i --jq .enabled; done | sort | uniq -c
+  10 false
+Error: POST http://localhost:8000/api/v1/projects/472/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create rollout_30_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"30"}]}]}'; flagsmith segment list
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/472/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/472/segments/ --input - <<'EOF'
+{"name":"rollout_30_percent","project":472,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":"","value":"30"}]}]}]}
+EOF
+{"rules":[{"rules":[{"conditions":[{"property":["This field may not be blank."]}]}]}]}
+Error: POST http://localhost:8000/api/v1/projects/472/segments/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/projects/472/segments/ --input - <<'EOF'
+{"name":"rollout_30_percent","project":472,"rules":[{"type":"ALL","rules":[],"conditions":[]},{"type":"ANY","rules":[]}]}
+EOF
+flagsmith segment list
+{"id":456,"uuid":"968f2610-8396-4c8c-bdb2-6c038e9e05c2","created_at":"2026-11-26T22:12:28.793320Z","updated_at":"2026-11-26T22:12:28.798360Z","name":"rollout_30_percent","description":null,"project":472,"feature":null,"version_of":456,"rules":[{"id":905,"type":"ALL","rules":[],"conditions":[]},{"id":906,"type":"ANY","rules":[],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_30_percent   456   0            
+
+1 segment
+
+$ flagsmith api api/v1/projects/472/segments/456/ -X PUT --input - <<'EOF'
+{"name":"rollout_30_percent","project":472,"rules":[{"type":"ALL","rules":[{"type":"ANY","rules":[],"conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"30"}]}],"conditions":[]}]}
+EOF
+flagsmith segment list
+{"id":456,"uuid":"968f2610-8396-4c8c-bdb2-6c038e9e05c2","created_at":"2026-11-26T22:12:28.793320Z","updated_at":"2026-11-26T22:12:32.128398Z","name":"rollout_30_percent","description":null,"project":472,"feature":null,"version_of":456,"rules":[{"id":909,"type":"ALL","rules":[{"id":910,"type":"ANY","conditions":[{"id":580,"operator":"PERCENTAGE_SPLIT","property":null,"value":"30","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_30_percent   456   1            
+
+1 segment
+
+$ flagsmith flag update saved_filters --segment rollout_30_percent --enable --yes
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do flagsmith evaluate saved_filters --identity s-$i --jq .enabled; done | sort | uniq -c
+flagsmith flag list
+Feature    saved_filters
+Type       standard
+Segment    rollout_30_percent (456)
+Priority   0
+State      on
+Value      -
+  13 false
+   7 true
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+saved_filters   standard   off     -       new
+
+1 flag
+✓ Enabled saved_filters for segment rollout_30_percent (456) in environment Development (<env-key>)
+

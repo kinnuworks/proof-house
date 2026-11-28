@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 289,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+one_click_pay   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create jp_ca_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"JP"},{"operator":"EQUAL","property":"country","value":"CA"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update one_click_pay --segment jp_ca_team --enable --yes
+for t in "JP team" "CA team" "JP free" "US team"; do set -- $t; flagsmith evaluate one_click_pay --identity c-$1-$2 --trait country=$1 --trait plan=$2 --jq '{enabled, value}'; done
+Segment       jp_ca_team (283)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  JP
+    country  EQUAL  CA
+  Any of the below:
+    plan  EQUAL  team
+Feature    one_click_pay
+Type       standard
+Segment    jp_ca_team (283)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment jp_ca_team (283)
+✓ Enabled one_click_pay for segment jp_ca_team (283) in environment Development (<env-key>)
+

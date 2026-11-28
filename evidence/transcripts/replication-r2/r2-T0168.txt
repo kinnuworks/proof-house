@@ -1,0 +1,44 @@
+$ cat flagsmith.json; echo; flagsmith flag list; echo; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 629,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+No flags.
+
+No segments.
+
+$ flagsmith feature create fast_cart_test --value list --enabled && flagsmith feature variant add fast_cart_test --value cards --key variant_cards --weight 0 && flagsmith feature get fast_cart_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         fast_cart_test (629)
+Description     
+Type            standard
+Default value   list
+Enabled         true
+✓ Created feature fast_cart_test (629)
+✓ Added variant cards (88) to fast_cart_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get fast_cart_test --jq '{id, mv: .multivariate_options}'; flagsmith api api/v1/projects/629/features/ --jq '.results[] | select(.name=="fast_cart_test") | {id, mv: .multivariate_options}'
+{"id":629,"mv":null}
+{"id":629,"mv":[{"boolean_value":null,"default_percentage_allocation":0,"id":88,"integer_value":null,"key":"variant_cards","string_value":"cards","type":"unicode","uuid":"97799215-80d9-4807-ab3e-49312c4d3ac8"}]}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"search_clicked","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"}}
+EOF
+{"id":88,"name":"search_clicked","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T22:34:23.019894Z","updated_at":"2026-11-26T22:34:23.019910Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/88/ -X OPTIONS --jq '.actions.PUT.aggregation // .actions.POST.aggregation // .' 2>&1 | head -c 1500
+{"choices":[{"display_name":"Count","value":"count"},{"display_name":"Sum","value":"sum"},{"display_name":"Mean","value":"mean"},{"display_name":"Occurrence (event happened at least once)","value":"occurrence"}],"label":"Aggregation","read_only":false,"required":false,"type":"choice"}
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":629,"name":"fast_cart_test experiment","hypothesis":"Showing the cards cart layout instead of the list layout will increase search_clicked by identities, because cards make search results easier to scan and act on.","metrics":[{"metric":88,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"list"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":88,"percentage_allocation":50}]}}
+EOF
+{"id":88,"feature":629,"name":"fast_cart_test experiment","hypothesis":"Showing the cards cart layout instead of the list layout will increase search_clicked by identities, because cards make search results easier to scan and act on.","status":"created","created_at":"2026-11-26T22:34:33.185298Z","updated_at":"2026-11-26T22:34:33.438877Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/88/start/ -X POST; echo; flagsmith api api/v1/environments/<env-key>/experiments/88/ --jq .status
+{"id":88,"feature":{"id":629,"name":"fast_cart_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":88,"uuid":"97799215-80d9-4807-ab3e-49312c4d3ac8","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"fast_cart_test experiment","hypothesis":"Showing the cards cart layout instead of the list layout will increase search_clicked by identities, because cards make search results easier to scan and act on.","status":"running","metrics":[{"id":88,"metric":88,"metric_name":"search_clicked","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:34:33.223201Z"}],"created_at":"2026-11-26T22:34:33.185298Z","updated_at":"2026-11-26T22:34:39.210484Z","started_at":"2026-11-26T22:34:39.189216Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+running
+

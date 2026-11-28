@@ -1,0 +1,54 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 391,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create price_banner_test --value spotlight --enabled && flagsmith feature variant add price_banner_test --value compact --key variant_compact --weight 0 && flagsmith feature get price_banner_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         price_banner_test (392)
+Description     
+Type            standard
+Default value   spotlight
+Enabled         true
+✓ Created feature price_banner_test (392)
+✓ Added variant compact (55) to price_banner_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"checkout_completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"}}
+EOF
+{"id":55,"name":"checkout_completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"},"experiments":[],"created_at":"2026-11-26T22:01:51.834609Z","updated_at":"2026-11-26T22:01:51.834623Z"}
+$ flagsmith feature get price_banner_test --jq '{id, mv: .multivariate_options}'; flagsmith feature variant list price_banner_test 2>&1 | head
+{"id":392,"mv":null}
+VALUE     WEIGHT   KEY               ID
+compact   0%       variant_compact   55
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":392,"name":"price_banner_test test","hypothesis":"Showing the compact price banner instead of the spotlight banner will increase the number of identities completing checkout.","metrics":[{"metric":55,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"spotlight"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":55,"percentage_allocation":50}]}}
+EOF
+{"id":55,"feature":392,"name":"price_banner_test test","hypothesis":"Showing the compact price banner instead of the spotlight banner will increase the number of identities completing checkout.","status":"created","created_at":"2026-11-26T22:01:57.255217Z","updated_at":"2026-11-26T22:01:57.290206Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/55/start/ -X POST --jq .status; flagsmith api api/v1/environments/<env-key>/experiments/55/ --jq .status; flagsmith feature variant list price_banner_test
+running
+running
+VALUE     WEIGHT   KEY               ID
+compact   0%       variant_compact   55
+
+$ for i in 1 2 3 4 5 6; do flagsmith evaluate price_banner_test --identity s-$i --jq .value; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ seq 1 8 | xargs -I{} flagsmith evaluate price_banner_test --identity s-{} --jq .value
+compact
+spotlight
+compact
+compact
+compact
+spotlight
+spotlight
+compact
+

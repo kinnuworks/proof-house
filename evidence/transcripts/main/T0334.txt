@@ -1,0 +1,175 @@
+$ cat flagsmith.json; flagsmith flag get beta_dashboard --json; flagsmith segment list --json; flagsmith --help | head -50
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 413,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+{
+  "feature": "beta_dashboard",
+  "type": "standard",
+  "description": "",
+  "enabled": true,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+[
+  {
+    "id": 399,
+    "name": "early_access",
+    "rules": {
+      "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+      "type": "ALL",
+      "rules": [
+        {
+          "type": "ANY",
+          "conditions": [
+            {
+              "property": "group",
+              "operator": "EQUAL",
+              "value": "early_access"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
+The Flagsmith command-line interface
+
+Usage:
+  flagsmith [command] [flags]
+
+Available Commands:
+  api          Call the Flagsmith API with the CLI's credentials
+  auth         Inspect and manage authentication
+  completion   Generate the autocompletion script for the specified shell
+  config       Show the resolved context and where each value comes from
+  environment  Manage environments in the current project
+  evaluate     Show the flags an SDK resolves for the current environment
+  feature      Manage features in the current project
+  flag         Inspect feature flags in the current environment
+  he
+$ flagsmith flag --help; flagsmith segment --help; flagsmith flag disable --help
+ag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+Use "flagsmith flag [command] --help" for more information about a command.
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Upda
+$ flagsmith flag disable beta_dashboard && flagsmith flag disable beta_dashboard --segment early_access; flagsmith flag get beta_dashboard --json; flagsmith flag get --help | head -20
+{
+  "feature": "beta_dashboard",
+  "type": "standard",
+  "description": "",
+  "enabled": true,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+Show a single flag's state in the current environment
+
+Usage:
+  flagsmith flag get <feature> [flags]
+
+Examples:
+  flagsmith flag get onboarding
+
+  # a segment or identity override
+  flagsmith flag get onboarding --segment 12
+  flagsmith flag get onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for get
+  -i, --identifier string   show the override for this identity
+      --segment string      show the override for this segment (id or name)
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+Error: pass --yes to confirm "Update beta_dashboard in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag disable <feature> [flags]
+
+Examples:
+  flagsmith flag disable onboarding
+  flagsmith flag disable onboarding --segment 12
+
+Flags:
+  -h, --help                help for disable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API bas
+$ flagsmith flag disable beta_dashboard --yes && flagsmith flag disable beta_dashboard --segment early_access --yes; flagsmith flag get beta_dashboard --json; flagsmith flag get beta_dashboard --segment early_access --json
+Feature              beta_dashboard
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    beta_dashboard
+Type       standard
+Segment    early_access (399)
+Priority   0
+State      off
+Value      -
+{
+  "feature": "beta_dashboard",
+  "type": "standard",
+  "description": "",
+  "enabled": false,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+{
+  "feature": "beta_dashboard",
+  "type": "standard",
+  "segment": {
+    "id": 399,
+    "name": "early_access"
+  },
+  "priority": 0,
+  "enabled": false,
+  "value": null
+}
+✓ Disabled beta_dashboard in environment Development (<env-key>)
+✓ Disabled beta_dashboard for segment early_access (399) in environment Development (<env-key>)
+

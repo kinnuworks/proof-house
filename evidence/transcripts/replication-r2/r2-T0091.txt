@@ -1,0 +1,64 @@
+$ flagsmith --version; echo ---; cat flagsmith.json 2>/dev/null; echo ---; flagsmith project list 2>&1 | head -50; echo ---; flagsmith environment list 2>&1 | head -50
+refused: paths outside the job folder are not allowed
+$ flagsmith --version
+flagsmith version v2.0.0
+
+$ cat flagsmith.json
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 569,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+$ flagsmith environment list
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/
+[{"id":165,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:28:49.099177Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]
+$ flagsmith feature list 2>&1 | head -60
+No features.
+
+$ flagsmith feature create one_click_pay_test --value bold --enabled && flagsmith feature variant add one_click_pay_test --value spotlight --key variant_spotlight --weight 0 && flagsmith feature get one_click_pay_test --json
+Feature         one_click_pay_test (569)
+Description     
+Type            standard
+Default value   bold
+Enabled         true
+{
+  "id": 569,
+  "name": "one_click_pay_test",
+  "type": "multivariate",
+  "default_value": "bold",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 81,
+      "value": "spotlight",
+      "weight": 0,
+      "key": "variant_spotlight"
+    }
+  ]
+}
+✓ Created feature one_click_pay_test (569)
+✓ Added variant spotlight (81) to one_click_pay_test
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name": "search_clicked identities", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "search_clicked"}}
+EOF
+{"id":81,"name":"search_clicked identities","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T22:29:01.055944Z","updated_at":"2026-11-26T22:29:01.055952Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/81/ 2>&1; echo ---; flagsmith api api/v1/environments/<env-key>/experiment-metrics/ -X OPTIONS 2>&1 | head -c 3000
+{"id":81,"name":"search_clicked identities","description":"","aggregation":"occurrence","direction":"up","definition":{"event":"search_clicked","version":1},"experiments":[],"created_at":"2026-11-26T22:29:01.055944Z","updated_at":"2026-11-26T22:29:01.055952Z"}---
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"description":{"type":"string","required":false,"read_only":false,"label":"Description"},"aggregation":{"type":"choice","required":false,"read_only":false,"label":"Aggregation","choices":[{"value":"count","display_name":"Count"},{"value":"sum","display_name":"Sum"},{"value":"mean","display_name":"Mean"},{"value":"occurrence","display_name":"Occurrence (event happened at least once)"}]},"direction":{"type":"choice","required":false,"read_only":false,"label":"Direction","choices":[{"value":"up","display_name":"Higher is better"},{"value":"down","display_name":"Lower is better"},{"value":"informational","display_name":"Informational only"}]},"definition":{"type":"field","required":true,"read_only":false,"label":"Definition"},"experiments":{"type":"field","required":false,"read_only":true,"label":"Experiments"},"created_at":{"type":
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature": 569, "name": "one_click_pay_test", "hypothesis": "Showing the spotlight variant of the one-click pay control will increase the share of identities who click search, compared with the bold control.", "metrics": [{"metric": 81, "expected_direction": "increase"}], "experiment_rollout": {"enabled": true, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": "bold"}, "multivariate_feature_state_values": [{"multivariate_feature_option": 81, "percentage_allocation": 50}]}}
+EOF
+{"id":81,"feature":569,"name":"one_click_pay_test","hypothesis":"Showing the spotlight variant of the one-click pay control will increase the share of identities who click search, compared with the bold control.","status":"created","created_at":"2026-11-26T22:29:06.893768Z","updated_at":"2026-11-26T22:29:06.909758Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/81/start/ -X POST; echo; echo ---; flagsmith api api/v1/environments/<env-key>/experiments/81/
+{"id":81,"feature":{"id":569,"name":"one_click_pay_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":81,"uuid":"4a45bb9d-60e5-407e-82f4-45408ada9628","type":"unicode","integer_value":null,"string_value":"spotlight","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_spotlight"}]},"name":"one_click_pay_test","hypothesis":"Showing the spotlight variant of the one-click pay control will increase the share of identities who click search, compared with the bold control.","status":"running","metrics":[{"id":81,"metric":81,"metric_name":"search_clicked identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:29:06.895323Z"}],"created_at":"2026-11-26T22:29:06.893768Z","updated_at":"2026-11-26T22:29:09.212916Z","started_at":"2026-11-26T22:29:09.211608Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+---
+{"id":81,"feature":{"id":569,"name":"one_click_pay_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":81,"uuid":"4a45bb9d-60e5-407e-82f4-45408ada9628","type":"unicode","integer_value":null,"string_value":"spotlight","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_spotlight"}]},"name":"one_click_pay_test","hypothesis":"Showing the spotlight variant of the one-click pay control will increase the share of identities who click search, compared with the bold control.","status":"running","metrics":[{"id":81,"metri

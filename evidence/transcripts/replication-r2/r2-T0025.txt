@@ -1,0 +1,36 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 515,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+promo_ribbon   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create ca_au_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"CA"},{"operator":"EQUAL","property":"country","value":"AU"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}'; flagsmith flag update promo_ribbon --segment ca_au_team --enable --yes
+Segment       ca_au_team (493)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  CA
+    country  EQUAL  AU
+  Any of the below:
+    plan  EQUAL  team
+Feature    promo_ribbon
+Type       standard
+Segment    ca_au_team (493)
+Priority   0
+State      on
+Value      -
+✓ Created segment ca_au_team (493)
+✓ Enabled promo_ribbon for segment ca_au_team (493) in environment Development (<env-key>)
+
+$ flagsmith evaluate promo_ribbon --identity check-1 --trait country=CA --trait plan=team --jq '{enabled, value}'; flagsmith evaluate promo_ribbon --identity check-2 --trait country=US --trait plan=team --jq '{enabled, value}'
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+

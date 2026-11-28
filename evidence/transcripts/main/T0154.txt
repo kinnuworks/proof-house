@@ -1,0 +1,94 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith feature list 2>&1 | head -20
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 276,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No features.
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/warehouse-connections/; flagsmith feature create gift_cards_test --value bold --enabled && flagsmith feature variant add gift_cards_test --value grid --key variant_grid --weight 0 && flagsmith feature get gift_cards_test --json
+[{"id":77,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T21:48:01.786920Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]Feature         gift_cards_test (275)
+Description     
+Type            standard
+Default value   bold
+Enabled         true
+{
+  "id": 275,
+  "name": "gift_cards_test",
+  "type": "multivariate",
+  "default_value": "bold",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 38,
+      "value": "grid",
+      "weight": 0,
+      "key": "variant_grid"
+    }
+  ]
+}
+✓ Created feature gift_cards_test (275)
+✓ Added variant grid (38) to gift_cards_test
+
+$ E=<env-key>; echo '{"name":"Invites sent","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input -
+{"id":38,"name":"Invites sent","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"invite_sent"},"experiments":[],"created_at":"2026-11-26T21:48:09.568359Z","updated_at":"2026-11-26T21:48:09.568403Z"}
+$ E=<env-key>; echo '{"name":"x","aggregation":"bogus","direction":"up","definition":{"version":1,"event":"invite_sent"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input -; flagsmith api --help 2>&1 | head -30
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+{"aggregation":["\"bogus\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiment-metrics/ -X OPTIONS | head -c 2500
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"description":{"type":"string","required":false,"read_only":false,"label":"Description"},"aggregation":{"type":"choice","required":false,"read_only":false,"label":"Aggregation","choices":[{"value":"count","display_name":"Count"},{"value":"sum","display_name":"Sum"},{"value":"mean","display_name":"Mean"},{"value":"occurrence","display_name":"Occurrence (event happened at least once)"}]},"direction":{"type":"choice","required":false,"read_only":false,"label":"Direction","choices":[{"value":"up","display_name":"Higher is better"},{"value":"down","display_name":"Lower is better"},{"value":"informational","display_name":"Informational only"}]},"definition":{"type":"field","required":true,"read_only":false,"label":"Definition"},"experiments":{"type":"field","required":false,"read_only":true,"label":"Experiments"},"created_at":{"type":"datetime","required":false,"read_only":true,"label":"Created at"},"updated_at":{"type":"datetime","required":false,"read_only":true,"label":"Updated at"}}}}
+$ E=<env-key>; cat > /tmp/exp.json <<'EOF'
+{"feature":275,"name":"Gift cards layout test","hypothesis":"Showing gift cards in a grid layout instead of the bold layout will increase the share of identities that send an invite.",
+"metrics":[{"metric":38,"expected_direction":"increase"}],
+"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"bold"},
+"multivariate_feature_state_values":[{"multivariate_feature_option":38,"percentage_allocation":50}]}}
+EOF
+flagsmith api api/v1/environments/$E/experiments/ --input /tmp/exp.json
+refused: paths outside the job folder are not allowed
+$ E=<env-key>; cat <<'EOF' | flagsmith api api/v1/environments/$E/experiments/ --input -
+{"feature":275,"name":"Gift cards layout test","hypothesis":"Showing gift cards in a grid layout instead of the bold layout will increase the share of identities that send an invite.",
+"metrics":[{"metric":38,"expected_direction":"increase"}],
+"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"bold"},
+"multivariate_feature_state_values":[{"multivariate_feature_option":38,"percentage_allocation":50}]}}
+EOF
+{"id":38,"feature":275,"name":"Gift cards layout test","hypothesis":"Showing gift cards in a grid layout instead of the bold layout will increase the share of identities that send an invite.","status":"created","created_at":"2026-11-26T21:48:19.965799Z","updated_at":"2026-11-26T21:48:20.107872Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/38/
+{"id":38,"feature":{"id":275,"name":"gift_cards_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":38,"uuid":"43ed2a75-9d50-4f96-8096-2c22d39ecbc1","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"Gift cards layout test","hypothesis":"Showing gift cards in a grid layout instead of the bold layout will increase the share of identities that send an invite.","status":"created","metrics":[{"id":38,"metric":38,"metric_name":"Invites sent","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:48:19.971034Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"bold"},"multivariate_feature_state_values":[{"multivariate_feature_option":38,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-26T21:48:19.965799Z","updated_at":"2026-11-26T21:48:20.107872Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/38/start/ -X POST; echo; flagsmith api api/v1/environments/$E/experiments/38/ | grep -o '"status":"[a-z]*"'
+{"id":38,"feature":{"id":275,"name":"gift_cards_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":38,"uuid":"43ed2a75-9d50-4f96-8096-2c22d39ecbc1","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"Gift cards layout test","hypothesis":"Showing gift cards in a grid layout instead of the bold layout will increase the share of identities that send an invite.","status":"running","metrics":[{"id":38,"metric":38,"metric_name":"Invites sent","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:48:19.971034Z"}],"created_at":"2026-11-26T21:48:19.965799Z","updated_at":"2026-11-26T21:48:26.249593Z","started_at":"2026-11-26T21:48:26.241102Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+"status":"running"
+

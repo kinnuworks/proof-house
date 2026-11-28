@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 606,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+smart_search   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create enterprise_group --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"enterprise"}]}]}' && flagsmith flag update smart_search --segment enterprise_group --enable --yes
+Segment       enterprise_group (588)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  enterprise
+Feature    smart_search
+Type       standard
+Segment    enterprise_group (588)
+Priority   0
+State      on
+Value      -
+✓ Created segment enterprise_group (588)
+✓ Enabled smart_search for segment enterprise_group (588) in environment Development (<env-key>)
+
+$ flagsmith evaluate smart_search --identity check-1 --trait plan=enterprise --jq '{enabled, value}'; flagsmith evaluate smart_search --identity check-2 --trait plan=free --jq '{enabled, value}'
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+

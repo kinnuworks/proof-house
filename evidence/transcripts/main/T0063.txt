@@ -1,0 +1,49 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 199,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create store_locator_test --value minimal --enabled && flagsmith feature variant add store_locator_test --value list --key variant_list --weight 0 && flagsmith feature get store_locator_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"plan_upgraded","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"}}
+EOF
+Feature         store_locator_test (199)
+Description     
+Type            standard
+Default value   minimal
+Enabled         true
+{"id":27,"name":"plan_upgraded","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"},"experiments":[],"created_at":"2026-11-26T21:42:59.806768Z","updated_at":"2026-11-26T21:42:59.806779Z"}✓ Created feature store_locator_test (199)
+✓ Added variant list (27) to store_locator_test
+Error: cannot iterate over: null
+
+$ flagsmith feature get store_locator_test --jq '.multivariate_options' ; flagsmith feature variant list store_locator_test 2>&1 | head
+null
+VALUE   WEIGHT   KEY            ID
+list    0%       variant_list   27
+
+$ E=<env-key>
+flagsmith api api/v1/environments/$E/experiments/ --input - <<'EOF'
+{"feature":199,"name":"store_locator_test test","hypothesis":"Showing the store locator as a list instead of the minimal view will increase the number of identities who upgrade their plan.","metrics":[{"metric":27,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"minimal"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":27,"percentage_allocation":50}]}}
+EOF
+{"id":27,"feature":199,"name":"store_locator_test test","hypothesis":"Showing the store locator as a list instead of the minimal view will increase the number of identities who upgrade their plan.","status":"created","created_at":"2026-11-26T21:43:08.711520Z","updated_at":"2026-11-26T21:43:08.925373Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>
+flagsmith api api/v1/environments/$E/experiments/27/start/ -X POST >/dev/null; flagsmith api api/v1/environments/$E/experiments/27/ --jq .status; flagsmith api api/v1/environments/$E/experiments/27/ | head -c 1500
+running
+{"id":27,"feature":{"id":199,"name":"store_locator_test","type":"MULTIVARIATE","initial_value":"minimal","multivariate_options":[{"id":27,"uuid":"e131bd9c-87ab-422b-ad9b-0caa51660d09","type":"unicode","integer_value":null,"string_value":"list","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_list"}]},"name":"store_locator_test test","hypothesis":"Showing the store locator as a list instead of the minimal view will increase the number of identities who upgrade their plan.","status":"running","metrics":[{"id":27,"metric":27,"metric_name":"plan_upgraded","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:43:08.720299Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"minimal"},"multivariate_feature_state_values":[{"multivariate_feature_option":27,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-26T21:43:08.711520Z","updated_at":"2026-11-26T21:43:12.485052Z","started_at":"2026-11-26T21:43:12.447648Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ for i in 1 2 3 4 5 6; do flagsmith evaluate store_locator_test --identity s-$i --jq '{enabled, value}'; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ seq 1 6 | xargs -I{} flagsmith evaluate store_locator_test --identity s-{} --jq .value
+list
+minimal
+minimal
+list
+list
+minimal
+

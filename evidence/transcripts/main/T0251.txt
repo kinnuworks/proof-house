@@ -1,0 +1,43 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 346,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+quick_reorder   standard   off     -       new
+
+1 flag
+NAME      ID    CONDITIONS   DESCRIPTION
+qa_team   336   1            
+
+1 segment
+
+$ flagsmith flag update quick_reorder --enable --yes; F=$(flagsmith feature get quick_reorder --jq .id); E=$(flagsmith api api/v1/environments/<env-key>/ --jq .id); echo $F $E; flagsmith api "api/v1/features/feature-segments/?feature=$F&environment=$E" --jq '.results[] | {id, segment}'
+refused: command substitution, process substitution and sudo are not allowed
+$ flagsmith flag update quick_reorder --enable --yes; flagsmith feature get quick_reorder --jq .id; flagsmith api api/v1/environments/<env-key>/ --jq .id
+Feature              quick_reorder
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+344
+691
+✓ Enabled quick_reorder in environment Development (<env-key>)
+
+$ flagsmith api "api/v1/features/feature-segments/?feature=344&environment=691" --jq '.results[] | {id, segment}'
+{"id":372,"segment":336}
+
+$ flagsmith api api/v1/features/feature-segments/372/ -X DELETE; flagsmith evaluate quick_reorder --identity a --trait team=qa --jq '{enabled, value}'; flagsmith evaluate quick_reorder --identity b --jq '{enabled, value}'; flagsmith feature get quick_reorder | grep overrides
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+
+(exit code 1)
+$ flagsmith api "api/v1/features/feature-segments/?feature=344&environment=691" --jq '.results | length'
+0
+

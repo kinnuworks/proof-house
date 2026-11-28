@@ -1,0 +1,193 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith segment --help; flagsmith feature --help; flagsmith feature get dark_mode
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 690,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   an
+$ flagsmith segment list; flagsmith segment create --help; flagsmith segment update --help; flagsmith flag --help 2>/dev/null | head -40; flagsmith environment list 2>&1 | head -20
+refused: paths outside the job folder are not allowed
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create --help
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ flagsmith segment update --help
+Update a segment's rule tree or fields
+
+Usage:
+  flagsmith segment update <segment> [flags]
+
+Examples:
+  # --rules replaces the whole tree
+  flagsmith segment update beta-users --rules @rules.json
+  flagsmith segment update beta-users --description "Updated cohort"
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for update
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+$ flagsmith environment list
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith segment create pro_group --rules '{"type":"ALL","conditions":[{"property":"plan","operator":"EQUAL","value":"pro"}],"rules":[]}' --description "Identities with plan = pro"
+Segment       pro_group (671)
+Description   Identities with plan = pro
+
+All of the below:
+  plan  EQUAL  pro
+✓ Created segment pro_group (671)
+
+$ flagsmith api /environments/<env-key>/featurestates/?feature=687 2>&1 | head -c 3000
+refused: paths outside the job folder are not allowed
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ --jq '.results[] | select(.feature.id==687) | {id, enabled, feature_segment}'
+Error: expected an object but got: number (687)
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ --jq '.results[] | select(.feature.id==687) | {id, enabled, feature_segment}' 2>&1; flagsmith api api/v1/environments/<env-key>/featurestates/ | head -c 1500
+Error: expected an object but got: number (687)
+{"count":1,"next":null,"previous":null,"results":[{"id":2124,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"422b783b-1951-4c4f-bfa8-ca8fa1820bd0","enabled":false,"created_at":"2026-11-26T22:40:17.643898Z","updated_at":"2026-11-26T22:40:17.643903Z","live_from":"2026-11-26T22:40:17.643140Z","version":1,"feature":687,"environment":1379,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api api/v1/features/feature-segments/ --input - <<< '{"feature":687,"segment":671,"environment":1379}'
+{"id":754,"uuid":"ca0acfab-00ac-453d-8e03-50159c99ad31","feature":687,"segment":671,"environment":1379,"priority":0}
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ --input - <<< '{"feature":687,"feature_segment":754,"enabled":true}'
+{"id":2136,"feature_state_value":null,"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"23d479df-8430-4c1a-9964-e04ac226d98c","enabled":true,"created_at":"2026-11-26T22:40:40.057824Z","updated_at":"2026-11-26T22:40:40.057828Z","live_from":"2026-11-26T22:40:40.057218Z","version":1,"feature":687,"environment":1379,"identity":null,"feature_segment":754,"change_request":null,"environment_feature_version":null}
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ | head -c 2500; echo; flagsmith segment get pro_group; flagsmith feature get dark_mode
+{"count":1,"next":null,"previous":null,"results":[{"id":2124,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"422b783b-1951-4c4f-bfa8-ca8fa1820bd0","enabled":false,"created_at":"2026-11-26T22:40:17.643898Z","updated_at":"2026-11-26T22:40:17.643903Z","live_from":"2026-11-26T22:40:17.643140Z","version":1,"feature":687,"environment":1379,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+Segment       pro_group (671)
+Description   Identities with plan = pro
+
+All of the below:
+  plan  EQUAL  pro
+Feature         dark_mode (687)
+Description     
+Type            standard
+Default value   -
+Enabled         false
+To get segment overrides, run flagsmith flag list --segment 671
+
+
+$ flagsmith flag list --segment 671 2>&1 | head -30
+NAME        TYPE       STATE   VALUE
+dark_mode   standard   on      -
+
+1 flag
+
+$ flagsmith evaluate --help | head -30
+Show the flags an SDK resolves for the current environment
+
+Usage:
+  flagsmith evaluate [feature] [flags]
+
+Aliases:
+  evaluate, eval
+
+Examples:
+  # the flags a fresh SDK sees
+  flagsmith evaluate
+
+  # resolved for one user: segment overrides applied, variants allocated
+  flagsmith evaluate --identity user-123
+
+  # a what-if: overlay traits without persisting the identity
+  flagsmith evaluate --identity user-123 --trait plan=premium --trait age=42
+
+  # one feature, for scripting
+  flagsmith eval onboarding --identity user-123 --jq .value
+
+  # bootstrap a frontend SDK (can be provided as state)
+  flagsmith eval --js > state.json
+
+  # gate a script on a flag: a disabled flag fails
+  flagsmith eval new-pipeline --test && ./deploy.sh
+
+Flags:
+  -h, --help                help for evaluate
+  -i, --identity string     resolve for this identifier
+
+$ flagsmith eval dark_mode --identity test-pro --trait plan=pro 2>&1; flagsmith eval dark_mode --identity test-free --trait plan=free 2>&1; flagsmith eval dark_mode --identity test-none 2>&1
+Feature   dark_mode
+Enabled   on
+Value     -
+Reason    TARGETING_MATCH; segment=pro_group
+Feature   dark_mode
+Enabled   off
+Value     -
+Reason    DEFAULT
+Feature   dark_mode
+Enabled   off
+Value     -
+Reason    DEFAULT
+

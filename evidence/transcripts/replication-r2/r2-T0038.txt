@@ -1,0 +1,274 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith feature get wishlist_v2 --json; flagsmith segment --help; flagsmith feature --help
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 525,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+{
+  "id": 523,
+  "name": "wishlist_v2",
+  "type": "standard",
+  "default_value": null,
+  "enabled": false
+}
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url s
+$ flagsmith segment list; flagsmith segment create --help; flagsmith segment update --help; flagsmith flag --help; flagsmith flag enable --help
+ FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+Inspect feature flags in the current environment
+
+Usage:
+  flagsmith flag [command] [flags]
+
+Available Commands:
+  delete      Delete a flag's segment override in the current environment
+  disable     Disable a flag (shorthand for `flag update --disable`)
+  enable      Enable a flag (shorthand for `flag update --enable`)
+  get         Show a single flag's state in the current environment
+  list        List every flag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+ 
+$ flagsmith segment list 2>&1 | head -50; echo ---; flagsmith segment create --help 2>&1 | head -40; echo ---; flagsmith segment update --help 2>&1 | head -40
+No segments.
+---
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (e
+$ flagsmith segment create rollout_10_percent --description "10% of identities via percentage split" --rules '{"type":"ALL","rules":[],"conditions":[{"property":"","operator":"PERCENTAGE_SPLIT","value":"10"}]}' 2>&1; echo ---; flagsmith segment get rollout_10_percent 2>&1; echo ---; flagsmith flag get wishlist_v2 2>&1; flagsmith flag list 2>&1 | head -30
+Error: POST http://localhost:8000/api/v1/projects/525/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+---
+Error: segment "rollout_10_percent" not found in project 525
+Run `flagsmith segment list` to see the segments in this project.
+---
+Feature              wishlist_v2
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+wishlist_v2   standard   off     -       new
+
+1 flag
+
+$ flagsmith segment create rollout_10_percent --description "10% of identities via percentage split" --rules '[{"type":"ALL","rules":[],"conditions":[{"property":"","operator":"PERCENTAGE_SPLIT","value":"10"}]}]' 2>&1; echo ---; flagsmith segment list 2>&1
+Error: parsing --rules: json: cannot unmarshal array into Go value of type api.SegmentRule
+---
+No segments.
+
+$ flagsmith segment create rollout_10_percent --rules '{"type":"ALL","conditions":[{"property":"","operator":"PERCENTAGE_SPLIT","value":"10"}],"rules":[]}' 2>&1; echo ---; flagsmith api /projects/525/segments/ 2>&1 | head -c 1500
+refused: paths outside the job folder are not allowed
+$ flagsmith segment list 2>&1; echo ---; flagsmith api projects/525/segments/ 2>&1 | head -c 1500
+No segments.
+---
+<!doctype html><html lang="en-GB"><head><meta name="robots" content="noindex, nofollow"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no"><meta http-equiv="x-ua-compatible" content="ie=edge"><meta name="description" content="Manage your Feature Flags, Feature Toggles and Remote Config in your Mobile, React, React Native, Java, Javascript (Node) and Python projects."><meta property="og:image" content="https://flagsmith.com/static/aa08b77a1a9bca99643945f1f3eeb027/b2d24/social-preview.jpg"><meta property="og:title" content="Flagsmith"><script src="/config/project-overrides"></script><style>
+        @font-face {
+            font-family: 'OpenSans';
+            src: local('OpenSans'),
+            url('/static/fonts/OpenSans-Regular.ttf') format('ttf'),
+            url('/static/fonts/OpenSans-Regular.woff2') format('woff2'),
+            url('/static/fonts/OpenSans-Regular.woff') format('woff');
+            font-weight: normal;
+            font-display:swap;
+        }
+
+        @font-face {
+            font-family: 'OpenSans';
+            src: local('OpenSans'),
+            url('/static/fonts/OpenSans-Regular.woff2') format('woff2'),
+            url('/static/fonts/OpenSans-Regular.woff') format('woff');
+            font-weight: 400;
+            font-display:swap;
+        }
+
+        @font-face {
+            font-family: 'OpenSans';
+            src: local('OpenSans'),
+            ur
+$ flagsmith api api/v1/projects/525/segments/ 2>&1 | head -c 2000
+{"count":0,"next":null,"previous":null,"results":[]}
+$ flagsmith segment create rollout_10_percent --rules '{"type":"ALL","conditions":[{"property":"","operator":"PERCENTAGE_SPLIT","value":"10"}],"rules":[]}'; echo "exit=$?"; flagsmith api api/v1/projects/525/segments/ 2>&1 | head -c 800
+exit=1
+{"count":0,"next":null,"previous":null,"results":[]}Error: POST http://localhost:8000/api/v1/projects/525/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api --help 2>&1 | head -30
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+
+$ echo '{"name":"rollout_10_percent","description":"10% of identities via percentage split","rules":[{"type":"ALL","conditions":[{"property":"","operator":"PERCENTAGE_SPLIT","value":"10"}],"rules":[]}]}' | flagsmith api api/v1/projects/525/segments/ --input - -i 2>&1 | head -c 2000
+{"rules":[{"conditions":[{"property":["This field may not be blank."]}]}]}
+Error: POST http://localhost:8000/api/v1/projects/525/segments/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ echo '{"name":"rollout_10_percent","description":"10% of identities via percentage split","rules":[{"type":"ALL","conditions":[{"property":null,"operator":"PERCENTAGE_SPLIT","value":"10"}],"rules":[]}]}' | flagsmith api api/v1/projects/525/segments/ --input - -i 2>&1 | head -c 2000
+HTTP/1.1 201 Created
+Allow: GET, POST, HEAD, OPTIONS
+Cache-Control: max-age=0, no-cache, no-store, must-revalidate, private
+Connection: keep-alive
+Content-Length: 510
+Content-Type: application/json
+Cross-Origin-Opener-Policy: same-origin
+Date: Thu, 26 Nov 2026 22:26:46 GMT
+Expires: Thu, 26 Nov 2026 22:26:46 GMT
+Flagsmith-Version: 2.295.2
+Pragma: no-cache
+Referrer-Policy: same-origin
+Server: gunicorn
+Vary: Accept, Origin
+X-Content-Type-Options: nosniff
+X-Frame-Options: DENY
+
+{"id":513,"uuid":"0c972976-b4aa-45df-ae1c-6e188388dbf9","created_at":"2026-11-26T22:26:46.663372Z","updated_at":"2026-11-26T22:26:46.667030Z","name":"rollout_10_percent","description":"10% of identities via percentage split","project":525,"feature":null,"version_of":513,"rules":[{"id":1006,"type":"ALL","rules":[],"conditions":[{"id":649,"operator":"PERCENTAGE_SPLIT","property":null,"value":"10","description":null}]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith environment list 2>&1; flagsmith flag enable wishlist_v2 --segment rollout_10_percent 2>&1; echo "exit=$?"; flagsmith flag get wishlist_v2 2>&1; flagsmith flag get wishlist_v2 --segment rollout_10_percent 2>&1
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+Error: pass --yes to confirm "Update wishlist_v2 for segment rollout_10_percent (513) in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag enable <feature> [flags]
+
+Examples:
+  flagsmith flag enable onboarding
+
+  # target a segment or identity override
+  flagsmith flag enable onboarding --segment 12
+  flagsmith flag enable onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for enable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env:
+$ flagsmith flag enable wishlist_v2 --segment rollout_10_percent --yes 2>&1; echo "exit=$?"; flagsmith flag get wishlist_v2 --segment rollout_10_percent 2>&1; flagsmith flag get wishlist_v2 2>&1
+✓ Enabled wishlist_v2 for segment rollout_10_percent (513) in environment Development (<env-key>)
+Feature    wishlist_v2
+Type       standard
+Segment    rollout_10_percent (513)
+Priority   0
+State      on
+Value      -
+exit=0
+Feature    wishlist_v2
+Type       standard
+Segment    rollout_10_percent (513)
+Priority   0
+State      on
+Value      -
+Feature              wishlist_v2
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+

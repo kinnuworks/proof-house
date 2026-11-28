@@ -1,0 +1,57 @@
+$ flagsmith --version; cat flagsmith.json; ls
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 237,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith.json
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/warehouse-connections/; flagsmith feature create beta_dashboard_test --value classic --enabled && flagsmith feature variant add beta_dashboard_test --value bold --key variant_bold --weight 0 && flagsmith feature get beta_dashboard_test --json
+[{"id":67,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T21:45:45.474259Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]Feature         beta_dashboard_test (236)
+Description     
+Type            standard
+Default value   classic
+Enabled         true
+{
+  "id": 236,
+  "name": "beta_dashboard_test",
+  "type": "multivariate",
+  "default_value": "classic",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 33,
+      "value": "bold",
+      "weight": 0,
+      "key": "variant_bold"
+    }
+  ]
+}
+✓ Created feature beta_dashboard_test (236)
+✓ Added variant bold (33) to beta_dashboard_test
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiment-metrics/; echo; echo '{"name":"x"}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input - -X POST 2>&1 | head -20
+{"count":0,"next":null,"previous":null,"results":[]}
+{"definition":["This field is required."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ E=<env-key>; echo '{"name":"x","aggregation":"bogus","direction":"up","definition":{"version":1,"event":"item_added"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input - -X POST 2>&1 | head -5
+{"aggregation":["\"bogus\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiment-metrics/ -X OPTIONS 2>&1 | head -40
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"description":{"type":"string","required":false,"read_only":false,"label":"Description"},"aggregation":{"type":"choice","required":false,"read_only":false,"label":"Aggregation","choices":[{"value":"count","display_name":"Count"},{"value":"sum","display_name":"Sum"},{"value":"mean","display_name":"Mean"},{"value":"occurrence","display_name":"Occurrence (event happened at least once)"}]},"direction":{"type":"choice","required":false,"read_only":false,"label":"Direction","choices":[{"value":"up","display_name":"Higher is better"},{"value":"down","display_name":"Lower is better"},{"value":"informational","display_name":"Informational only"}]},"definition":{"type":"field","required":true,"read_only":false,"label":"Definition"},"experiments":{"type":"field","required":false,"read_only":true,"label":"Experiments"},"created_at":{"type":"datetime","required":false,"read_only":true,"label":"Created at"},"updated_at":{"type":"datetime","required":false,"read_only":true,"label":"Updated at"}}}}
+$ E=<env-key>; echo '{"name":"Item added","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input - -X POST
+{"id":33,"name":"Item added","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"},"experiments":[],"created_at":"2026-11-26T21:46:02.381476Z","updated_at":"2026-11-26T21:46:02.381484Z"}
+$ E=<env-key>; echo '{"feature":236,"name":"Beta dashboard test","hypothesis":"Showing the bold dashboard layout will make more users add an item than the classic layout.","metrics":[{"metric":33,"expected_direction":"increase"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"classic"},"multivariate_feature_state_values":[{"multivariate_feature_option":33,"percentage_allocation":50}]}}' | flagsmith api api/v1/environments/$E/experiments/ --input - -X POST
+{"id":33,"feature":236,"name":"Beta dashboard test","hypothesis":"Showing the bold dashboard layout will make more users add an item than the classic layout.","status":"created","created_at":"2026-11-26T21:46:05.281993Z","updated_at":"2026-11-26T21:46:05.292953Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/33/
+{"id":33,"feature":{"id":236,"name":"beta_dashboard_test","type":"MULTIVARIATE","initial_value":"classic","multivariate_options":[{"id":33,"uuid":"9b0cd3cc-7818-4f90-9484-f63bc5f2adbf","type":"unicode","integer_value":null,"string_value":"bold","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_bold"}]},"name":"Beta dashboard test","hypothesis":"Showing the bold dashboard layout will make more users add an item than the classic layout.","status":"created","metrics":[{"id":33,"metric":33,"metric_name":"Item added","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:46:05.283245Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"classic"},"multivariate_feature_state_values":[{"multivariate_feature_option":33,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-26T21:46:05.281993Z","updated_at":"2026-11-26T21:46:05.292953Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/33/start/ -X POST; echo; flagsmith api api/v1/environments/$E/experiments/33/ --jq .status
+{"id":33,"feature":{"id":236,"name":"beta_dashboard_test","type":"MULTIVARIATE","initial_value":"classic","multivariate_options":[{"id":33,"uuid":"9b0cd3cc-7818-4f90-9484-f63bc5f2adbf","type":"unicode","integer_value":null,"string_value":"bold","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_bold"}]},"name":"Beta dashboard test","hypothesis":"Showing the bold dashboard layout will make more users add an item than the classic layout.","status":"running","metrics":[{"id":33,"metric":33,"metric_name":"Item added","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:46:05.283245Z"}],"created_at":"2026-11-26T21:46:05.281993Z","updated_at":"2026-11-26T21:46:09.805990Z","started_at":"2026-11-26T21:46:09.804197Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+running
+

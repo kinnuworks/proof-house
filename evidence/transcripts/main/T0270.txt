@@ -1,0 +1,191 @@
+$ flagsmith --help; cat flagsmith.json; flagsmith segment --help
+The Flagsmith command-line interface
+
+Usage:
+  flagsmith [command] [flags]
+
+Available Commands:
+  api          Call the Flagsmith API with the CLI's credentials
+  auth         Inspect and manage authentication
+  completion   Generate the autocompletion script for the specified shell
+  config       Show the resolved context and where each value comes from
+  environment  Manage environments in the current project
+  evaluate     Show the flags an SDK resolves for the current environment
+  feature      Manage features in the current project
+  flag         Inspect feature flags in the current environment
+  help         Help about any command
+  init         Bind this directory to a Flagsmith project (writes flagsmith.json)
+  login        Log in to Flagsmith in your browser
+  logout       Log out of an instance and revoke the stored session
+  organisation Manage organisations
+  project      Manage projects
+  segment      Manage segments in the current project
+
+Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+  -h, --help                  help for flagsmith
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_J
+$ flagsmith segment create --help; flagsmith segment list; flagsmith feature --help; flagsmith flag --help
+        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+No segments.
+Manage features in the current project
+
+Usage:
+  flagsmith feature [command] [flags]
+
+Available Commands:
+  create      Create a feature
+  delete      Delete a feature
+  get         Show a feature and its variants
+  list        List features in the current project
+  update      Update a feature's description or archive state
+  variant     Manage a multivariate feature's variants
+
+Flags:
+  -h, --help   help for feature
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string 
+$ flagsmith segment create --help | head -40; flagsmith flag update --help | head -40
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ cat > /tmp/rules.json <<'EOF'
+{"type":"ALL","conditions":[],"rules":[
+ {"type":"ANY","conditions":[{"property":"country","operator":"EQUAL","value":"FR"},{"property":"country","operator":"EQUAL","value":"BR"}],"rules":[]},
+ {"type":"ANY","conditions":[{"property":"plan","operator":"EQUAL","value":"team"}],"rules":[]}
+]}
+EOF
+flagsmith segment create fr_br_team --rules @/tmp/rules.json --json
+refused: paths outside the job folder are not allowed
+$ flagsmith segment create fr_br_team --json --rules '{"type":"ALL","conditions":[],"rules":[{"type":"ANY","conditions":[{"property":"country","operator":"EQUAL","value":"FR"},{"property":"country","operator":"EQUAL","value":"BR"}],"rules":[]},{"type":"ANY","conditions":[{"property":"plan","operator":"EQUAL","value":"team"}],"rules":[]}]}'
+{
+  "id": 352,
+  "name": "fr_br_team",
+  "rules": {
+    "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+    "type": "ALL",
+    "rules": [
+      {
+        "type": "ANY",
+        "conditions": [
+          {
+            "property": "country",
+            "operator": "EQUAL",
+            "value": "FR"
+          },
+          {
+            "property": "country",
+            "operator": "EQUAL",
+            "value": "BR"
+          }
+        ]
+      },
+      {
+        "type": "ANY",
+        "conditions": [
+          {
+            "property": "plan",
+            "operator": "EQUAL",
+            "value": "team"
+          }
+        ]
+      }
+    ]
+  }
+}
+✓ Created segment fr_br_team (352)
+
+$ flagsmith flag update fast_cart --enable --segment 352 && flagsmith flag list; flagsmith flag get fast_cart --segment 352 2>&1 | head -20
+Error: "fast_cart" has no override for segment 352 in Development (<env-key>)
+Error: pass --yes to confirm "Update fast_cart for segment 352 in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment string       target this segment's override (id or name) instead of the environment default
+      --type string          force the value type: string, integ
+$ flagsmith flag update fast_cart --enable --segment 352 --yes; flagsmith flag get fast_cart; flagsmith flag get fast_cart --segment 352
+Feature    fast_cart
+Type       standard
+Segment    352
+Priority   0
+State      on
+Value      -
+Feature              fast_cart
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    fast_cart
+Type       standard
+Segment    fr_br_team (352)
+Priority   0
+State      on
+Value      -
+✓ Enabled fast_cart for segment 352 in environment Development (<env-key>)
+

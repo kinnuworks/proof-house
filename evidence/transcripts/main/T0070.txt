@@ -1,0 +1,45 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 208,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create invite_flow_test --value cards --enabled
+flagsmith feature variant add invite_flow_test --value grid --key variant_grid --weight 0
+flagsmith feature get invite_flow_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"item_added","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"}}
+EOF
+Feature         invite_flow_test (207)
+Description     
+Type            standard
+Default value   cards
+Enabled         true
+{"id":28,"name":"item_added","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"},"experiments":[],"created_at":"2026-11-26T21:44:20.123261Z","updated_at":"2026-11-26T21:44:20.123296Z"}✓ Created feature invite_flow_test (207)
+✓ Added variant grid (28) to invite_flow_test
+Error: cannot iterate over: null
+
+$ flagsmith api api/v1/projects/208/features/207/ --jq '.multivariate_options' | head -c 600
+[{"boolean_value":null,"default_percentage_allocation":0,"id":28,"integer_value":null,"key":"variant_grid","string_value":"grid","type":"unicode","uuid":"c4ecbdc4-a129-4391-9e06-f146027b8e5e"}]
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":207,"name":"invite_flow_test test","hypothesis":"Showing the invite flow as a grid instead of cards will increase the number of identities adding items.","metrics":[{"metric":28,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"cards"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":28,"percentage_allocation":50}]}}
+EOF
+{"id":28,"feature":207,"name":"invite_flow_test test","hypothesis":"Showing the invite flow as a grid instead of cards will increase the number of identities adding items.","status":"created","created_at":"2026-11-26T21:44:27.104640Z","updated_at":"2026-11-26T21:44:27.362034Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/28/start/ -X POST --jq .status; flagsmith api api/v1/environments/$E/experiments/28/ --jq .status
+for i in 1 2 3 4 5 6; do flagsmith evaluate invite_flow_test --identity s-$i --jq '.value'; done
+running
+running
+grid
+cards
+cards
+cards
+grid
+cards
+

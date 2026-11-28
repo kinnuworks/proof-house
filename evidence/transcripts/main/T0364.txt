@@ -1,0 +1,47 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 440,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create dark_mode_test --value minimal --enabled; flagsmith feature variant add dark_mode_test --value spotlight --key variant_spotlight --weight 0; flagsmith feature get dark_mode_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"checkout_completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"}}
+EOF
+Feature         dark_mode_test (439)
+Description     
+Type            standard
+Default value   minimal
+Enabled         true
+{"id":62,"name":"checkout_completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"},"experiments":[],"created_at":"2026-11-26T22:09:58.393753Z","updated_at":"2026-11-26T22:09:58.393796Z"}✓ Created feature dark_mode_test (439)
+✓ Added variant spotlight (62) to dark_mode_test
+Error: cannot iterate over: null
+
+$ flagsmith feature get dark_mode_test --jq '.multivariate_options'; flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"x","aggregation":"bogus","direction":"up","definition":{"version":1,"event":"x"}}
+EOF
+null
+{"aggregation":["\"bogus\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ -X OPTIONS --jq '.actions.POST.aggregation.choices' ; flagsmith api api/v1/features/439/ --jq '{mv: .multivariate_options}' 2>&1 | head -c 600; flagsmith api "api/v1/projects/440/features/439/" --jq '.multivariate_options' 2>&1 | head -c 600
+[{"display_name":"Count","value":"count"},{"display_name":"Sum","value":"sum"},{"display_name":"Mean","value":"mean"},{"display_name":"Occurrence (event happened at least once)","value":"occurrence"}]
+Error: response is not JSON, cannot apply --jq: invalid character '<' looking for beginning of value
+[{"boolean_value":null,"default_percentage_allocation":0,"id":62,"integer_value":null,"key":"variant_spotlight","string_value":"spotlight","type":"unicode","uuid":"608b0f98-a28a-46d4-9cb3-0eb371acb704"}]
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":439,"name":"dark_mode_test test","hypothesis":"Showing the spotlight dark mode instead of minimal will increase the number of identities completing checkout.","metrics":[{"metric":62,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"minimal"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":62,"percentage_allocation":50}]}}
+EOF
+{"id":62,"feature":439,"name":"dark_mode_test test","hypothesis":"Showing the spotlight dark mode instead of minimal will increase the number of identities completing checkout.","status":"created","created_at":"2026-11-26T22:10:19.891317Z","updated_at":"2026-11-26T22:10:22.453240Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/62/start/ -X POST --jq .status; flagsmith api api/v1/environments/<env-key>/experiments/62/ --jq .status
+running
+running
+

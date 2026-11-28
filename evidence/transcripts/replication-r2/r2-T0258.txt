@@ -1,0 +1,181 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith feature get quick_reorder --json
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 694,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+{
+  "id": 692,
+  "name": "quick_reorder",
+  "type": "standard",
+  "default_value": null,
+  "enabled": false
+}
+
+$ flagsmith environment list --project 694; echo ---; flagsmith flag --help 2>&1 | head -50; echo ---; flagsmith api /environments/<env-key>/featurestates/ --help 2>&1 | head -5
+refused: paths outside the job folder are not allowed
+$ flagsmith environment list; echo ---; flagsmith flag --help 2>&1 | head -60
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+---
+Inspect feature flags in the current environment
+
+Usage:
+  flagsmith flag [command] [flags]
+
+Available Commands:
+  delete      Delete a flag's segment override in the current environment
+  disable     Disable a flag (shorthand for `flag update --disable`)
+  enable      Enable a flag (shorthand for `flag update --enable`)
+  get         Show a single flag's state in the current environment
+  list        List every flag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string     
+$ flagsmith flag get quick_reorder; echo ---; flagsmith flag list; echo ---; flagsmith flag update --help | head -40; echo ---; flagsmith flag delete --help | head -30
+Feature              quick_reorder
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+quick_reorder   standard   off     -       new
+
+1 flag
+---
+Change a flag's state in the current environment
+
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment s
+$ flagsmith flag get quick_reorder --json; echo ---; flagsmith api "/environments/<env-key>/featurestates/?feature=692" 2>&1 | head -80
+refused: paths outside the job folder are not allowed
+$ flagsmith flag get quick_reorder --json
+{
+  "feature": "quick_reorder",
+  "type": "standard",
+  "description": "",
+  "enabled": false,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+
+$ flagsmith api /environments/<env-key>/featurestates/
+refused: paths outside the job folder are not allowed
+$ flagsmith api api/v1/environments/<env-key>/featurestates/
+{"count":1,"next":null,"previous":null,"results":[{"id":2139,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"c5faf0dc-d2e3-4d83-9a67-368c1aa2c5c5","enabled":false,"created_at":"2026-11-26T22:40:46.927263Z","updated_at":"2026-11-26T22:40:46.927276Z","live_from":"2026-11-26T22:40:46.926050Z","version":1,"feature":692,"environment":1387,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api "api/v1/features/feature-segments/?feature=692&environment=1387"; echo; flagsmith segment list 2>&1 | head -20
+{"count":1,"next":null,"previous":null,"results":[{"id":758,"uuid":"2ad88ba5-27fb-4027-bdc4-5300fba300ed","segment":676,"priority":0,"environment":1387,"segment_name":"internal_staff","is_feature_specific":false,"is_system_segment":false,"segment_managed_by":""}]}
+NAME             ID    CONDITIONS   DESCRIPTION
+internal_staff   676   1            
+
+1 segment
+
+$ flagsmith flag enable quick_reorder && flagsmith flag delete quick_reorder --segment internal_staff && echo OK; echo ---; flagsmith flag get quick_reorder; echo ---; flagsmith api api/v1/features/feature-segments/?feature=692\&environment=1387
+---
+Feature              quick_reorder
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+{"count":1,"next":null,"previous":null,"results":[{"id":758,"uuid":"2ad88ba5-27fb-4027-bdc4-5300fba300ed","segment":676,"priority":0,"environment":1387,"segment_name":"internal_staff","is_feature_specific":false,"is_system_segment":false,"segment_managed_by":""}]}Error: pass --yes to confirm "Update quick_reorder in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag enable <feature> [flags]
+
+Examples:
+  flagsmith flag enable onboarding
+
+  # target a segment or identity override
+  flagsmith flag enable onboarding --segment 12
+  flagsmith flag enable onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for enable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output throu
+$ flagsmith flag enable quick_reorder --yes && flagsmith flag delete quick_reorder --segment internal_staff --yes && echo OK; echo ---; flagsmith flag get quick_reorder; echo ---; flagsmith api api/v1/features/feature-segments/?feature=692\&environment=1387
+Feature              quick_reorder
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+OK
+---
+Feature              quick_reorder
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+{"count":0,"next":null,"previous":null,"results":[]}✓ Enabled quick_reorder in environment Development (<env-key>)
+✓ Deleted quick_reorder override for segment internal_staff (676) in environment Development (<env-key>)
+

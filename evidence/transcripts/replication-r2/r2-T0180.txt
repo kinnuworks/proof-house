@@ -1,0 +1,207 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith flag list; echo; flagsmith feature get order_tracking --json
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 637,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+order_tracking   standard   on      -       new
+
+1 flag
+
+{
+  "id": 635,
+  "name": "order_tracking",
+  "type": "standard",
+  "default_value": null,
+  "enabled": true
+}
+
+$ flagsmith environment list --project 637; echo; flagsmith api /environments/<env-key>/featurestates/ --jq '.' 2>&1 | head -c 3000; echo; flagsmith api /projects/637/features/635/ 2>&1 | head -c 1000
+refused: paths outside the job folder are not allowed
+$ flagsmith environment list --project 637 2>&1; echo ---; flagsmith environment list 2>&1 | head -30
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+---
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith flag --help 2>&1 | head -40; echo ---; flagsmith api --help 2>&1 | head -30
+Inspect feature flags in the current environment
+
+Usage:
+  flagsmith flag [command] [flags]
+
+Available Commands:
+  delete      Delete a flag's segment override in the current environment
+  disable     Disable a flag (shorthand for `flag update --disable`)
+  enable      Enable a flag (shorthand for `flag update --enable`)
+  get         Show a single flag's state in the current environment
+  list        List every flag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --
+$ flagsmith flag get order_tracking 2>&1; echo ---; flagsmith flag get order_tracking --json 2>&1 | head -c 3000; echo ---; flagsmith api api/v1/environments/<env-key>/featurestates/?feature=635 2>&1 | head -c 4000
+Feature              order_tracking
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+{
+  "feature": "order_tracking",
+  "type": "standard",
+  "description": "",
+  "enabled": true,
+  "value": null,
+  "segment_overrides": 1,
+  "identity_overrides": 0,
+  "code_references": 0,
+  "lifecycle_stage": "new"
+}
+---
+{"count":1,"next":null,"previous":null,"results":[{"id":1958,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"1131c337-e21c-4f27-8a40-5e633aa269e6","enabled":true,"created_at":"2026-11-26T22:35:06.767228Z","updated_at":"2026-11-26T22:35:06.767242Z","live_from":"2026-11-26T22:35:06.765281Z","version":1,"feature":635,"environment":1273,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ 2>&1 | head -c 6000; echo; echo ---; flagsmith api api/v1/projects/637/segments/ 2>&1 | head -c 3000
+{"count":1,"next":null,"previous":null,"results":[{"id":1958,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"1131c337-e21c-4f27-8a40-5e633aa269e6","enabled":true,"created_at":"2026-11-26T22:35:06.767228Z","updated_at":"2026-11-26T22:35:06.767242Z","live_from":"2026-11-26T22:35:06.765281Z","version":1,"feature":635,"environment":1273,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+---
+{"count":1,"next":null,"previous":null,"results":[{"id":617,"uuid":"9d70745f-858a-468b-8553-6e8514333137","created_at":"2026-11-26T22:35:06.829961Z","updated_at":"2026-11-26T22:35:06.833710Z","name":"early_access","description":null,"project":637,"feature":null,"version_of":617,"rules":[{"id":1183,"type":"ALL","rules":[{"id":1184,"type":"ANY","conditions":[{"id":773,"operator":"EQUAL","property":"group","value":"early_access","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":true}]}
+$ flagsmith flag delete --help 2>&1; echo ---; flagsmith flag update --help 2>&1 | head -40; echo ---; flagsmith flag reorder --help 2>&1 | head -20
+PI base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+---
+Change a flag's state in the current environment
+
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-we
+$ flagsmith flag disable order_tracking 2>&1; echo ---; flagsmith flag update order_tracking --disable --segment early_access 2>&1; echo ---; flagsmith flag get order_tracking 2>&1; echo ---; flagsmith api api/v1/environments/<env-key>/featurestates/ 2>&1 | head -c 3000
+TH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+---
+Error: pass --yes to confirm "Update order_tracking for segment early_access (617) in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variant
+$ flagsmith flag disable order_tracking --yes 2>&1 | head -5; echo ---; flagsmith flag update order_tracking --disable --segment early_access --yes 2>&1 | head -5; echo ---; flagsmith flag get order_tracking 2>&1; echo ---; flagsmith flag list 2>&1
+✓ Disabled order_tracking in environment Development (<env-key>)
+Feature              order_tracking
+Description          
+Type                 standard
+State                off
+---
+✓ Disabled order_tracking for segment early_access (617) in environment Development (<env-key>)
+Feature    order_tracking
+Type       standard
+Segment    early_access (617)
+Priority   0
+---
+Feature              order_tracking
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+order_tracking   standard   off     -       new
+
+1 flag
+
+$ flagsmith flag get order_tracking --segment early_access --json 2>&1 | head -c 1500; echo; echo ---; flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=635&feature_segment__isnull=false" 2>&1 | head -c 1500; echo; echo ---; flagsmith api api/v1/environments/<env-key>/featurestates/ --include 2>&1 | head -c 300
+{
+  "feature": "order_tracking",
+  "type": "standard",
+  "segment": {
+    "id": 617,
+    "name": "early_access"
+  },
+  "priority": 0,
+  "enabled": false,
+  "value": null
+}
+
+---
+{"count":1,"next":null,"previous":null,"results":[{"id":1958,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"1131c337-e21c-4f27-8a40-5e633aa269e6","enabled":false,"created_at":"2026-11-26T22:35:06.767228Z","updated_at":"2026-11-26T22:35:06.767242Z","live_from":"2026-11-26T22:35:06.765281Z","version":1,"feature":635,"environment":1273,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+---
+HTTP/1.1 200 OK
+Allow: GET, POST, HEAD, OPTIONS
+Cache-Control: max-age=0, no-cache, no-store, must-revalidate, private
+Connection: keep-alive
+Content-Length: 478
+Content-Type: application/json
+Cross-Origin-Opener-Policy: same-origin
+Date: Thu, 26 Nov 2026 22:35:48 GMT
+Expires: Thu, 26 Nov 202

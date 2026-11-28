@@ -1,0 +1,53 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 374,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+fast_cart   standard   on      -       new
+
+1 flag
+NAME           ID    CONDITIONS   DESCRIPTION
+beta_testers   361   1            
+
+1 segment
+
+$ flagsmith flag update fast_cart --disable --yes; flagsmith flag update fast_cart --segment beta_testers --disable --yes; flagsmith evaluate fast_cart --identity a --trait country=IN --jq '{enabled, value}'; flagsmith flag list
+Feature              fast_cart
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    fast_cart
+Type       standard
+Segment    beta_testers (361)
+Priority   0
+State      off
+Value      -
+{"enabled":false,"value":null}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+fast_cart   standard   off     -       new
+
+1 flag
+✓ Disabled fast_cart in environment Development (<env-key>)
+✓ Disabled fast_cart for segment beta_testers (361) in environment Development (<env-key>)
+
+$ flagsmith segment get beta_testers 2>&1 | head -20
+To get segment overrides, run flagsmith flag list --segment 361
+
+Segment       beta_testers (361)
+Description   
+
+All of the below:
+  Any of the below:
+    group  EQUAL  beta_testers
+
+$ flagsmith evaluate fast_cart --identity b --trait group=beta_testers --jq '{enabled, value}'
+{"enabled":false,"value":null}
+

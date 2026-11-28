@@ -1,0 +1,54 @@
+$ flagsmith --version; cat flagsmith.json; ls
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 415,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith.json
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/; flagsmith feature list --json | head -50
+[{"id":121,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:03:08.686291Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}][]
+
+$ flagsmith feature create store_locator_test --value compact --enabled && flagsmith feature variant add store_locator_test --value classic --key variant_classic --weight 0 && flagsmith feature get store_locator_test --json
+Feature         store_locator_test (413)
+Description     
+Type            standard
+Default value   compact
+Enabled         true
+{
+  "id": 413,
+  "name": "store_locator_test",
+  "type": "multivariate",
+  "default_value": "compact",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 59,
+      "value": "classic",
+      "weight": 0,
+      "key": "variant_classic"
+    }
+  ]
+}
+✓ Created feature store_locator_test (413)
+✓ Added variant classic (59) to store_locator_test
+
+$ E=<env-key>
+echo '{"name":"Signup completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input -
+{"id":59,"name":"Signup completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"},"experiments":[],"created_at":"2026-11-26T22:03:34.440749Z","updated_at":"2026-11-26T22:03:34.441022Z"}
+$ E=<env-key>
+cat <<'EOF' | flagsmith api api/v1/environments/$E/experiments/ --input -
+{"feature":413,"name":"Store locator test","hypothesis":"Showing the classic store locator instead of the compact one will increase the number of identities completing signup (signup_completed).",
+"metrics":[{"metric":59,"expected_direction":"increase"}],
+"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"compact"},
+"multivariate_feature_state_values":[{"multivariate_feature_option":59,"percentage_allocation":50}]}}
+EOF
+{"id":59,"feature":413,"name":"Store locator test","hypothesis":"Showing the classic store locator instead of the compact one will increase the number of identities completing signup (signup_completed).","status":"created","created_at":"2026-11-26T22:03:38.624475Z","updated_at":"2026-11-26T22:03:38.732056Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>
+flagsmith api api/v1/environments/$E/experiments/59/
+{"id":59,"feature":{"id":413,"name":"store_locator_test","type":"MULTIVARIATE","initial_value":"compact","multivariate_options":[{"id":59,"uuid":"a81d2fda-abc6-48c3-bac8-28488e81c1d7","type":"unicode","integer_value":null,"string_value":"classic","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_classic"}]},"name":"Store locator test","hypothesis":"Showing the classic store locator instead of the compact one will increase the number of identities completing signup (signup_completed).","status":"created","metrics":[{"id":59,"metric":59,"metric_name":"Signup completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:03:38.629760Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"compact"},"multivariate_feature_state_values":[{"multivariate_feature_option":59,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-26T22:03:38.624475Z","updated_at":"2026-11-26T22:03:38.732056Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>
+flagsmith api api/v1/environments/$E/experiments/59/start/ -X POST 2>&1 || flagsmith api --help | head -20
+{"id":59,"feature":{"id":413,"name":"store_locator_test","type":"MULTIVARIATE","initial_value":"compact","multivariate_options":[{"id":59,"uuid":"a81d2fda-abc6-48c3-bac8-28488e81c1d7","type":"unicode","integer_value":null,"string_value":"classic","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_classic"}]},"name":"Store locator test","hypothesis":"Showing the classic store locator instead of the compact one will increase the number of identities completing signup (signup_completed).","status":"running","metrics":[{"id":59,"metric":59,"metric_name":"Signup completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:03:38.629760Z"}],"created_at":"2026-11-26T22:03:38.624475Z","updated_at":"2026-11-26T22:03:43.730907Z","started_at":"2026-11-26T22:03:43.725807Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}

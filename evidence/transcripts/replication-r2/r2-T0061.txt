@@ -1,0 +1,52 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 546,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+order_tracking   standard   on      -       new
+
+1 flag
+NAME    ID    CONDITIONS   DESCRIPTION
+staff   525   1            
+
+1 segment
+
+$ flagsmith feature get order_tracking --jq '{id, enabled: .environment_feature_state.enabled}' ; flagsmith api api/v1/environments/$(cat flagsmith.json | python3 -c 'import json,sys;print(json.load(sys.stdin)["environment"])')/ --jq .id
+refused: command substitution, process substitution and sudo are not allowed
+$ flagsmith feature get order_tracking --jq '{id}'; flagsmith api api/v1/environments/<env-key>/ --jq .id
+{"id":544}
+1091
+
+$ flagsmith api "api/v1/features/feature-segments/?feature=544&environment=1091" --jq '.results[] | {id, segment, enabled}'
+{"enabled":null,"id":590,"segment":525}
+
+$ flagsmith flag update order_tracking --disable --yes; flagsmith flag update order_tracking --segment staff --disable --yes
+Feature              order_tracking
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    order_tracking
+Type       standard
+Segment    staff (525)
+Priority   0
+State      off
+Value      -
+✓ Disabled order_tracking in environment Development (<env-key>)
+✓ Disabled order_tracking for segment staff (525) in environment Development (<env-key>)
+
+$ flagsmith evaluate order_tracking --identity check-1 --trait country=IN --jq '{enabled, value}'; flagsmith evaluate order_tracking --identity check-2 --trait country=US --jq '{enabled, value}'; flagsmith api "api/v1/features/feature-segments/?feature=544&environment=1091" --jq '.results[] | {id, segment, enabled: .enabled}'
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+{"enabled":null,"id":590,"segment":525}
+
+$ flagsmith evaluate order_tracking --identity staff-1 --trait staff=true --jq '{enabled, value}'
+{"enabled":false,"value":null}
+

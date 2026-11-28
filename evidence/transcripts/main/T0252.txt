@@ -1,0 +1,73 @@
+$ cat flagsmith.json; flagsmith --version; ls
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 347,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith version v2.0.0
+flagsmith.json
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/; flagsmith feature create invite_flow_test --value list --enabled && flagsmith feature variant add invite_flow_test --value minimal --key variant_minimal --weight 0 && flagsmith feature get invite_flow_test --json
+[{"id":99,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T21:57:08.801197Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]Feature         invite_flow_test (347)
+Description     
+Type            standard
+Default value   list
+Enabled         true
+{
+  "id": 347,
+  "name": "invite_flow_test",
+  "type": "multivariate",
+  "default_value": "list",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 48,
+      "value": "minimal",
+      "weight": 0,
+      "key": "variant_minimal"
+    }
+  ]
+}
+✓ Created feature invite_flow_test (347)
+✓ Added variant minimal (48) to invite_flow_test
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiment-metrics/; flagsmith api --help | head -30; flagsmith api -X OPTIONS api/v1/environments/$E/experiment-metrics/ 2>&1 | head -50
+{"count":0,"next":null,"previous":null,"results":[]}Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"typ
+$ E=<env-key>; echo '{"name":"Signup completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input -
+{"id":48,"name":"Signup completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"},"experiments":[],"created_at":"2026-11-26T21:57:23.452025Z","updated_at":"2026-11-26T21:57:23.452119Z"}
+$ E=<env-key>; echo '{"feature":347,"name":"Invite flow test","hypothesis":"A minimal invite flow will increase the share of invited users who complete signup compared with the list-based invite flow.","metrics":[{"metric":48,"expected_direction":"increase"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"list"},"multivariate_feature_state_values":[{"multivariate_feature_option":48,"percentage_allocation":50}]}}' | flagsmith api api/v1/environments/$E/experiments/ --input -
+{"id":48,"feature":347,"name":"Invite flow test","hypothesis":"A minimal invite flow will increase the share of invited users who complete signup compared with the list-based invite flow.","status":"created","created_at":"2026-11-26T21:57:26.241239Z","updated_at":"2026-11-26T21:57:26.291148Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/48/start/ -X POST; echo; flagsmith api api/v1/environments/$E/experiments/48/
+{"id":48,"feature":{"id":347,"name":"invite_flow_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":48,"uuid":"8df9d121-b79d-4744-9a38-210ced11885c","type":"unicode","integer_value":null,"string_value":"minimal","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_minimal"}]},"name":"Invite flow test","hypothesis":"A minimal invite flow will increase the share of invited users who complete signup compared with the list-based invite flow.","status":"running","metrics":[{"id":48,"metric":48,"metric_name":"Signup completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:57:26.245465Z"}],"created_at":"2026-11-26T21:57:26.241239Z","updated_at":"2026-11-26T21:57:30.051118Z","started_at":"2026-11-26T21:57:30.032012Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":48,"feature":{"id":347,"name":"invite_flow_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":48,"uuid":"8df9d121-b79d-4744-9a38-210ced11885c","type":"unicode","integer_value":null,"string_value":"minimal","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_minimal"}]},"name":"Invite flow test","hypothesis":"A minimal invite flow will increase the share of invited users who complete signup compared with the list-based invite flow.","status":"running","metrics":[{"id":48,"metric":48,"metric_name":"Signup completed","aggregation":"occurrence","direct

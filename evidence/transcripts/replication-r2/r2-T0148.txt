@@ -1,0 +1,152 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith segment --help; flagsmith feature --help; flagsmith flag --help
+ttps://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+Use "flagsmith segment [command] --help" for more information about a command.
+Manage features in the current project
+
+Usage:
+  flagsmith feature [command] [flags]
+
+Available Commands:
+  create      Create a feature
+  delete      Delete a feature
+  get         Show a feature and its variants
+  list        List features in the current project
+  update      Update a feature's description or archive state
+  variant     Manage a multivariate feature's variants
+
+Flags:
+  -h, --help   help for feature
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string 
+$ flagsmith segment list --help; flagsmith segment create --help; flagsmith flag enable --help; flagsmith feature get loyalty_points --json
+com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flags
+$ cat flagsmith.json; echo; flagsmith flag get loyalty_points; flagsmith segment list --json 2>&1 | head -c 3000; echo; flagsmith environment list 2>&1 | head -20
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 612,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+Feature              loyalty_points
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+[]
+
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith segment create silver_group --rules '{"type":"ALL","conditions":[{"property":"tier","operator":"EQUAL","value":"silver"}],"rules":[]}' --description "Identities with tier=silver" && flagsmith flag enable loyalty_points --segment silver_group && flagsmith flag get loyalty_points && flagsmith segment list
+Segment       silver_group (594)
+Description   Identities with tier=silver
+
+All of the below:
+  tier  EQUAL  silver
+✓ Created segment silver_group (594)
+Error: pass --yes to confirm "Update loyalty_points for segment silver_group (594) in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag enable <feature> [flags]
+
+Examples:
+  flagsmith flag enable onboarding
+
+  # target a segment or identity override
+  flagsmith flag enable onboarding --segment 12
+  flagsmith flag enable onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for enable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (e
+$ flagsmith flag enable loyalty_points --segment silver_group --yes && flagsmith flag get loyalty_points && flagsmith flag get loyalty_points --segment silver_group 2>&1 | head -20; flagsmith segment list
+Feature    loyalty_points
+Type       standard
+Segment    silver_group (594)
+Priority   0
+State      on
+Value      -
+Feature              loyalty_points
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    loyalty_points
+Type       standard
+Segment    silver_group (594)
+Priority   0
+State      on
+Value      -
+NAME           ID    CONDITIONS   DESCRIPTION
+silver_group   594   1            Identities with tier=silver
+
+1 segment
+✓ Enabled loyalty_points for segment silver_group (594) in environment Development (<env-key>)
+
+$ flagsmith api "/environments/<env-key>/featurestates/?feature=609" --jq '.results[] | {enabled, feature_segment}' 2>&1 | head -20
+refused: paths outside the job folder are not allowed
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=609" --jq '.results[] | {enabled, feature_segment}' 2>&1 | head -20
+{"enabled":false,"feature_segment":null}
+

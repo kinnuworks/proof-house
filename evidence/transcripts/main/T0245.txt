@@ -1,0 +1,38 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 341,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create dark_mode_test --value classic --enabled && flagsmith feature variant add dark_mode_test --value bold --key variant_bold --weight 0 && flagsmith feature get dark_mode_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"plan_upgraded","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"}}
+EOF
+Feature         dark_mode_test (341)
+Description     
+Type            standard
+Default value   classic
+Enabled         true
+{"id":47,"name":"plan_upgraded","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"},"experiments":[],"created_at":"2026-11-26T21:56:57.950409Z","updated_at":"2026-11-26T21:56:57.950426Z"}✓ Created feature dark_mode_test (341)
+✓ Added variant bold (47) to dark_mode_test
+Error: cannot iterate over: null
+
+$ flagsmith feature get dark_mode_test --jq '{id, m: .multivariate_options}'
+{"id":341,"m":null}
+
+$ flagsmith api api/v1/projects/341/features/341/mv-options/ 2>&1 | head -c 600
+{"count":1,"next":null,"previous":null,"results":[{"id":47,"uuid":"38aaa7d7-1881-40b8-b586-f8f06401c9fe","type":"unicode","integer_value":null,"string_value":"bold","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_bold","feature":341}]}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":341,"name":"dark_mode_test test","hypothesis":"Showing the bold dark mode will increase the number of identities that upgrade their plan compared with the classic dark mode.","metrics":[{"metric":47,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"classic"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":47,"percentage_allocation":50}]}}
+EOF
+{"id":47,"feature":341,"name":"dark_mode_test test","hypothesis":"Showing the bold dark mode will increase the number of identities that upgrade their plan compared with the classic dark mode.","status":"created","created_at":"2026-11-26T21:57:05.910314Z","updated_at":"2026-11-26T21:57:05.943750Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=api/v1/environments/<env-key>/experiments/47; flagsmith api $E/start/ -X POST --jq .status; flagsmith api $E/ --jq .status
+running
+running
+

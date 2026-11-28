@@ -1,0 +1,34 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 609,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+ai_summary   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create de_jp_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"DE"},{"operator":"EQUAL","property":"country","value":"JP"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update ai_summary --segment de_jp_team --enable --yes && flagsmith evaluate ai_summary --identity check-1 --trait country=DE --trait plan=team --jq '{enabled, value}'; flagsmith evaluate ai_summary --identity check-2 --trait country=US --trait plan=team --jq '{enabled, value}'
+Segment       de_jp_team (591)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  DE
+    country  EQUAL  JP
+  Any of the below:
+    plan  EQUAL  team
+Feature    ai_summary
+Type       standard
+Segment    de_jp_team (591)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment de_jp_team (591)
+✓ Enabled ai_summary for segment de_jp_team (591) in environment Development (<env-key>)
+

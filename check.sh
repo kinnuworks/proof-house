@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
-# The checks that prove this project works: tests, typecheck, and the end-to-end script
-# that walks the demo path in a real browser against the real API, recording a screen
-# video of it. Exits non-zero when anything fails.
+# The checks that prove this project works: the offline unit tests (command filter, OS
+# sandbox, task bank hash, report maths, reruns), one reference solution per job type run
+# against the real self-hosted Flagsmith, our break test of the grader, and the evidence-label
+# lint. Exits non-zero when anything fails.
 #
 # Keep it fast enough to run often (a few minutes at most), stop any server it starts
 # before it exits, and never make a check pass by skipping, weakening or special-casing it.

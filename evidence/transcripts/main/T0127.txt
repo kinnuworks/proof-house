@@ -1,0 +1,32 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 253,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+fast_cart   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create android_cohort --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"platform","value":"android"}]}]}' && flagsmith flag update fast_cart --segment android_cohort --enable --yes
+flagsmith evaluate fast_cart --identity check-1 --trait platform=android --jq '{enabled, value}'; flagsmith evaluate fast_cart --identity check-2 --trait platform=ios --jq '{enabled, value}'
+Segment       android_cohort (247)
+Description   
+
+All of the below:
+  Any of the below:
+    platform  EQUAL  android
+Feature    fast_cart
+Type       standard
+Segment    android_cohort (247)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment android_cohort (247)
+✓ Enabled fast_cart for segment android_cohort (247) in environment Development (<env-key>)
+

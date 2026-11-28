@@ -1,0 +1,194 @@
+$ flagsmith --help; cat flagsmith.json; flagsmith flag get saved_filters --json 2>&1 | head -50
+The Flagsmith command-line interface
+
+Usage:
+  flagsmith [command] [flags]
+
+Available Commands:
+  api          Call the Flagsmith API with the CLI's credentials
+  auth         Inspect and manage authentication
+  completion   Generate the autocompletion script for the specified shell
+  config       Show the resolved context and where each value comes from
+  environment  Manage environments in the current project
+  evaluate     Show the flags an SDK resolves for the current environment
+  feature      Manage features in the current project
+  flag         Inspect feature flags in the current environment
+  help         Help about any command
+  init         Bind this directory to a Flagsmith project (writes flagsmith.json)
+  login        Log in to Flagsmith in your browser
+  logout       Log out of an instance and revoke the stored session
+  organisation Manage organisations
+  project      Manage projects
+  segment      Manage segments in the current project
+
+Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+  -h, --help                  help for flagsmith
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_J
+$ flagsmith segment --help
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+Use "flagsmith segment [command] --help" for more information about a command.
+
+$ flagsmith segment create --help; flagsmith segment list; flagsmith feature --help | head -30
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ flagsmith segment create team_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"property":"plan","operator":"EQUAL","value":"team"}]}]}' --json
+{
+  "id": 153,
+  "name": "team_plan",
+  "rules": {
+    "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+    "type": "ALL",
+    "rules": [
+      {
+        "type": "ANY",
+        "conditions": [
+          {
+            "property": "plan",
+            "operator": "EQUAL",
+            "value": "team"
+          }
+        ]
+      }
+    ]
+  }
+}
+✓ Created segment team_plan (153)
+
+$ flagsmith feature get saved_filters --json; flagsmith api --help | head -30
+{
+  "id": 154,
+  "name": "saved_filters",
+  "type": "standard",
+  "default_value": "list",
+  "enabled": true
+}
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+
+$ flagsmith api api/v1/environments/<env-key>/ --jq '{id,name,api_key}'; flagsmith api api/v1/features/featurestates/?feature=154 --jq '.' | head -40
+{"api_key":"<env-key>","id":309,"name":"Development"}
+{"detail":"You do not have permission to perform this action."}
+Error: GET http://localhost:8000/api/v1/features/featurestates/?feature=154 returned 403 Forbidden
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ echo '{"feature":154,"segment":153,"environment":309,"priority":0}' | flagsmith api api/v1/features/feature-segments/ --input -
+{"id":166,"uuid":"d7ece470-c329-47ab-82d1-cb79828064c1","feature":154,"segment":153,"environment":309,"priority":0}
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=154&feature_segment=166"
+{"count":1,"next":null,"previous":null,"results":[{"id":469,"feature_state_value":"list","multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"b3569b99-2c9d-4ed6-afc4-15aad9cf1100","enabled":true,"created_at":"2026-11-26T21:40:38.644792Z","updated_at":"2026-11-26T21:40:38.644795Z","live_from":"2026-11-26T21:40:38.644147Z","version":1,"feature":154,"environment":309,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=154" --jq '.results[]|{id,feature_state_value,enabled,feature_segment}'; flagsmith api "api/v1/features/feature-segments/?feature=154&environment=309"
+{"enabled":true,"feature_segment":null,"feature_state_value":"list","id":469}
+{"count":1,"next":null,"previous":null,"results":[{"id":166,"uuid":"d7ece470-c329-47ab-82d1-cb79828064c1","segment":153,"priority":0,"environment":309,"segment_name":"team_plan","is_feature_specific":false,"is_system_segment":false,"segment_managed_by":""}]}
+$ echo '{"feature":154,"environment":309,"feature_segment":166,"enabled":true,"feature_state_value":{"type":"unicode","string_value":"cards"}}' | flagsmith api api/v1/environments/<env-key>/featurestates/ --input -
+{"id":491,"feature_state_value":"list","multivariate_feature_state_values":[],"deleted_at":null,"uuid":"ac039922-3ae4-4288-b992-20217282fcb0","enabled":true,"created_at":"2026-11-26T21:40:56.087735Z","updated_at":"2026-11-26T21:40:56.087746Z","live_from":"2026-11-26T21:40:56.087067Z","version":1,"feature":154,"environment":309,"identity":null,"feature_segment":166,"change_request":null,"environment_feature_version":null}
+$ echo '{"feature":154,"environment":309,"feature_segment":166,"enabled":true,"feature_state_value":{"type":"unicode","string_value":"cards"}}' | flagsmith api api/v1/environments/<env-key>/featurestates/491/ -X PUT --input -
+{"detail":"No FeatureState matches the given query."}
+Error: PUT http://localhost:8000/api/v1/environments/<env-key>/featurestates/491/ returned 404 Not Found
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=154" --jq '.results[]|{id,feature_state_value,enabled,feature_segment}'; flagsmith api "api/v1/features/featurestates/?environment=309&feature=154" | head -c 600; flagsmith evaluate --identity u1 --json 2>&1 | head -5
+{"enabled":true,"feature_segment":null,"feature_state_value":"list","id":469}
+{"count":2,"next":null,"previous":null,"results":[{"id":469,"feature_state_value":{"type":"unicode","string_value":"list","integer_value":null,"boolean_value":null},"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"b3569b99-2c9d-4ed6-afc4-15aad9cf1100","enabled":true,"created_at":"2026-11-26T21:40:38.644792Z","updated_at":"2026-11-26T21:40:38.644795Z","live_from":"2026-11-26T21:40:38.644147Z","version":1,"feature":154,"environment":309,"identity":null,"feature_segment":null,"change_request":null,"environment_feature_version":null},{"id":491,"feature_state_value":{"type":"unicode{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-result.json",
+  "flags": {
+    "saved_filters": {
+      "name": "saved_filters",
+
+$ echo '{"feature":154,"environment":309,"feature_segment":166,"enabled":true,"feature_state_value":{"type":"unicode","string_value":"cards"}}' | flagsmith api api/v1/features/featurestates/491/ -X PUT --input -
+{"id":491,"feature_state_value":{"type":"unicode","string_value":"cards","integer_value":null,"boolean_value":null},"multivariate_feature_state_values":[],"deleted_at":null,"uuid":"ac039922-3ae4-4288-b992-20217282fcb0","enabled":true,"created_at":"2026-11-26T21:40:56.087735Z","updated_at":"2026-11-26T21:40:56.087746Z","live_from":"2026-11-26T21:40:56.087067Z","version":1,"feature":154,"environment":309,"identity":null,"feature_segment":166,"change_request":null,"environment_feature_version":null}
+$ flagsmith evaluate --help | grep -i -E "trait|identity"; flagsmith evaluate --identity u1 --trait plan=team --jq '.flags.saved_filters'; flagsmith evaluate --identity u2 --trait plan=free --jq '.flags.saved_filters'; flagsmith evaluate --jq '.flags.saved_filters'
+  flagsmith evaluate --identity user-123
+  # a what-if: overlay traits without persisting the identity
+  flagsmith evaluate --identity user-123 --trait plan=premium --trait age=42
+  flagsmith eval onboarding --identity user-123 --jq .value
+  -i, --identity string     resolve for this identifier
+      --persist             persist the identity and its traits instead of evaluating transiently
+      --trait stringArray   trait key=value to evaluate with (repeatable)
+{"enabled":true,"name":"saved_filters","reason":"TARGETING_MATCH; segment=team_plan","value":"cards"}
+{"enabled":true,"name":"saved_filters","reason":"DEFAULT","value":"list"}
+{"enabled":true,"name":"saved_filters","reason":"STATIC","value":"list"}
+

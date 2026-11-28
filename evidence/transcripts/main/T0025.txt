@@ -1,0 +1,183 @@
+$ flagsmith --version; cat flagsmith.json; flagsmith segment --help; flagsmith flag --help
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 166,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   ans
+$ flagsmith segment create --help; flagsmith flag update --help; flagsmith segment list; flagsmith flag get promo_ribbon
+feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+Change a flag's state in the current environment
+
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update 
+$ flagsmith segment create --help | head -40
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ cat > /tmp/rules.json <<'E'
+{"type":"ALL","rules":[
+{"type":"ANY","conditions":[{"property":"country","operator":"EQUAL","value":"CA"},{"property":"country","operator":"EQUAL","value":"AU"}]},
+{"type":"ALL","conditions":[{"property":"plan","operator":"EQUAL","value":"team"}]}]}
+E
+flagsmith segment create ca_au_team --rules @/tmp/rules.json && flagsmith segment get ca_au_team
+refused: paths outside the job folder are not allowed
+$ cat > rules.json <<'E'
+{"type":"ALL","rules":[
+{"type":"ANY","conditions":[{"property":"country","operator":"EQUAL","value":"CA"},{"property":"country","operator":"EQUAL","value":"AU"}]},
+{"type":"ALL","conditions":[{"property":"plan","operator":"EQUAL","value":"team"}]}]}
+E
+flagsmith segment create ca_au_team --rules @rules.json && flagsmith segment get ca_au_team
+Segment       ca_au_team (166)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  CA
+    country  EQUAL  AU
+  All of the below:
+    plan  EQUAL  team
+Segment       ca_au_team (166)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  CA
+    country  EQUAL  AU
+  All of the below:
+    plan  EQUAL  team
+✓ Created segment ca_au_team (166)
+To get segment overrides, run flagsmith flag list --segment 166
+
+
+$ rm rules.json; flagsmith flag update promo_ribbon --enable --segment ca_au_team && flagsmith flag get promo_ribbon && flagsmith flag list
+refused: `rm` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith flag update promo_ribbon --enable --segment ca_au_team && flagsmith flag get promo_ribbon && flagsmith flag list
+Error: pass --yes to confirm "Update promo_ribbon for segment ca_au_team (166) in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag update <feature> [flags]
+
+Examples:
+  # toggle the environment default
+  flagsmith flag update onboarding --enable
+  flagsmith flag update onboarding --disable
+
+  # set a value (type inferred, or forced with --type)
+  flagsmith flag update banner-text --value "Welcome!"
+  flagsmith flag update max-items --value 10 --type integer
+
+  # target a segment or identity override instead of the default
+  flagsmith flag update onboarding --enable --segment 12
+  flagsmith flag update onboarding --value beta --identifier user-123
+
+  # re-weight a multivariate flag's variants (by key or id)
+  flagsmith flag update banner-copy --weight hero=25 --weight sub=75
+  flagsmith flag update banner-copy --segment 12 --weight hero=100,sub=0
+
+Flags:
+      --disable              turn the flag off
+      --enable               turn the flag on
+  -h, --help                 help for update
+  -i, --identifier string    target this identity's override instead of the environment default
+      --priority int         move the segment override to this priority (0 is evaluated first)
+      --segment string       target this segment's override (id or name) instead of the environment default
+      --type string          force the value type: string, integer, or boolean
+      --value string         set the flag value
+      --weig
+$ flagsmith flag update promo_ribbon --enable --segment ca_au_team --yes && flagsmith flag get promo_ribbon && flagsmith flag list
+Feature    promo_ribbon
+Type       standard
+Segment    ca_au_team (166)
+Priority   0
+State      on
+Value      -
+Feature              promo_ribbon
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+promo_ribbon   standard   off     -       new
+
+1 flag
+✓ Enabled promo_ribbon for segment ca_au_team (166) in environment Development (<env-key>)
+

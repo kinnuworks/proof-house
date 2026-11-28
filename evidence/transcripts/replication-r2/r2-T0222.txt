@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 667,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+bulk_export   standard   on      -       new
+
+1 flag
+NAME    ID    CONDITIONS   DESCRIPTION
+staff   649   1            
+
+1 segment
+
+$ flagsmith flag update bulk_export --disable --yes; flagsmith flag update bulk_export --segment staff --disable --yes; flagsmith evaluate bulk_export --identity check-1 --trait staff=true --jq '{enabled, value}'; flagsmith evaluate bulk_export --identity check-2 --trait country=US --jq '{enabled, value}'
+Feature              bulk_export
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    bulk_export
+Type       standard
+Segment    staff (649)
+Priority   0
+State      off
+Value      -
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Disabled bulk_export in environment Development (<env-key>)
+✓ Disabled bulk_export for segment staff (649) in environment Development (<env-key>)
+

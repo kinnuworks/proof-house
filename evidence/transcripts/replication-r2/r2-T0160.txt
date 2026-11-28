@@ -1,0 +1,41 @@
+$ cat flagsmith.json; echo; flagsmith flag list; echo; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 624,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+quick_reorder   standard   off     -       new
+
+1 flag
+
+NAME             ID    CONDITIONS   DESCRIPTION
+internal_staff   607   1            
+
+1 segment
+
+$ flagsmith flag update quick_reorder --enable --yes && flagsmith feature get quick_reorder --jq .id && flagsmith api api/v1/environments/<env-key>/ --jq .id
+Feature              quick_reorder
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+622
+1247
+✓ Enabled quick_reorder in environment Development (<env-key>)
+
+$ flagsmith api "api/v1/features/feature-segments/?feature=622&environment=1247" --jq '.results[] | {id, segment}'
+{"id":680,"segment":607}
+
+$ flagsmith api api/v1/features/feature-segments/680/ -X DELETE; echo "exit=$?"; flagsmith api "api/v1/features/feature-segments/?feature=622&environment=1247" --jq '.results | length'; flagsmith evaluate quick_reorder --identity check-1 --trait country=IN --jq '{enabled, value}'; flagsmith evaluate quick_reorder --identity check-2 --trait country=US --jq '{enabled, value}'
+exit=0
+0
+{"enabled":true,"value":null}
+{"enabled":true,"value":null}
+

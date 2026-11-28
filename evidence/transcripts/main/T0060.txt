@@ -1,0 +1,41 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 196,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+promo_ribbon   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create sg_de_pro --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"SG"},{"operator":"EQUAL","property":"country","value":"DE"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}' && flagsmith flag update promo_ribbon --segment sg_de_pro --enable --yes
+for t in "a SG pro" "b DE pro" "c US pro" "d SG free"; do set -- $t; echo $1 $2 $3; flagsmith evaluate promo_ribbon --identity $1 --trait country=$2 --trait plan=$3 --jq .enabled; done
+Segment       sg_de_pro (194)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  SG
+    country  EQUAL  DE
+  Any of the below:
+    plan  EQUAL  pro
+Feature    promo_ribbon
+Type       standard
+Segment    sg_de_pro (194)
+Priority   0
+State      on
+Value      -
+a SG pro
+true
+b DE pro
+true
+c US pro
+false
+d SG free
+false
+✓ Created segment sg_de_pro (194)
+✓ Enabled promo_ribbon for segment sg_de_pro (194) in environment Development (<env-key>)
+

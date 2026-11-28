@@ -1,0 +1,40 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 375,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create price_banner_test --value grid --enabled && flagsmith feature variant add price_banner_test --value bold --key variant_bold --weight 0 && flagsmith feature get price_banner_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"checkout_completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"}}
+EOF
+Feature         price_banner_test (373)
+Description     
+Type            standard
+Default value   grid
+Enabled         true
+{"id":52,"name":"checkout_completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"checkout_completed"},"experiments":[],"created_at":"2026-11-26T22:00:14.399028Z","updated_at":"2026-11-26T22:00:14.399056Z"}✓ Created feature price_banner_test (373)
+✓ Added variant bold (52) to price_banner_test
+Error: cannot iterate over: null
+
+$ flagsmith feature get price_banner_test --jq '.' | head -40; flagsmith api api/v1/environments/<env-key>/experiment-metrics/ -X OPTIONS | head -c 1500
+{"default_value":"grid","enabled":true,"id":373,"name":"price_banner_test","type":"multivariate","variants":[{"id":52,"key":"variant_bold","value":"bold","weight":0}]}
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"description":{"type":"string","required":false,"read_only":false,"label":"Description"},"aggregation":{"type":"choice","required":false,"read_only":false,"label":"Aggregation","choices":[{"value":"count","display_name":"Count"},{"value":"sum","display_name":"Sum"},{"value":"mean","display_name":"Mean"},{"value":"occurrence","display_name":"Occurrence (event happened at least once)"}]},"direction":{"type":"choice","required":false,"read_only":false,"label":"Direction","choices":[{"value":"up","display_name":"Higher is better"},{"value":"down","display_name":"Lower is better"},{"value":"informational","display_name":"Informational only"}]},"definition":{"type":"field","required":true,"read_only":false,"label":"Definition"},"experiments":{"type":"field","required":false,"read_only":true,"label":"Experiments"},"created_at":{"type":"datetime","required":false,"read_only":true,"label":"Created at"},"updated_at":{"type":"datetim
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":373,"name":"price_banner_test test","hypothesis":"Showing the bold price banner instead of the grid layout will increase the number of identities completing checkout.","metrics":[{"metric":52,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"grid"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":52,"percentage_allocation":50}]}}
+EOF
+{"id":52,"feature":373,"name":"price_banner_test test","hypothesis":"Showing the bold price banner instead of the grid layout will increase the number of identities completing checkout.","status":"created","created_at":"2026-11-26T22:00:23.587175Z","updated_at":"2026-11-26T22:00:23.706761Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/52/start/ -X POST --jq .status; flagsmith api api/v1/environments/<env-key>/experiments/52/ --jq .status; for i in 1 2 3 4 5 6; do flagsmith evaluate price_banner_test --identity s-$i --jq .value; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api api/v1/environments/<env-key>/experiments/52/start/ -X POST --jq .status
+running
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/52/ --jq .status
+running
+

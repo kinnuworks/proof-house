@@ -1,0 +1,31 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 695,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME         TYPE       STATE   VALUE   LIFECYCLE
+sms_alerts   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create us_audience --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"US"}]}]}' && flagsmith flag update sms_alerts --segment us_audience --enable --yes && flagsmith evaluate sms_alerts --identity check-1 --trait country=US --jq '{enabled, value}' && flagsmith evaluate sms_alerts --identity check-2 --trait country=IN --jq '{enabled, value}'
+Segment       us_audience (677)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  US
+Feature    sms_alerts
+Type       standard
+Segment    us_audience (677)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment us_audience (677)
+✓ Enabled sms_alerts for segment us_audience (677) in environment Development (<env-key>)
+

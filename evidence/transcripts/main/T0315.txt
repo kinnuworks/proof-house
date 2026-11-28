@@ -1,0 +1,47 @@
+$ cat flagsmith.json; flagsmith --version; ls
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 398,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith version v2.0.0
+flagsmith.json
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/; flagsmith feature list --json | head -50
+[{"id":115,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:02:08.237888Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}][]
+
+$ flagsmith feature create order_tracking_test --value list --enabled && flagsmith feature variant add order_tracking_test --value grid --key variant_grid --weight 0 && flagsmith feature get order_tracking_test --json
+Feature         order_tracking_test (398)
+Description     
+Type            standard
+Default value   list
+Enabled         true
+{
+  "id": 398,
+  "name": "order_tracking_test",
+  "type": "multivariate",
+  "default_value": "list",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 56,
+      "value": "grid",
+      "weight": 0,
+      "key": "variant_grid"
+    }
+  ]
+}
+✓ Created feature order_tracking_test (398)
+✓ Added variant grid (56) to order_tracking_test
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiment-metrics/; echo; flagsmith api -X OPTIONS api/v1/environments/$E/experiment-metrics/ 2>&1 | head -40
+{"count":0,"next":null,"previous":null,"results":[]}
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"description":{"type":"string","required":false,"read_only":false,"label":"Description"},"aggregation":{"type":"choice","required":false,"read_only":false,"label":"Aggregation","choices":[{"value":"count","display_name":"Count"},{"value":"sum","display_name":"Sum"},{"value":"mean","display_name":"Mean"},{"value":"occurrence","display_name":"Occurrence (event happened at least once)"}]},"direction":{"type":"choice","required":false,"read_only":false,"label":"Direction","choices":[{"value":"up","display_name":"Higher is better"},{"value":"down","display_name":"Lower is better"},{"value":"informational","display_name":"Informational only"}]},"definition":{"type":"field","required":true,"read_only":false,"label":"Definition"},"experiments":{"type":"field","required":false,"read_only":true,"label":"Experiments"},"created_at":{"type":"datetime","required":false,"read_only":true,"label":"Created at"},"updated_at":{"type":"datetime","required":false,"read_only":true,"label":"Updated at"}}}}
+$ E=<env-key>; echo '{"name":"Search clicked","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input -
+{"id":56,"name":"Search clicked","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T22:02:21.875128Z","updated_at":"2026-11-26T22:02:21.875325Z"}
+$ E=<env-key>; echo '{"feature":398,"name":"Order tracking layout test","hypothesis":"Showing order tracking as a grid instead of a list will make more users click search, because items are easier to scan.","metrics":[{"metric":56,"expected_direction":"increase"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"list"},"multivariate_feature_state_values":[{"multivariate_feature_option":56,"percentage_allocation":50}]}}' | flagsmith api api/v1/environments/$E/experiments/ --input -
+{"id":56,"feature":398,"name":"Order tracking layout test","hypothesis":"Showing order tracking as a grid instead of a list will make more users click search, because items are easier to scan.","status":"created","created_at":"2026-11-26T22:02:25.997766Z","updated_at":"2026-11-26T22:02:26.109857Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/56/; echo; flagsmith api -X POST api/v1/environments/$E/experiments/56/start/; echo; flagsmith api api/v1/environments/$E/experiments/56/ | head -c 1500
+{"id":56,"feature":{"id":398,"name":"order_tracking_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":56,"uuid":"aca65b95-ab19-4692-a7cd-9a5da0bcc772","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"Order tracking layout test","hypothesis":"Showing order tracking as a grid instead of a list will make more users click search, because items are easier to scan.","status":"created","metrics":[{"id":56,"metric":56,"metric_name":"Search clicked","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:02:26.010998Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"list"},"multivariate_feature_state_values":[{"multivariate_feature_option":56,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-26T22:02:25.997766Z","updated_at":"2026-11-26T22:02:26.109857Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":56,"feature":{"id":398,"name":"order_tracking_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":56,"uuid":"aca65b95-ab19-4692-a7cd-9a5da0bcc772","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"Order tracking layout test","hypothesis":

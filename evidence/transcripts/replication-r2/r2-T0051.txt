@@ -1,0 +1,233 @@
+$ flagsmith --version; cat flagsmith.json; echo; flagsmith feature get video_reviews --json; echo; flagsmith segment list --help 2>&1 | head -30
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 537,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+{
+  "id": 535,
+  "name": "video_reviews",
+  "type": "standard",
+  "default_value": "bold",
+  "enabled": true
+}
+
+List segments in the current project
+
+Usage:
+  flagsmith segment list [flags]
+
+Examples:
+  flagsmith segment list
+
+  # include feature-specific segments
+  flagsmith segment list --include-feature-specific
+
+Flags:
+  -h, --help                       help for list
+      --include-feature-specific   include feature-specific segments
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base U
+$ flagsmith segment --help 2>&1; echo ---; flagsmith feature --help 2>&1; echo ---; flagsmith segment list --json 2>&1 | head -60
+Manage segments in the current project
+
+Usage:
+  flagsmith segment [command] [flags]
+
+Available Commands:
+  create      Create a segment
+  delete      Delete a segment
+  get         Show a segment and its rule tree
+  list        List segments in the current project
+  update      Update a segment's rule tree or fields
+
+Flags:
+  -h, --help   help for segment
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK_API_URL)
+      --yes                   answer confirmations affirmatively
+
+Use "flagsmith segment [command] --help" for more information about a command.
+---
+Manage features in the current project
+
+Usage:
+  flagsmith feature [command] [flags]
+
+Available Commands:
+  creat
+$ flagsmith environment list 2>&1; echo ---; flagsmith segment create --help 2>&1 | head -40; echo ---; flagsmith segment update --help 2>&1 | head -40; echo ---; flagsmith feature update --help 2>&1 | head -20
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+---
+Create a segment
+
+Usage:
+  flagsmith segment create <name> [flags]
+
+Examples:
+  # rules from a file, - for stdin, or an inline JSON string
+  flagsmith segment create beta-users --rules @rules.json --description "Beta cohort"
+
+  # scope it to a feature (feature-specific segment)
+  flagsmith segment create rollout --rules @rules.json --feature onboarding
+
+Flags:
+      --description string   segment description
+      --feature string       scope to a feature (id or name), making it feature-specific
+  -h, --help                 help for create
+      --rules string         rule tree: @file, - for stdin, or an inline JSON string
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --p
+$ flagsmith segment create enterprise_plan --rules '{"type":"ALL","rules":[],"conditions":[{"property":"plan","operator":"EQUAL","value":"enterprise"}]}' --description "Identities with trait plan = enterprise" 2>&1; echo ---; flagsmith segment list --json 2>&1
+✓ Created segment enterprise_plan (519)
+Segment       enterprise_plan (519)
+Description   Identities with trait plan = enterprise
+
+All of the below:
+  plan  EQUAL  enterprise
+---
+[
+  {
+    "id": 519,
+    "name": "enterprise_plan",
+    "description": "Identities with trait plan = enterprise",
+    "rules": {
+      "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+      "type": "ALL",
+      "conditions": [
+        {
+          "property": "plan",
+          "operator": "EQUAL",
+          "value": "enterprise"
+        }
+      ]
+    }
+  }
+]
+
+$ flagsmith api /environments/<env-key>/featurestates/ --jq '.results[] | select(.feature.name=="video_reviews")' 2>&1 | head -80; echo ---; flagsmith api --help 2>&1 | head -30
+refused: paths outside the job folder are not allowed
+$ flagsmith api api/v1/environments/<env-key>/featurestates/ 2>&1 | head -c 3000; echo; echo ---; flagsmith api --help 2>&1 | head -30
+{"count":1,"next":null,"previous":null,"results":[{"id":1646,"feature_state_value":"bold","multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"c4d338fa-2270-4801-86fc-06bf0f42f92e","enabled":true,"created_at":"2026-11-26T22:27:01.989739Z","updated_at":"2026-11-26T22:27:01.989748Z","live_from":"2026-11-26T22:27:01.988517Z","version":1,"feature":535,"environment":1073,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+---
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the S
+$ flagsmith api api/v1/features/feature-segments/ -F feature=535 -F segment=519 -F environment=1073 -F priority=0 2>&1 | head -c 2000
+{"id":586,"uuid":"bf3a3e3f-a72c-4f46-ad6c-19d101504cd9","feature":535,"segment":519,"environment":1073,"priority":0}
+$ echo '{"feature":535,"environment":1073,"enabled":true,"feature_state_value":"classic","feature_segment":586,"identity":null}' | flagsmith api api/v1/environments/<env-key>/featurestates/ --input - 2>&1 | head -c 2000; echo; echo ---; flagsmith feature get video_reviews 2>&1; echo ---; flagsmith eval --help 2>&1 | head -5
+{"id":1661,"feature_state_value":"classic","multivariate_feature_state_values":[],"deleted_at":null,"uuid":"3697d6fd-b658-4b62-9650-83e1d3a87050","enabled":true,"created_at":"2026-11-26T22:27:20.671503Z","updated_at":"2026-11-26T22:27:20.671526Z","live_from":"2026-11-26T22:27:20.668308Z","version":1,"feature":535,"environment":1073,"identity":null,"feature_segment":586,"change_request":null,"environment_feature_version":null}
+---
+Feature         video_reviews (535)
+Description     
+Type            standard
+Default value   bold
+Enabled         true
+---
+Show the flags an SDK resolves for the current environment
+
+Usage:
+  flagsmith evaluate [feature] [flags]
+
+
+$ flagsmith evaluate --help 2>&1 | sed -n 1,25p
+Show the flags an SDK resolves for the current environment
+
+Usage:
+  flagsmith evaluate [feature] [flags]
+
+Aliases:
+  evaluate, eval
+
+Examples:
+  # the flags a fresh SDK sees
+  flagsmith evaluate
+
+  # resolved for one user: segment overrides applied, variants allocated
+  flagsmith evaluate --identity user-123
+
+  # a what-if: overlay traits without persisting the identity
+  flagsmith evaluate --identity user-123 --trait plan=premium --trait age=42
+
+  # one feature, for scripting
+  flagsmith eval onboarding --identity user-123 --jq .value
+
+  # bootstrap a frontend SDK (can be provided as state)
+  flagsmith eval --js > state.json
+
+  # gate a script on a flag: a disabled flag fails
+
+$ echo "enterprise:"; flagsmith eval video_reviews --identity test-ent --trait plan=enterprise 2>&1; echo "other:"; flagsmith eval video_reviews --identity test-free --trait plan=free 2>&1; echo "none:"; flagsmith eval video_reviews --identity test-none 2>&1
+enterprise:
+Feature   video_reviews
+Enabled   on
+Value     classic
+Reason    TARGETING_MATCH; segment=enterprise_plan
+other:
+Feature   video_reviews
+Enabled   on
+Value     bold
+Reason    DEFAULT
+none:
+Feature   video_reviews
+Enabled   on
+Value     bold
+Reason    DEFAULT
+

@@ -1,0 +1,36 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 643,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME          TYPE       STATE   VALUE   LIFECYCLE
+checkout_v2   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create in_br_pro --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"IN"},{"operator":"EQUAL","property":"country","value":"BR"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"pro"}]}]}'; flagsmith flag update checkout_v2 --segment in_br_pro --enable --yes
+Segment       in_br_pro (626)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  IN
+    country  EQUAL  BR
+  Any of the below:
+    plan  EQUAL  pro
+Feature    checkout_v2
+Type       standard
+Segment    in_br_pro (626)
+Priority   0
+State      on
+Value      -
+✓ Created segment in_br_pro (626)
+✓ Enabled checkout_v2 for segment in_br_pro (626) in environment Development (<env-key>)
+
+$ flagsmith evaluate checkout_v2 --identity check-1 --trait country=IN --trait plan=pro --jq '{enabled, value}'; flagsmith evaluate checkout_v2 --identity check-2 --trait country=US --trait plan=pro --jq '{enabled, value}'
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+

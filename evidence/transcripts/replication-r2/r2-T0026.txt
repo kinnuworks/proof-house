@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 516,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+video_reviews   standard   on      -       new
+
+1 flag
+NAME           ID    CONDITIONS   DESCRIPTION
+early_access   491   1            
+
+1 segment
+
+$ flagsmith flag update video_reviews --disable --yes && flagsmith flag update video_reviews --segment early_access --disable --yes; flagsmith evaluate video_reviews --identity check-1 --trait country=IN --jq '{enabled, value}'; flagsmith evaluate video_reviews --identity check-2 --trait country=US --jq '{enabled, value}'
+Feature              video_reviews
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    video_reviews
+Type       standard
+Segment    early_access (491)
+Priority   0
+State      off
+Value      -
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Disabled video_reviews in environment Development (<env-key>)
+✓ Disabled video_reviews for segment early_access (491) in environment Development (<env-key>)
+

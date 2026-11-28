@@ -1,0 +1,51 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 216,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+price_banner   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_25_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"25"}]}]}' && flagsmith flag update price_banner --segment rollout_25_percent --enable --yes
+for i in 1 2 3 4 5 6 7 8 9 10; do flagsmith evaluate price_banner --identity s-$i --jq .enabled; done | sort | uniq -c
+  10 false
+Error: POST http://localhost:8000/api/v1/projects/216/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith segment list
+No segments.
+
+$ flagsmith segment create rollout_25_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"25"}]}]}'; flagsmith segment list
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/216/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+$ flagsmith api api/v1/projects/216/segments/ --input - <<'EOF'
+{"name":"rollout_25_percent","project":216,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"25"}]}]}]}
+EOF
+{"id":218,"uuid":"6640a0f7-3796-4238-b0b9-4b3e3862bf14","created_at":"2026-11-26T21:44:56.766982Z","updated_at":"2026-11-26T21:44:56.788565Z","name":"rollout_25_percent","description":null,"project":216,"feature":null,"version_of":218,"rules":[{"id":428,"type":"ALL","rules":[{"id":429,"type":"ANY","conditions":[{"id":272,"operator":"PERCENTAGE_SPLIT","property":null,"value":"25","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith segment list; flagsmith flag update price_banner --segment rollout_25_percent --enable --yes
+for i in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16; do flagsmith evaluate price_banner --identity s-$i --jq .enabled; done | sort | uniq -c; flagsmith flag list
+NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_25_percent   218   1            
+
+1 segment
+Feature    price_banner
+Type       standard
+Segment    rollout_25_percent (218)
+Priority   0
+State      on
+Value      -
+  11 false
+   5 true
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+price_banner   standard   off     -       new
+
+1 flag
+✓ Enabled price_banner for segment rollout_25_percent (218) in environment Development (<env-key>)
+

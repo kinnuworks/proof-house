@@ -1,0 +1,44 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 167,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+video_reviews   standard   on      -       new
+
+1 flag
+NAME           ID    CONDITIONS   DESCRIPTION
+early_access   162   1            
+
+1 segment
+
+$ flagsmith flag update video_reviews --disable --yes; flagsmith flag update video_reviews --segment early_access --disable --yes
+Feature              video_reviews
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    video_reviews
+Type       standard
+Segment    early_access (162)
+Priority   0
+State      off
+Value      -
+✓ Disabled video_reviews in environment Development (<env-key>)
+✓ Disabled video_reviews for segment early_access (162) in environment Development (<env-key>)
+
+$ flagsmith evaluate video_reviews --identity check-1 --jq '{enabled, value}'
+{"enabled":false,"value":null}
+
+$ flagsmith api api/v1/projects/167/segments/162/ --jq '.rules[].rules[].conditions[]|{property,operator,value}'
+{"operator":"EQUAL","property":"group","value":"early_access"}
+
+$ flagsmith evaluate video_reviews --identity check-2 --trait group=early_access --jq '{enabled, value}'
+{"enabled":false,"value":null}
+

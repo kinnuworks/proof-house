@@ -1,0 +1,44 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 446,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create wishlist_v2_test --value list --enabled
+flagsmith feature variant add wishlist_v2_test --value grid --key variant_grid --weight 0
+flagsmith feature get wishlist_v2_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         wishlist_v2_test (445)
+Description     
+Type            standard
+Default value   list
+Enabled         true
+✓ Created feature wishlist_v2_test (445)
+✓ Added variant grid (63) to wishlist_v2_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get wishlist_v2_test --jq '.' | head -40
+{"default_value":"list","enabled":true,"id":445,"name":"wishlist_v2_test","type":"multivariate","variants":[{"id":63,"key":"variant_grid","value":"grid","weight":0}]}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"signup_completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"}}
+EOF
+{"id":63,"name":"signup_completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"},"experiments":[],"created_at":"2026-11-26T22:11:03.108483Z","updated_at":"2026-11-26T22:11:03.108490Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ -X OPTIONS --jq '.actions.POST.aggregation // .' | head -30
+{"choices":[{"display_name":"Count","value":"count"},{"display_name":"Sum","value":"sum"},{"display_name":"Mean","value":"mean"},{"display_name":"Occurrence (event happened at least once)","value":"occurrence"}],"label":"Aggregation","read_only":false,"required":false,"type":"choice"}
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":445,"name":"wishlist_v2_test test","hypothesis":"Showing the wishlist as a grid instead of a list will increase the share of identities who complete signup.","metrics":[{"metric":63,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"list"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":63,"percentage_allocation":50}]}}
+EOF
+{"id":63,"feature":445,"name":"wishlist_v2_test test","hypothesis":"Showing the wishlist as a grid instead of a list will increase the share of identities who complete signup.","status":"created","created_at":"2026-11-26T22:11:08.450520Z","updated_at":"2026-11-26T22:11:08.466040Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=api/v1/environments/<env-key>/experiments/63
+flagsmith api $E/start/ -X POST --jq .status; flagsmith api $E/ --jq .status
+running
+running
+

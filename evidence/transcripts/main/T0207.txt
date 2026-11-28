@@ -1,0 +1,41 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 314,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+order_tracking   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create us_au_team --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"US"},{"operator":"EQUAL","property":"country","value":"AU"}]},{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update order_tracking --segment us_au_team --enable --yes
+for t in "US team" "AU team" "US free" "IN team"; do set -- $t; echo $t; flagsmith evaluate order_tracking --identity c-$1-$2 --trait country=$1 --trait plan=$2 --jq '{enabled, value}'; done
+Segment       us_au_team (307)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  US
+    country  EQUAL  AU
+  Any of the below:
+    plan  EQUAL  team
+Feature    order_tracking
+Type       standard
+Segment    us_au_team (307)
+Priority   0
+State      on
+Value      -
+US team
+{"enabled":true,"value":null}
+AU team
+{"enabled":true,"value":null}
+US free
+{"enabled":false,"value":null}
+IN team
+{"enabled":false,"value":null}
+✓ Created segment us_au_team (307)
+✓ Enabled order_tracking for segment us_au_team (307) in environment Development (<env-key>)
+

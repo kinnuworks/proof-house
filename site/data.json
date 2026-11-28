@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-27 21:28 UTC",
+ "generated_at": "2026-11-28 20:06 UTC",
  "control": "control",
  "variant": "proof_house",
  "target": 150,
@@ -4133,6 +4133,7 @@
   }
  ],
  "hypothesis": "with the Proof House skill, coding agents use fewer tokens per Flagsmith job than with Flagsmith's own agent docs, without finishing fewer jobs and without changing Production when the job didn't ask for it.",
+ "video": "https://youtu.be/BSOxI71ZZJo",
  "why": {
   "commands": [
    7.1,

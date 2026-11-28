@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 195,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+video_reviews   standard   on      grid    new
+
+1 flag
+No segments.
+
+$ flagsmith segment create team_plan --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"plan","value":"team"}]}]}' && flagsmith flag update video_reviews --segment team_plan --enable --value minimal --yes
+flagsmith evaluate video_reviews --identity c1 --trait plan=team --jq '{enabled, value}'; flagsmith evaluate video_reviews --identity c2 --trait plan=pro --jq '{enabled, value}'
+Segment       team_plan (192)
+Description   
+
+All of the below:
+  Any of the below:
+    plan  EQUAL  team
+Feature    video_reviews
+Type       standard
+Segment    team_plan (192)
+Priority   0
+State      on
+Value      minimal
+{"enabled":true,"value":"minimal"}
+{"enabled":true,"value":"grid"}
+✓ Created segment team_plan (192)
+✓ Set video_reviews to "minimal" for segment team_plan (192) in environment Development (<env-key>)
+✓ Enabled video_reviews for segment team_plan (192) in environment Development (<env-key>)
+

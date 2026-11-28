@@ -1,0 +1,47 @@
+$ cat flagsmith.json; flagsmith --version; ls
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 186,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith version v2.0.0
+flagsmith.json
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/; flagsmith feature list --json | head -50
+[{"id":51,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T21:42:03.803848Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}][]
+
+$ flagsmith feature create auto_translate_test --value bold --enabled && flagsmith feature variant add auto_translate_test --value grid --key variant_grid --weight 0 && flagsmith feature get auto_translate_test --json
+Feature         auto_translate_test (185)
+Description     
+Type            standard
+Default value   bold
+Enabled         true
+{
+  "id": 185,
+  "name": "auto_translate_test",
+  "type": "multivariate",
+  "default_value": "bold",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 25,
+      "value": "grid",
+      "weight": 0,
+      "key": "variant_grid"
+    }
+  ]
+}
+✓ Created feature auto_translate_test (185)
+✓ Added variant grid (25) to auto_translate_test
+
+$ E=<env-key>
+echo '{"name":"Signup completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input -
+{"id":25,"name":"Signup completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"},"experiments":[],"created_at":"2026-11-26T21:42:11.350009Z","updated_at":"2026-11-26T21:42:11.350028Z"}
+$ E=<env-key>
+echo '{"feature":185,"name":"Auto translate test","hypothesis":"Showing the grid layout instead of the bold layout will increase the share of identities who complete signup.","metrics":[{"metric":25,"expected_direction":"increase"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"bold"},"multivariate_feature_state_values":[{"multivariate_feature_option":25,"percentage_allocation":50}]}}' | flagsmith api api/v1/environments/$E/experiments/ --input -
+{"id":25,"feature":185,"name":"Auto translate test","hypothesis":"Showing the grid layout instead of the bold layout will increase the share of identities who complete signup.","status":"created","created_at":"2026-11-26T21:42:14.130063Z","updated_at":"2026-11-26T21:42:14.148643Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>
+flagsmith api api/v1/environments/$E/experiments/25/; echo; flagsmith api api/v1/environments/$E/experiments/25/start/ --method POST; echo; flagsmith api api/v1/environments/$E/experiments/25/
+{"id":25,"feature":{"id":185,"name":"auto_translate_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":25,"uuid":"d0a320a5-c2b6-4748-b4d9-eb0c7d079f02","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"Auto translate test","hypothesis":"Showing the grid layout instead of the bold layout will increase the share of identities who complete signup.","status":"created","metrics":[{"id":25,"metric":25,"metric_name":"Signup completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:42:14.131564Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"bold"},"multivariate_feature_state_values":[{"multivariate_feature_option":25,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-26T21:42:14.130063Z","updated_at":"2026-11-26T21:42:14.148643Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":25,"feature":{"id":185,"name":"auto_translate_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":25,"uuid":"d0a320a5-c2b6-4748-b4d9-eb0c7d079f02","type":"unicode","integer_value":null,"string_value":"grid","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_grid"}]},"name":"Auto translate test","hypothesis":"Showing the grid layo

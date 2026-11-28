@@ -1,0 +1,44 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 406,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+store_locator   standard   on      -       new
+
+1 flag
+NAME           ID    CONDITIONS   DESCRIPTION
+early_access   391   1            
+
+1 segment
+
+$ flagsmith flag update store_locator --disable --yes; flagsmith flag update store_locator --segment early_access --disable --yes
+Feature              store_locator
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    store_locator
+Type       standard
+Segment    early_access (391)
+Priority   0
+State      off
+Value      -
+✓ Disabled store_locator in environment Development (<env-key>)
+✓ Disabled store_locator for segment early_access (391) in environment Development (<env-key>)
+
+$ flagsmith evaluate store_locator --identity check-1 --jq '{enabled, value}'
+{"enabled":false,"value":null}
+
+$ flagsmith segment get early_access --jq '.rules' 2>&1 | head -c 800
+{"$schema":"https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule","rules":[{"conditions":[{"operator":"EQUAL","property":"group","value":"early_access"}],"type":"ANY"}],"type":"ALL"}
+
+$ flagsmith evaluate store_locator --identity check-2 --trait group=early_access --jq '{enabled, value}'
+{"enabled":false,"value":null}
+

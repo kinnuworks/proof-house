@@ -1,0 +1,33 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 180,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME           TYPE       STATE   VALUE   LIFECYCLE
+promo_ribbon   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create sg_cohort --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"SG"}]}]}' && flagsmith flag update promo_ribbon --segment sg_cohort --enable --yes
+flagsmith evaluate promo_ribbon --identity check-1 --trait country=SG --jq '{enabled, value}'
+flagsmith evaluate promo_ribbon --identity check-2 --trait country=US --jq '{enabled, value}'
+Segment       sg_cohort (177)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  SG
+Feature    promo_ribbon
+Type       standard
+Segment    sg_cohort (177)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment sg_cohort (177)
+✓ Enabled promo_ribbon for segment sg_cohort (177) in environment Development (<env-key>)
+

@@ -1,0 +1,45 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 297,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create new_onboarding_test --value cards --enabled; flagsmith feature variant add new_onboarding_test --value list --key variant_list --weight 0; flagsmith feature get new_onboarding_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         new_onboarding_test (298)
+Description     
+Type            standard
+Default value   cards
+Enabled         true
+✓ Created feature new_onboarding_test (298)
+✓ Added variant list (41) to new_onboarding_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith feature get new_onboarding_test --jq '{id, variants: [.multivariate_options[]? | {id, key}]}'; flagsmith feature get new_onboarding_test --jq 'keys'
+{"id":298,"variants":[]}
+["default_value","enabled","id","name","type","variants"]
+
+$ flagsmith feature get new_onboarding_test --jq '.variants'
+[{"id":41,"key":"variant_list","value":"list","weight":0}]
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"signup_completed","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"}}
+EOF
+{"id":41,"name":"signup_completed","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"signup_completed"},"experiments":[],"created_at":"2026-11-26T21:49:43.235083Z","updated_at":"2026-11-26T21:49:43.235150Z"}
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":298,"name":"new_onboarding_test test","hypothesis":"Showing the onboarding as a list instead of cards will increase the number of identities completing signup.","metrics":[{"metric":41,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"cards"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":41,"percentage_allocation":50}]}}
+EOF
+{"id":41,"feature":298,"name":"new_onboarding_test test","hypothesis":"Showing the onboarding as a list instead of cards will increase the number of identities completing signup.","status":"created","created_at":"2026-11-26T21:49:45.925320Z","updated_at":"2026-11-26T21:49:45.956262Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/41/start/ -X POST --jq .status; flagsmith api api/v1/environments/$E/experiments/41/ --jq .status; for i in 1 2 3 4 5 6; do flagsmith evaluate new_onboarding_test --identity s-$i --jq .value; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api api/v1/environments/<env-key>/experiments/41/start/ -X POST
+{"id":41,"feature":{"id":298,"name":"new_onboarding_test","type":"MULTIVARIATE","initial_value":"cards","multivariate_options":[{"id":41,"uuid":"592ff86f-17ff-4ed2-8f80-01adc6bd97da","type":"unicode","integer_value":null,"string_value":"list","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_list"}]},"name":"new_onboarding_test test","hypothesis":"Showing the onboarding as a list instead of cards will increase the number of identities completing signup.","status":"running","metrics":[{"id":41,"metric":41,"metric_name":"signup_completed","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:49:45.928475Z"}],"created_at":"2026-11-26T21:49:45.925320Z","updated_at":"2026-11-26T21:49:49.555959Z","started_at":"2026-11-26T21:49:49.551109Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/41/ --jq .status
+running
+

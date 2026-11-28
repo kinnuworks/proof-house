@@ -1,0 +1,51 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 387,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+store_locator   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_20_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"20"}]}]}' && flagsmith flag update store_locator --segment rollout_20_percent --enable --yes
+Error: POST http://localhost:8000/api/v1/projects/387/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith segment list; flagsmith segment create rollout_20_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"20"}]}]}'
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/387/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/projects/387/segments/ --input - <<'EOF'
+{"name":"rollout_20_percent","project":387,"rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"20"}]}]}]}
+EOF
+{"id":376,"uuid":"3ba61429-2af4-4a2a-99b2-ce469792687d","created_at":"2026-11-26T22:01:32.462043Z","updated_at":"2026-11-26T22:01:32.468676Z","name":"rollout_20_percent","description":null,"project":387,"feature":null,"version_of":376,"rules":[{"id":746,"type":"ALL","rules":[{"id":747,"type":"ANY","conditions":[{"id":478,"operator":"PERCENTAGE_SPLIT","property":null,"value":"20","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith segment list; flagsmith flag update store_locator --segment rollout_20_percent --enable --yes; flagsmith flag list; for i in 1 2 3 4 5 6 7 8 9 10; do flagsmith evaluate store_locator --identity s-$i --jq .enabled; done | sort | uniq -c
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith segment list; flagsmith flag update store_locator --segment rollout_20_percent --enable --yes; flagsmith flag list
+NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_20_percent   376   1            
+
+1 segment
+Feature    store_locator
+Type       standard
+Segment    rollout_20_percent (376)
+Priority   0
+State      on
+Value      -
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+store_locator   standard   off     -       new
+
+1 flag
+✓ Enabled store_locator for segment rollout_20_percent (376) in environment Development (<env-key>)
+
+$ seq 1 10 | xargs -I{} flagsmith evaluate store_locator --identity s-{} --jq .enabled | sort | uniq -c
+   8 false
+   2 true
+

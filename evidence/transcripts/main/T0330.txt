@@ -1,0 +1,32 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 409,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME        TYPE       STATE   VALUE   LIFECYCLE
+dark_mode   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create br_group --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"EQUAL","property":"country","value":"BR"}]}]}' && flagsmith flag update dark_mode --segment br_group --enable --yes
+flagsmith evaluate dark_mode --identity check-1 --trait country=BR --jq '{enabled, value}'; flagsmith evaluate dark_mode --identity check-2 --trait country=US --jq '{enabled, value}'
+Segment       br_group (396)
+Description   
+
+All of the below:
+  Any of the below:
+    country  EQUAL  BR
+Feature    dark_mode
+Type       standard
+Segment    br_group (396)
+Priority   0
+State      on
+Value      -
+{"enabled":true,"value":null}
+{"enabled":false,"value":null}
+✓ Created segment br_group (396)
+✓ Enabled dark_mode for segment br_group (396) in environment Development (<env-key>)
+

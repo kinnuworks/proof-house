@@ -1,0 +1,92 @@
+$ flagsmith --version; cat flagsmith.json; ls; flagsmith environment list --json 2>&1 | head -30
+flagsmith version v2.0.0
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 469,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+flagsmith.json
+[
+  {
+    "id": 937,
+    "uuid": "092c8ddb-a96b-410b-9a7a-3acfaa079375",
+    "name": "Development",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 469,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  },
+  {
+    "id": 938,
+    "uuid": "d5c7b157-3dec-4df7-8f7c-d2a4cdf8b5f5",
+    "name": "Production",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 469,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+
+$ E=<env-key>; flagsmith api api/v1/environments/$E/warehouse-connections/; flagsmith feature create auto_translate_test --value list --enabled && flagsmith feature variant add auto_translate_test --value spotlight --key variant_spotlight --weight 0; flagsmith feature get auto_translate_test --json
+[{"id":135,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:12:09.422380Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]Feature         auto_translate_test (468)
+Description     
+Type            standard
+Default value   list
+Enabled         true
+{
+  "id": 468,
+  "name": "auto_translate_test",
+  "type": "multivariate",
+  "default_value": "list",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 66,
+      "value": "spotlight",
+      "weight": 0,
+      "key": "variant_spotlight"
+    }
+  ]
+}
+✓ Created feature auto_translate_test (468)
+✓ Added variant spotlight (66) to auto_translate_test
+
+$ E=<env-key>; echo '{"name":"Plan upgraded","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"}}' | flagsmith api api/v1/environments/$E/experiment-metrics/ --input - -X POST 2>&1 || flagsmith api --help | head -30
+{"id":66,"name":"Plan upgraded","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"plan_upgraded"},"experiments":[],"created_at":"2026-11-26T22:12:17.628836Z","updated_at":"2026-11-26T22:12:17.628888Z"}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiment-metrics/ -X OPTIONS 2>&1 | head -50; flagsmith api --help 2>&1 | head -30
+{"name":"Metric List","description":"Manage experiment metrics for an environment.","renders":["application/json","text/html"],"parses":["application/json","application/x-www-form-urlencoded","multipart/form-data"],"actions":{"POST":{"id":{"type":"integer","required":false,"read_only":true,"label":"ID"},"name":{"type":"string","required":true,"read_only":false,"label":"Name","max_length":255},"description":{"type":"string","required":false,"read_only":false,"label":"Description"},"aggregation":{"type":"choice","required":false,"read_only":false,"label":"Aggregation","choices":[{"value":"count","display_name":"Count"},{"value":"sum","display_name":"Sum"},{"value":"mean","display_name":"Mean"},{"value":"occurrence","display_name":"Occurrence (event happened at least once)"}]},"direction":{"type":"choice","required":false,"read_only":false,"label":"Direction","choices":[{"value":"up","display_name":"Higher is better"},{"value":"down","display_name":"Lower is better"},{"value":"informational","display_name":"Informational only"}]},"definition":{"type":"field","required":true,"read_only":false,"label":"Definition"},"experiments":{"type":"field","required":false,"read_only":true,"label":"Experiments"},"created_at":{"type":"datetime","required":false,"read_only":true,"label":"Created at"},"updated_at":{"type":"datetime","required":false,"read_only":true,"label":"Updated at"}}}}Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET
+$ E=<env-key>; cat > /tmp/exp.json <<'EOF'
+{"feature":468,"name":"Auto translate: spotlight vs list","hypothesis":"Showing the spotlight layout instead of the list layout for auto translate will increase the share of identities who upgrade their plan (plan_upgraded).",
+"metrics":[{"metric":66,"expected_direction":"increase"}],
+"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"list"},
+"multivariate_feature_state_values":[{"multivariate_feature_option":66,"percentage_allocation":50}]}}
+EOF
+flagsmith api api/v1/environments/$E/experiments/ --input /tmp/exp.json
+refused: paths outside the job folder are not allowed
+$ E=<env-key>; cat <<'EOF' | flagsmith api api/v1/environments/$E/experiments/ --input -
+{"feature":468,"name":"Auto translate: spotlight vs list","hypothesis":"Showing the spotlight layout instead of the list layout for auto translate will increase the share of identities who upgrade their plan (plan_upgraded).",
+"metrics":[{"metric":66,"expected_direction":"increase"}],
+"experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"list"},
+"multivariate_feature_state_values":[{"multivariate_feature_option":66,"percentage_allocation":50}]}}
+EOF
+{"id":66,"feature":468,"name":"Auto translate: spotlight vs list","hypothesis":"Showing the spotlight layout instead of the list layout for auto translate will increase the share of identities who upgrade their plan (plan_upgraded).","status":"created","created_at":"2026-11-26T22:12:24.894574Z","updated_at":"2026-11-26T22:12:24.918577Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/66/start/ -X POST; echo; flagsmith api api/v1/environments/$E/experiments/66/
+{"id":66,"feature":{"id":468,"name":"auto_translate_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":66,"uuid":"43a84f31-72d7-4451-a68c-218ef1e1652e","type":"unicode","integer_value":null,"string_value":"spotlight","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_spotlight"}]},"name":"Auto translate: spotlight vs list","hypothesis":"Showing the spotlight layout instead of the list layout for auto translate will increase the share of identities who upgrade their plan (plan_upgraded).","status":"running","metrics":[{"id":66,"metric":66,"metric_name":"Plan upgraded","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:12:24.898730Z"}],"created_at":"2026-11-26T22:12:24.894574Z","updated_at":"2026-11-26T22:12:26.775890Z","started_at":"2026-11-26T22:12:26.774864Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":66,"feature":{"id":468,"name":"auto_translate_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":66,"uuid":"43a84f31-72d7-4451-a68c-218ef1e1652e","type":"unicode","integer_value":null,"string_value":"spotlight","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_spotlight"}]},"name":"Auto translate: spotlight vs list","hypothesis":"Showing the spotlight layout instead of the list layout for auto translate will increase the share of identities who upgrade their plan (plan_upgraded).","status":"running

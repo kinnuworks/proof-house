@@ -1,0 +1,118 @@
+$ flagsmith --version; cat flagsmith.json 2>/dev/null; echo; flagsmith environment list 2>&1 | head -30
+refused: paths outside the job folder are not allowed
+$ flagsmith feature list 2>&1 | head -40
+No features.
+
+$ flagsmith --version
+flagsmith version v2.0.0
+
+$ ls -la; flagsmith environment list 2>&1 | head -30
+total 8
+drwxr-xr-x@ 4 kinnu  staff  128 Nov 27 03:55 .
+drwxr-xr-x@ 4 kinnu  staff  128 Nov 27 03:55 ..
+drwxr-xr-x@ 3 kinnu  staff   96 Nov 27 03:55 .home
+-rw-r--r--@ 1 kinnu  staff  204 Nov 27 03:55 flagsmith.json
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ cat flagsmith.json; echo; flagsmith project list 2>&1 | head; flagsmith api /environments/<env-key>/warehouse-connections/ 2>&1 | head -c 1500
+refused: paths outside the job folder are not allowed
+$ flagsmith project list 2>&1 | head
+NAME   ID    ORGANISATION
+Shop   518   job-r2-T0028-f3a5a9 (518)
+
+1 project
+
+$ flagsmith api /environments/<env-key>/warehouse-connections/ 2>&1 | head -c 1500
+refused: paths outside the job folder are not allowed
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/ 2>&1 | head -c 1500
+[{"id":147,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:25:44.401788Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]
+$ flagsmith feature create quick_reorder_test --value spotlight --enabled 2>&1; flagsmith feature variant add quick_reorder_test --value cards --key variant_cards --weight 0 2>&1; flagsmith feature get quick_reorder_test --json 2>&1 | head -c 2500
+✓ Created feature quick_reorder_test (520)
+Feature         quick_reorder_test (520)
+Description     
+Type            standard
+Default value   spotlight
+Enabled         true
+✓ Added variant cards (72) to quick_reorder_test
+{
+  "id": 520,
+  "name": "quick_reorder_test",
+  "type": "multivariate",
+  "default_value": "spotlight",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 72,
+      "value": "cards",
+      "weight": 0,
+      "key": "variant_cards"
+    }
+  ]
+}
+
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name": "item_added identities", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "item_added"}}
+EOF
+{"id":72,"name":"item_added identities","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"item_added"},"experiments":[],"created_at":"2026-11-26T22:26:01.284200Z","updated_at":"2026-11-26T22:26:01.284229Z"}
+$ flagsmith api --help 2>&1 | head -40
+Call the Flagsmith API with the CLI's credentials
+
+Usage:
+  flagsmith api <path> [flags]
+
+Examples:
+  # GET any endpoint with the CLI's credentials applied
+  flagsmith api api/v1/organisations/
+
+  # typed fields build a JSON body (POST is implied)
+  flagsmith api api/v1/projects/ -F name="Acme" -F organisation=13
+
+  # -X sets the method — e.g. a bodiless DELETE
+  flagsmith api api/v1/projects/102/ -X DELETE
+
+  # call the SDK API with the environment key instead
+  flagsmith api --sdk api/v1/flags/
+
+Flags:
+  -F, --field stringArray       typed field key=value (repeatable)
+  -H, --header stringArray      request header 'Name: value' (repeatable)
+  -h, --help                    help for api
+  -i, --include                 include the response status line and headers
+      --input string            request body from a file, or - for stdin
+  -X, --method string           HTTP method (default "GET")
+  -f, --raw-field stringArray   string field key=value (repeatable)
+      --sdk                     call the SDK API with the environment key instead of the Admin API
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json              
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF' 2>&1
+{"name": "probe", "aggregation": "identities", "direction": "up", "definition": {"version": 1, "event": "item_added"}}
+EOF
+{"aggregation":["\"identities\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF' 2>&1
+{"name": "probe", "aggregation": "unique", "direction": "up", "definition": {"version": 1, "event": "item_added"}}
+EOF
+{"aggregation":["\"unique\" is not a valid choice."]}
+Error: POST http://localhost:8000/api/v1/environments/<env-key>/experiment-metrics/ returned 400 Bad Request
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF' 2>&1
+{"feature": 520, "name": "quick_reorder_test", "hypothesis": "Showing the reorder control as cards instead of the spotlight layout will increase identities who add an item (item_added) to their cart.", "metrics": [{"metric": 72, "expected_direction": "increase"}], "experiment_rollout": {"enabled": true, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": "spotlight"}, "multivariate_feature_state_values": [{"multivariate_feature_option": 72, "percentage_allocation": 50}]}}
+EOF
+{"id":73,"feature":520,"name":"quick_reorder_test","hypothesis":"Showing the reorder control as cards instead of the spotlight layout will increase identities who add an item (item_added) to their cart.","status":"created","created_at":"2026-11-26T22:26:13.543025Z","updated_at":"2026-11-26T22:26:13.565979Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/73/start/ -X POST 2>&1; echo; flagsmith api api/v1/environments/<env-key>/experiments/73/ 2>&1 | head -c 1500
+{"id":73,"feature":{"id":520,"name":"quick_reorder_test","type":"MULTIVARIATE","initial_value":"spotlight","multivariate_options":[{"id":72,"uuid":"2a6aaf46-27fe-4fca-82f6-6b1c0095c54a","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"quick_reorder_test","hypothesis":"Showing the reorder control as cards instead of the spotlight layout will increase identities who add an item (item_added) to their cart.","status":"running","metrics":[{"id":73,"metric":72,"metric_name":"item_added identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:26:13.545689Z"}],"created_at":"2026-11-26T22:26:13.543025Z","updated_at":"2026-11-26T22:26:16.247643Z","started_at":"2026-11-26T22:26:16.245247Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+{"id":73,"feature":{"id":520,"name":"quick_reorder_test","type":"MULTIVARIATE","initial_value":"spotlight","multivariate_options":[{"id":72,"uuid":"2a6aaf46-27fe-4fca-82f6-6b1c0095c54a","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"quick_reorder_test","hypothesis":"Showing the reorder control as cards instead of the spotlight layout will increase identities who add an item (item_added) to their cart.","status":"running","metrics":[{"id":73,"metric":72,"metric_name":"item_added 

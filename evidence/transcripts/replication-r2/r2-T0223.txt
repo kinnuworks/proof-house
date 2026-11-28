@@ -1,0 +1,201 @@
+$ flagsmith --version; flagsmith feature get sms_alerts --json; flagsmith segment list --json 2>&1 | head -c 3000
+flagsmith version v2.0.0
+{
+  "id": 666,
+  "name": "sms_alerts",
+  "type": "standard",
+  "default_value": null,
+  "enabled": false
+}
+[
+  {
+    "id": 650,
+    "name": "internal_staff",
+    "rules": {
+      "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith/main/sdk/evaluation-context.json#/$defs/SegmentRule",
+      "type": "ALL",
+      "rules": [
+        {
+          "type": "ANY",
+          "conditions": [
+            {
+              "property": "group",
+              "operator": "EQUAL",
+              "value": "internal_staff"
+            }
+          ]
+        }
+      ]
+    }
+  }
+]
+
+$ cat flagsmith.json; flagsmith environment list --json 2>&1 | head -c 2000; flagsmith feature --help 2>&1 | head -60
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 668,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+[
+  {
+    "id": 1335,
+    "uuid": "a0f23f08-86b9-4148-b730-be29f76b25f1",
+    "name": "Development",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 668,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  },
+  {
+    "id": 1336,
+    "uuid": "6284fdf8-afa7-4476-b0ad-3ff7c84be1fe",
+    "name": "Production",
+    "api_key": "<env-key>",
+    "description": null,
+    "project": 668,
+    "minimum_change_request_approvals": null,
+    "allow_client_traits": true,
+    "banner_text": null,
+    "banner_colour": null,
+    "hide_disabled_flags": null,
+    "use_mv_v2_evaluation": true,
+    "use_identity_composite_key_for_hashing": true,
+    "hide_sensitive_data": false,
+    "use_v2_feature_versioning": false,
+    "use_identity_overrides_in_local_eval": true,
+    "is_creating": false,
+    "metadata": []
+  }
+]
+Manage features in the current project
+
+Usage:
+  flagsmith feature [command]
+$ flagsmith api "/environments/<env-key>/featurestates/?feature=666" 2>&1 | head -c 4000; echo; flagsmith api "/projects/668/segments/?page_size=100" 2>&1 | head -c 1500
+refused: paths outside the job folder are not allowed
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature=666" 2>&1 | head -c 5000
+{"count":1,"next":null,"previous":null,"results":[{"id":2059,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"1ee7456e-0f67-4bef-b7e0-0cb6325ad290","enabled":false,"created_at":"2026-11-26T22:37:41.094885Z","updated_at":"2026-11-26T22:37:41.094894Z","live_from":"2026-11-26T22:37:41.093140Z","version":1,"feature":666,"environment":1335,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+$ flagsmith api "api/v1/features/feature-segments/?feature=666&environment=1335" 2>&1 | head -c 3000; echo; flagsmith api "api/v1/environments/<env-key>/featurestates/?page_size=200" 2>&1 | python3 -c "import sys,json; d=json.load(sys.stdin); [print(r['id'],r['feature'],r['enabled'],r['feature_segment'],r['identity']) for r in d['results'] if r['feature']==666 or r['feature_segment']]" 2>&1 | head -40
+refused: `python3` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith api "api/v1/features/feature-segments/?feature=666&environment=1335" 2>&1 | head -c 3000; echo; flagsmith api "api/v1/environments/<env-key>/featurestates/?page_size=200" 2>&1 | jq -c '.results[] | select(.feature==666 or .feature_segment!=null) | {id,feature,enabled,feature_segment,identity}' | head -40
+{"count":1,"next":null,"previous":null,"results":[{"id":730,"uuid":"4efedbb1-4240-4065-b903-c0cbbad25735","segment":650,"priority":0,"environment":1335,"segment_name":"internal_staff","is_feature_specific":false,"is_system_segment":false,"segment_managed_by":""}]}
+{"id":2059,"feature":666,"enabled":false,"feature_segment":null,"identity":null}
+
+$ flagsmith api "api/v1/environments/<env-key>/featurestates/?feature_segment=730" 2>&1 | head -c 1500; echo; flagsmith flag --help 2>&1 | head -30; flagsmith flag enable --help 2>&1 | head -20
+{"count":1,"next":null,"previous":null,"results":[{"id":2059,"feature_state_value":null,"multivariate_feature_state_values":[],"identity":null,"deleted_at":null,"uuid":"1ee7456e-0f67-4bef-b7e0-0cb6325ad290","enabled":false,"created_at":"2026-11-26T22:37:41.094885Z","updated_at":"2026-11-26T22:37:41.094894Z","live_from":"2026-11-26T22:37:41.093140Z","version":1,"feature":666,"environment":1335,"feature_segment":null,"change_request":null,"environment_feature_version":null}]}
+Inspect feature flags in the current environment
+
+Usage:
+  flagsmith flag [command] [flags]
+
+Available Commands:
+  delete      Delete a flag's segment override in the current environment
+  disable     Disable a flag (shorthand for `flag update --disable`)
+  enable      Enable a flag (shorthand for `flag update --enable`)
+  get         Show a single flag's state in the current environment
+  list        List every flag in the current environment
+  reorder     Re-permute a feature's segment override priorities
+  update      Change a flag's state in the current environment
+
+Flags:
+  -h, --help   help for flag
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      -
+$ flagsmith flag get sms_alerts --segment internal_staff 2>&1; flagsmith flag get sms_alerts 2>&1; flagsmith flag delete --help 2>&1 | head -12
+Feature    sms_alerts
+Type       standard
+Segment    internal_staff (650)
+Priority   0
+State      on
+Value      -
+Feature              sms_alerts
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Delete a flag's segment override in the current environment
+
+Usage:
+  flagsmith flag delete <feature> [flags]
+
+Examples:
+  # remove a segment or identity override (the flag itself is untouched)
+  flagsmith flag delete onboarding --segment 12
+  flagsmith flag delete onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for delete
+
+$ flagsmith flag enable sms_alerts 2>&1 && flagsmith flag delete sms_alerts --segment internal_staff --yes 2>&1; flagsmith flag get sms_alerts 2>&1; flagsmith flag get sms_alerts --segment internal_staff 2>&1 | head -3
+Error: pass --yes to confirm "Update sms_alerts in environment Development (<env-key>)?" without an interactive terminal
+Usage:
+  flagsmith flag enable <feature> [flags]
+
+Examples:
+  flagsmith flag enable onboarding
+
+  # target a segment or identity override
+  flagsmith flag enable onboarding --segment 12
+  flagsmith flag enable onboarding --identifier user-123
+
+Flags:
+  -h, --help                help for enable
+  -i, --identifier string   target this identity's override instead of the environment default
+      --segment string      target this segment's override (id or name) instead of the environment default
+
+Global Flags:
+      --api-url string        Flagsmith API base URL (env: FLAGSMITH_API_URL) (default "https://api.flagsmith.com")
+  -c, --config-path string    path to flagsmith.json (env: FLAGSMITH_CONFIG_PATH)
+  -e, --environment string    environment as its client-side SDK key (env: FLAGSMITH_ENVIRONMENT)
+      --jq string             filter JSON output through a jq expression (implies --json)
+      --json                  output JSON instead of human-readable text (env: FLAGSMITH_JSON_OUTPUT)
+      --no-input              never prompt or open a browser; fail if required input is missing (env: FLAGSMITH_NO_INPUT)
+      --organisation string   organisation ID or name (env: FLAGSMITH_ORGANISATION)
+  -p, --project string        project ID or name (env: FLAGSMITH_PROJECT)
+      --sdk-api-url string    SDK API base URL for flag evaluation (env: FLAGSMITH_SDK
+$ flagsmith flag enable sms_alerts --yes 2>&1 && flagsmith flag delete sms_alerts --segment internal_staff --yes 2>&1; echo ---; flagsmith flag get sms_alerts 2>&1; echo ---; flagsmith flag get sms_alerts --segment internal_staff 2>&1 | head -3
+✓ Enabled sms_alerts in environment Development (<env-key>)
+Feature              sms_alerts
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+✓ Deleted sms_alerts override for segment internal_staff (650) in environment Development (<env-key>)
+---
+Feature              sms_alerts
+Description          
+Type                 standard
+State                on
+Value                -
+Segment overrides    0
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+---
+Error: "sms_alerts" has no override for segment 650 in Development (<env-key>)
+

@@ -1,0 +1,56 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 227,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create one_click_pay_test --value bold --enabled && flagsmith feature variant add one_click_pay_test --value spotlight --key variant_spotlight --weight 0 && flagsmith feature get one_click_pay_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         one_click_pay_test (229)
+Description     
+Type            standard
+Default value   bold
+Enabled         true
+✓ Created feature one_click_pay_test (229)
+✓ Added variant spotlight (32) to one_click_pay_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"search_clicked","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"}}
+EOF
+{"id":32,"name":"search_clicked","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T21:45:24.868601Z","updated_at":"2026-11-26T21:45:24.868636Z"}
+$ flagsmith feature get one_click_pay_test --jq '{id, v: .multivariate_options}'; flagsmith feature variant list one_click_pay_test 2>&1 | head
+{"id":229,"v":null}
+VALUE       WEIGHT   KEY                 ID
+spotlight   0%       variant_spotlight   32
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":229,"name":"one_click_pay_test test","hypothesis":"Showing the spotlight variation of one-click pay instead of bold will increase the number of identities who click search.","metrics":[{"metric":32,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"bold"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":32,"percentage_allocation":50}]}}
+EOF
+{"id":32,"feature":229,"name":"one_click_pay_test test","hypothesis":"Showing the spotlight variation of one-click pay instead of bold will increase the number of identities who click search.","status":"created","created_at":"2026-11-26T21:45:29.934392Z","updated_at":"2026-11-26T21:45:29.964566Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/32/start/ -X POST --jq .status; flagsmith api api/v1/environments/<env-key>/experiments/32/ --jq .status; flagsmith feature variant list one_click_pay_test
+running
+running
+VALUE       WEIGHT   KEY                 ID
+spotlight   0%       variant_spotlight   32
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/32/ --jq '{status, experiment_rollout, metrics}'; for i in 1 2 3 4 5 6; do flagsmith evaluate one_click_pay_test --identity s-$i --jq .value; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ seq 1 8 | xargs -I{} flagsmith evaluate one_click_pay_test --identity s-{} --jq .value
+bold
+spotlight
+spotlight
+spotlight
+spotlight
+spotlight
+spotlight
+spotlight
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/32/ | head -c 1500
+{"id":32,"feature":{"id":229,"name":"one_click_pay_test","type":"MULTIVARIATE","initial_value":"bold","multivariate_options":[{"id":32,"uuid":"14526f87-b78c-40f0-9204-a552f9861188","type":"unicode","integer_value":null,"string_value":"spotlight","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_spotlight"}]},"name":"one_click_pay_test test","hypothesis":"Showing the spotlight variation of one-click pay instead of bold will increase the number of identities who click search.","status":"running","metrics":[{"id":32,"metric":32,"metric_name":"search_clicked","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:45:29.936651Z"}],"experiment_rollout":{"enabled":true,"rollout_percentage":100.0,"feature_state_value":{"type":"string","value":"bold"},"multivariate_feature_state_values":[{"multivariate_feature_option":32,"percentage_allocation":50.0}],"audience":{"match":"any","segments":[]}},"created_at":"2026-11-26T21:45:29.934392Z","updated_at":"2026-11-26T21:45:32.347766Z","started_at":"2026-11-26T21:45:32.343844Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}

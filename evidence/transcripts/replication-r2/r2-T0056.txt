@@ -1,0 +1,77 @@
+$ flagsmith --version; cat flagsmith.json 2>/dev/null; echo; flagsmith project list 2>&1 | head -20; flagsmith environment list 2>&1 | head -20
+refused: paths outside the job folder are not allowed
+$ flagsmith --version
+flagsmith version v2.0.0
+
+$ cat flagsmith.json
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 541,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+
+$ flagsmith environment list
+NAME          KEY                      DESCRIPTION
+Development   <env-key>   
+Production    <env-key>   
+
+2 environments
+
+$ flagsmith api api/v1/environments/<env-key>/warehouse-connections/
+[{"id":155,"warehouse_type":"postgres","status":"connected","status_detail":null,"name":"Flagsmith database - Development","config":{"source":"flagsmith_database"},"created_at":"2026-11-26T22:27:12.152615Z","total_events_received":0,"unique_events_count":0,"last_event_received_at":null}]
+$ flagsmith feature list 2>&1 | head -40
+No features.
+
+$ flagsmith feature create new_onboarding_test --value list --enabled
+Feature         new_onboarding_test (539)
+Description     
+Type            standard
+Default value   list
+Enabled         true
+✓ Created feature new_onboarding_test (539)
+
+$ flagsmith feature variant add new_onboarding_test --value spotlight --key variant_spotlight --weight 0
+✓ Added variant spotlight (76) to new_onboarding_test
+
+$ flagsmith feature get new_onboarding_test --json
+{
+  "id": 539,
+  "name": "new_onboarding_test",
+  "type": "multivariate",
+  "default_value": "list",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 76,
+      "value": "spotlight",
+      "weight": 0,
+      "key": "variant_spotlight"
+    }
+  ]
+}
+
+$ printf '%s' '{"name": "search_clicked identities", "aggregation": "occurrence", "direction": "up", "definition": {"version": 1, "event": "search_clicked"}}' | flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input -
+{"id":76,"name":"search_clicked identities","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T22:27:32.954152Z","updated_at":"2026-11-26T22:27:32.954168Z"}
+$ printf '%s' '{"feature": 539, "name": "new_onboarding_test", "hypothesis": "Showing the spotlight onboarding variant instead of the list will increase the share of identities who click search, because the spotlight draws attention to search as the first step.", "metrics": [{"metric": 76, "expected_direction": "increase"}], "experiment_rollout": {"enabled": true, "rollout_percentage": 100, "feature_state_value": {"type": "string", "value": "list"}, "multivariate_feature_state_values": [{"multivariate_feature_option": 76, "percentage_allocation": 50}]}}' | flagsmith api api/v1/environments/<env-key>/experiments/ --input -
+{"id":76,"feature":539,"name":"new_onboarding_test","hypothesis":"Showing the spotlight onboarding variant instead of the list will increase the share of identities who click search, because the spotlight draws attention to search as the first step.","status":"created","created_at":"2026-11-26T22:27:36.194749Z","updated_at":"2026-11-26T22:27:36.213815Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/76/start/ -X POST
+{"id":76,"feature":{"id":539,"name":"new_onboarding_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":76,"uuid":"596eff57-96fd-4809-853a-754e253ca9c5","type":"unicode","integer_value":null,"string_value":"spotlight","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_spotlight"}]},"name":"new_onboarding_test","hypothesis":"Showing the spotlight onboarding variant instead of the list will increase the share of identities who click search, because the spotlight draws attention to search as the first step.","status":"running","metrics":[{"id":76,"metric":76,"metric_name":"search_clicked identities","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T22:27:36.196414Z"}],"created_at":"2026-11-26T22:27:36.194749Z","updated_at":"2026-11-26T22:27:38.307203Z","started_at":"2026-11-26T22:27:38.306169Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ flagsmith api api/v1/environments/<env-key>/experiments/76/ | head -c 600; echo; flagsmith feature get new_onboarding_test --json | head -c 400
+{"id":76,"feature":{"id":539,"name":"new_onboarding_test","type":"MULTIVARIATE","initial_value":"list","multivariate_options":[{"id":76,"uuid":"596eff57-96fd-4809-853a-754e253ca9c5","type":"unicode","integer_value":null,"string_value":"spotlight","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_spotlight"}]},"name":"new_onboarding_test","hypothesis":"Showing the spotlight onboarding variant instead of the list will increase the share of identities who click search, because the spotlight draws attention to search as the first step.","status":"running","metrics":[{"id":76,
+{
+  "id": 539,
+  "name": "new_onboarding_test",
+  "type": "multivariate",
+  "default_value": "list",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 76,
+      "value": "spotlight",
+      "weight": 0,
+      "key": "variant_spotlight"
+    }
+  ]
+}
+

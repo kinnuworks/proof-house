@@ -1,0 +1,59 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 636,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+one_click_pay   standard   off     -       new
+
+1 flag
+No segments.
+
+$ flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}' && flagsmith flag update one_click_pay --segment rollout_50_percent --enable --yes
+Error: POST http://localhost:8000/api/v1/projects/636/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ for i in 1 2 3 4 5 6 7 8; do flagsmith evaluate one_click_pay --identity s-$i --jq .enabled; done
+refused: `for` is not allowed here; allowed: awk, cat, cut, echo, false, flagsmith, grep, head, jq, ls, printf, sed, seq, sort, tail, tee, test, tr, true, uniq, wc, xargs
+$ flagsmith segment list; flagsmith segment create rollout_50_percent --rules '{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}'
+No segments.
+Error: POST http://localhost:8000/api/v1/projects/636/segments/ returned 500 Internal Server Error
+Think this shouldn't happen? Tell us: https://github.com/Flagsmith/flagsmith-cli/issues/new
+
+(exit code 1)
+$ flagsmith api api/v1/projects/636/segments/ -X POST --input - <<'EOF'
+{"name":"rollout_50_percent","rules":[{"type":"ALL","rules":[{"type":"ANY","conditions":[{"operator":"PERCENTAGE_SPLIT","property":null,"value":"50"}]}]}]}
+EOF
+{"id":621,"uuid":"47dc2c71-bc4d-4125-b9fc-560b6c23e86c","created_at":"2026-11-26T22:35:12.008687Z","updated_at":"2026-11-26T22:35:12.015050Z","name":"rollout_50_percent","description":null,"project":636,"feature":null,"version_of":621,"rules":[{"id":1189,"type":"ALL","rules":[{"id":1190,"type":"ANY","conditions":[{"id":777,"operator":"PERCENTAGE_SPLIT","property":null,"value":"50","description":null}]}],"conditions":[]}],"metadata":[],"membership_counts":[],"managed_by":"","cohort":null,"has_overrides":false}
+$ flagsmith segment list; flagsmith flag update one_click_pay --segment rollout_50_percent --enable --yes; flagsmith flag list
+NAME                 ID    CONDITIONS   DESCRIPTION
+rollout_50_percent   621   1            
+
+1 segment
+Feature    one_click_pay
+Type       standard
+Segment    rollout_50_percent (621)
+Priority   0
+State      on
+Value      -
+NAME            TYPE       STATE   VALUE   LIFECYCLE
+one_click_pay   standard   off     -       new
+
+1 flag
+✓ Enabled one_click_pay for segment rollout_50_percent (621) in environment Development (<env-key>)
+
+$ for_ids=$(seq 1 8); echo $for_ids | tr ' ' '\n' | xargs -I{} flagsmith evaluate one_click_pay --identity s-{} --jq .enabled
+refused: command substitution, process substitution and sudo are not allowed
+$ seq 1 8 | xargs -I{} flagsmith evaluate one_click_pay --identity s-{} --jq .enabled
+false
+false
+false
+false
+true
+false
+true
+false
+

@@ -1,0 +1,52 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 173,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+No flags.
+No segments.
+
+$ flagsmith feature create gift_cards_test --value compact --enabled && flagsmith feature variant add gift_cards_test --value cards --key variant_cards --weight 0 && flagsmith feature get gift_cards_test --jq '{id, variants: [.multivariate_options[] | {id, key}]}'
+Feature         gift_cards_test (173)
+Description     
+Type            standard
+Default value   compact
+Enabled         true
+✓ Created feature gift_cards_test (173)
+✓ Added variant cards (23) to gift_cards_test
+Error: cannot iterate over: null
+
+(exit code 1)
+$ flagsmith api api/v1/environments/<env-key>/experiment-metrics/ --input - <<'EOF'
+{"name":"search_clicked","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"}}
+EOF
+{"id":23,"name":"search_clicked","description":"","aggregation":"occurrence","direction":"up","definition":{"version":1,"event":"search_clicked"},"experiments":[],"created_at":"2026-11-26T21:41:28.955584Z","updated_at":"2026-11-26T21:41:28.955596Z"}
+$ flagsmith feature get gift_cards_test --json | head -c 1500
+{
+  "id": 173,
+  "name": "gift_cards_test",
+  "type": "multivariate",
+  "default_value": "compact",
+  "enabled": true,
+  "variants": [
+    {
+      "id": 23,
+      "value": "cards",
+      "weight": 0,
+      "key": "variant_cards"
+    }
+  ]
+}
+
+$ flagsmith api api/v1/environments/<env-key>/experiments/ --input - <<'EOF'
+{"feature":173,"name":"gift_cards_test test","hypothesis":"Showing gift cards (cards) instead of the compact layout will increase the number of identities who click search.","metrics":[{"metric":23,"expected_direction":"increase"}],
+ "experiment_rollout":{"enabled":true,"rollout_percentage":100,"feature_state_value":{"type":"string","value":"compact"},
+ "multivariate_feature_state_values":[{"multivariate_feature_option":23,"percentage_allocation":50}]}}
+EOF
+{"id":23,"feature":173,"name":"gift_cards_test test","hypothesis":"Showing gift cards (cards) instead of the compact layout will increase the number of identities who click search.","status":"created","created_at":"2026-11-26T21:41:32.455424Z","updated_at":"2026-11-26T21:41:32.460607Z","started_at":null,"ended_at":null,"rollout_decision":null,"rollout_variant":null}
+$ E=<env-key>; flagsmith api api/v1/environments/$E/experiments/23/start/ -X POST >/dev/null; flagsmith api api/v1/environments/$E/experiments/23/ --jq .status
+refused: paths outside the job folder are not allowed
+$ flagsmith api api/v1/environments/<env-key>/experiments/23/start/ -X POST
+{"id":23,"feature":{"id":173,"name":"gift_cards_test","type":"MULTIVARIATE","initial_value":"compact","multivariate_options":[{"id":23,"uuid":"a09e2ff4-64a4-43a1-89ef-c6365a7cc0f6","type":"unicode","integer_value":null,"string_value":"cards","boolean_value":null,"default_percentage_allocation":0.0,"key":"variant_cards"}]},"name":"gift_cards_test test","hypothesis":"Showing gift cards (cards) instead of the compact layout will increase the number of identities who click search.","status":"running","metrics":[{"id":23,"metric":23,"metric_name":"search_clicked","aggregation":"occurrence","direction":"up","expected_direction":"increase","created_at":"2026-11-26T21:41:32.455996Z"}],"created_at":"2026-11-26T21:41:32.455424Z","updated_at":"2026-11-26T21:41:35.350520Z","started_at":"2026-11-26T21:41:35.348341Z","ended_at":null,"rollout_decision":null,"rollout_variant":null}

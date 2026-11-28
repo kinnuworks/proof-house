@@ -1,0 +1,37 @@
+$ cat flagsmith.json; flagsmith flag list; flagsmith segment list
+{
+  "$schema": "https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/schema/flagsmith.json",
+  "project": 651,
+  "environment": "<env-key>",
+  "apiUrl": "http://localhost:8000"
+}
+NAME             TYPE       STATE   VALUE   LIFECYCLE
+new_onboarding   standard   on      -       new
+
+1 flag
+NAME    ID    CONDITIONS   DESCRIPTION
+staff   631   1            
+
+1 segment
+
+$ flagsmith flag update new_onboarding --disable --yes && flagsmith flag update new_onboarding --segment staff --disable --yes && flagsmith evaluate new_onboarding --identity check-1 --trait country=IN --jq '{enabled, value}' && flagsmith evaluate new_onboarding --identity check-2 --trait country=US --jq '{enabled, value}'
+Feature              new_onboarding
+Description          
+Type                 standard
+State                off
+Value                -
+Segment overrides    1
+Identity overrides   0
+Code references      0
+Lifecycle stage      new
+Feature    new_onboarding
+Type       standard
+Segment    staff (631)
+Priority   0
+State      off
+Value      -
+{"enabled":false,"value":null}
+{"enabled":false,"value":null}
+✓ Disabled new_onboarding in environment Development (<env-key>)
+✓ Disabled new_onboarding for segment staff (631) in environment Development (<env-key>)
+
