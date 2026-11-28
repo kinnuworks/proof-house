@@ -89,6 +89,7 @@ It runs two building-slice jobs of each of the seven kinds with each skill, each
 
 - The live page and every run's ledger line: https://proof-house-roan.vercel.app and [`runs/main/ledger.jsonl`](runs/main/ledger.jsonl)
 - The plan, committed before the run, with every change dated: [`evidence/EVAL_PLAN.md`](evidence/EVAL_PLAN.md)
+- The pull-request check catching a regression in CI: [the demo pull request and its comment](https://github.com/kinnuworks/proof-house/pull/1)
 - Flagsmith's own results pages, captured 28 Nov 2026: [experiment 794](media/flagsmith/experiment-794-result.jpg) ([analysis table](media/flagsmith/experiment-794-analysis.jpg)) and [the replication, 814](media/flagsmith/experiment-814-replication.jpg)
 - The two skills under test: [`skills/baseline/SKILL.md`](skills/baseline/SKILL.md) and [`skills/proof-house/SKILL.md`](skills/proof-house/SKILL.md)
 
@@ -129,7 +130,7 @@ Then:
 
 A run of the whole test slice takes about half an hour with 6 jobs at a time.
 
-For a quick check of a skill change, `proof-house duel --base <old SKILL.md> --head <new SKILL.md>` runs two building-slice jobs of each type with each skill and prints jobs done and tokens per side. [`.github/workflows/skill-duel.yml`](.github/workflows/skill-duel.yml) does this on every pull request that edits the skill and comments the summary (it needs an `ANTHROPIC_API_KEY` repository secret). A duel only catches large changes; the decision itself is a Flagsmith experiment.
+For a quick check of a skill change, `proof-house duel --base <old SKILL.md> --head <new SKILL.md>` runs two building-slice jobs of each type with each skill and prints jobs done and tokens per side. [`.github/workflows/skill-duel.yml`](.github/workflows/skill-duel.yml) does this on every pull request that edits the skill and comments the summary (it needs an `ANTHROPIC_API_KEY` repository secret). [A demo pull request](https://github.com/kinnuworks/proof-house/pull/1) swaps the skill for Flagsmith's docs: the Action ran both on 14 jobs in CI, commented 14/14 jobs at 19,659 tokens against 12/14 at 83,842, and failed the check. A duel only catches large changes; the decision itself is a Flagsmith experiment.
 
 ## How the jobs work
 
