@@ -90,6 +90,8 @@ class CommandFilter(unittest.TestCase):
             "A=o..; sort -u$A/x f",
             "grep -rf/etc/hosts f",
             "cat {},..}/x",                                 # stray braces
+            "echo x |& bash",                               # unknown operators hide a command
+            "ls ;& id",
         ]:
             self.assertFalse(command_allowed(cmd)[0], cmd)
 
