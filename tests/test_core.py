@@ -120,7 +120,7 @@ class DuelAndEnv(unittest.TestCase):
         v = verdict(broken, broken)
         self.assertTrue(v.startswith("not decided"), v)
         ok = [{"done": True, "tokens": 20000}] * 14
-        self.assertTrue(verdict(ok, [{"done": True, "tokens": 80000}] * 14).startswith("better"))
+        self.assertTrue(verdict([{"done": True, "tokens": 80000}] * 14, ok).startswith("better"))  # (base, head)
 
     def test_agent_path_finds_the_cli(self):
         import shutil
