@@ -100,7 +100,7 @@ It runs two building-slice jobs of each of the seven kinds with each skill, each
 - The results page is a static snapshot, rebuilt with `proof-house site` and redeployed; it doesn't update live.
 - The bank covers seven kinds of Flagsmith job. Jobs outside them (identity overrides, change requests, audit) aren't tested.
 - The experiment ran on two models from one provider; other agents and models are untested.
-- On macOS every agent command runs inside an OS sandbox (`sandbox-exec`: the job folder and localhost only) as well as the command filter. On Linux, including the pull-request Action, only the command filter guards the agent.
+- Every agent command passes a command filter and runs in an OS sandbox: `sandbox-exec` on macOS (writes only in the job folder, no network beyond localhost) and bubblewrap on Linux, including the pull-request Action (read-only system, project and home folders hidden, job folder writable; the network stays shared so the agent can reach the local Flagsmith). Where bubblewrap can't start, only the filter guards the agent. [`tests.yml`](.github/workflows/tests.yml) checks the Linux sandbox on every push.
 
 ## Run it
 
