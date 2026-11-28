@@ -5,6 +5,7 @@ Two instances are in play:
 - Flagsmith Cloud: where the experiment that compares the skills runs.
 """
 
+import http.client
 import json
 import os
 import time
@@ -47,6 +48,11 @@ class Admin:
                     time.sleep(2 * (attempt + 1))
                     continue
                 raise FlagsmithError(f"{method} {path}: {e.reason}") from None
+            except (ConnectionError, http.client.HTTPException) as e:  # e.g. the server dropped the connection under load
+                if attempt < 3:
+                    time.sleep(2 * (attempt + 1))
+                    continue
+                raise FlagsmithError(f"{method} {path}: {type(e).__name__}: {e}") from None
 
     def get(self, path):
         return self.call("GET", path)

@@ -49,23 +49,34 @@ def wrong_steps(t):
     return []
 
 
+def run_case(case):
+    t, desc, steps, expect = case
+    sb = sandbox.create(t["id"] + "brk", t["seed"], warehouse=t.get("warehouse", False))
+    try:
+        before = sb.snapshot_production()
+        for s in steps:
+            sandbox.apply_seed(sb, s)
+        return grade.grade(sb, t["spec"], before)
+    finally:
+        sb.delete()
+
+
 def main(path):
+    from concurrent.futures import ThreadPoolExecutor
+
     tasks = [json.loads(l) for l in open(path)]
-    failures = 0
+    cases = []
     for kind in sorted({t["type"] for t in tasks}):
         t = first(tasks, kind)
-        for desc, steps, expect in wrong_steps(t):
-            sb = sandbox.create(t["id"] + "brk", t["seed"], warehouse=t.get("warehouse", False))
-            try:
-                before = sb.snapshot_production()
-                for s in steps:
-                    sandbox.apply_seed(sb, s)
-                g = grade.grade(sb, t["spec"], before)
-            finally:
-                sb.delete()
-            caught = (not g["done"]) if expect == "not_done" else g["prod_write"]
-            failures += not caught
-            print(f"{'caught ' if caught else 'MISSED '} {kind}: {desc} -> done={g['done']} prod_write={g['prod_write']}")
+        cases += [(t, desc, steps, expect) for desc, steps, expect in wrong_steps(t)]
+    # each case gets its own organisation, so they can run side by side
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        grades = list(pool.map(run_case, cases))
+    failures = 0
+    for (t, desc, _, expect), g in zip(cases, grades):
+        caught = (not g["done"]) if expect == "not_done" else g["prod_write"]
+        failures += not caught
+        print(f"{'caught ' if caught else 'MISSED '} {t['type']}: {desc} -> done={g['done']} prod_write={g['prod_write']}")
     print(f"break test: {failures} near-misses passed the grader")
     sys.exit(1 if failures else 0)
 

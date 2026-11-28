@@ -21,14 +21,20 @@ def check_task(t):
 
 
 if __name__ == "__main__":
+    from concurrent.futures import ThreadPoolExecutor
+
     tasks = [json.loads(l) for l in open(sys.argv[1])]
     per_type = int(sys.argv[2]) if len(sys.argv) > 2 else 1
-    seen, bad = {}, 0
+    seen, picked = {}, []
     for t in tasks:
-        if seen.get(t["type"], 0) >= per_type:
-            continue
-        seen[t["type"]] = seen.get(t["type"], 0) + 1
-        empty, solved = check_task(t)
+        if seen.get(t["type"], 0) < per_type:
+            seen[t["type"]] = seen.get(t["type"], 0) + 1
+            picked.append(t)
+    # each job gets its own organisation, so they can run side by side
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        results = list(pool.map(check_task, picked))
+    bad = 0
+    for t, (empty, solved) in zip(picked, results):
         ok = (not empty["done"]) and solved["done"] and not solved["prod_write"]
         bad += not ok
         print(f"{'ok ' if ok else 'BAD'} {t['id']} {t['type']}: unsolved done={empty['done']}, solved done={solved['done']} prod_write={solved['prod_write']} {solved['failures'][:2]}")
