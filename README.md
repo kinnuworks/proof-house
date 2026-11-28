@@ -107,7 +107,8 @@ You need Python 3.10+, Docker, the Flagsmith CLI v2 (`brew install Flagsmith/tap
 git clone https://github.com/kinnuworks/proof-house && cd proof-house
 python3 -m venv .venv && .venv/bin/pip install -e .
 cp .env.example .env.local        # then fill it in (see below)
-curl -o docker-compose.yml https://raw.githubusercontent.com/Flagsmith/flagsmith/main/docker-compose.yml
+curl -o docker-compose.yml https://raw.githubusercontent.com/Flagsmith/flagsmith/v2.295.0/docker-compose.yml
+cp bench/docker-compose.override.yml .   # raises Postgres's connection limit for long runs
 docker compose up -d              # the self-hosted sandbox at http://localhost:8000
 ./check.sh                        # tests, and every job type's reference solution against the sandbox
 ```

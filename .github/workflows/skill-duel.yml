@@ -29,6 +29,7 @@ jobs:
       - name: Self-hosted Flagsmith
         run: |
           curl -fsSL -o docker-compose.yml https://raw.githubusercontent.com/Flagsmith/flagsmith/v2.295.0/docker-compose.yml
+          cp bench/docker-compose.override.yml .
           docker compose up -d
       - name: Flagsmith CLI
         run: |

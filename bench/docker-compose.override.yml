@@ -1,0 +1,7 @@
+# Put this file next to Flagsmith's docker-compose.yml; docker compose loads it automatically.
+# Every Flagsmith job that connects a Postgres warehouse (the experiment jobs) leaves a few idle
+# database connections open in the Flagsmith app, and Postgres allows 100 by default. A long run
+# of sandbox jobs reaches that and Flagsmith starts answering 500. This raises the limit.
+services:
+  postgres:
+    command: ["postgres", "-c", "max_connections=1000"]
