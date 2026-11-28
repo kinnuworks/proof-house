@@ -1,0 +1,36 @@
+name: Tests
+
+# The offline checks on every push: the command filter, the OS sandbox on Linux (bubblewrap),
+# the task bank's hash and the report's maths. No API keys and no Flagsmith needed.
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Bubblewrap (the agent's OS sandbox on Linux)
+        run: |
+          sudo apt-get install -y bubblewrap
+          # Ubuntu 24.04 blocks unprivileged user namespaces by default; bubblewrap needs them.
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0 || true
+      - name: Flagsmith CLI
+        run: |
+          curl -fsSL -o install-flagsmith.sh https://raw.githubusercontent.com/Flagsmith/flagsmith-cli/v2.0.0/install.sh
+          sh install-flagsmith.sh --version v2.0.0 --no-modify-path
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+      - name: Install
+        run: pip install -e .
+      - name: Tests
+        run: python -m unittest tests.test_core -v

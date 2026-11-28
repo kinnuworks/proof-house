@@ -138,6 +138,28 @@ class DuelAndEnv(unittest.TestCase):
         self.assertIn("/home/runner/.local/bin", env["PATH"].split(":"))
 
 
+class OsSandboxLinux(unittest.TestCase):
+    @unittest.skipUnless(sys.platform.startswith("linux"), "Linux only")
+    def test_job_folder_only(self):
+        import shutil
+        import tempfile
+        from proofhouse.agent import linux_sandbox_works, shell_argv
+        if not shutil.which("bwrap"):
+            self.skipTest("bubblewrap isn't installed")
+        self.assertTrue(linux_sandbox_works(), "bwrap is installed but can't start a sandbox")
+        os.makedirs(os.path.join(ROOT, "runs"), exist_ok=True)
+        with tempfile.TemporaryDirectory(dir=os.path.join(ROOT, "runs")) as work:
+            run = lambda c: subprocess.run(shell_argv(c, work), cwd=work, capture_output=True, text=True)
+            self.assertEqual(run("echo ok > f && cat f").stdout.strip(), "ok")
+            self.assertNotEqual(run("cat ../../README.md").returncode, 0)    # the project
+            self.assertNotEqual(run("ls ~/.bashrc ~/.profile").returncode, 0)  # the home folder
+            target = os.path.expanduser("~/proof-house-sandbox-test")
+            run(f"echo x > {target}")
+            self.assertFalse(os.path.exists(target))                         # anywhere else
+            if shutil.which("flagsmith"):
+                self.assertEqual(run("flagsmith --version").returncode, 0)   # the CLI still runs
+
+
 class TaskBank(unittest.TestCase):
     def test_bank_matches_committed_hash(self):
         plan = read(os.path.join(ROOT, "evidence", "EVAL_PLAN.md"))
