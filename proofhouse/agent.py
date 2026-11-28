@@ -8,6 +8,7 @@ Flagsmith CLI credentials, and only a short list of programs is allowed.
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -318,8 +319,12 @@ def run_command(cmd, workdir, env, timeout=60):
 def job_env(sandbox_url, cli_key):
     """The only environment the agent's commands see."""
     host = re.sub(r"^https?://", "", sandbox_url).replace(".", "_").replace(":", "_").replace("-", "_")
+    path = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin", "/bin"]
+    cli = shutil.which("flagsmith")  # wherever the CLI is installed (CI puts it in ~/.local/bin)
+    if cli and os.path.dirname(cli) not in path:
+        path.insert(0, os.path.dirname(cli))
     return {
-        "PATH": "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin",
+        "PATH": ":".join(path),
         "HOME": os.environ.get("PROOFHOUSE_AGENT_HOME", "/tmp"),
         "LANG": "en_US.UTF-8",
         "FLAGSMITH_API_URL": sandbox_url,
