@@ -184,6 +184,38 @@ class Reproducibility(unittest.TestCase):
         self.assertIn("fewer tokens per Flagsmith job", DEFAULT_HYPOTHESIS)
 
 
+class BadLedgers(unittest.TestCase):
+    """Reproduced by the bug check on 5b163ef: report crashed on an empty or corrupt ledger."""
+
+    def _ledger(self, text):
+        import tempfile
+        d = tempfile.mkdtemp(dir=os.path.join(ROOT, "runs"))
+        with open(os.path.join(d, "ledger.jsonl"), "w") as f:
+            f.write(text)
+        return os.path.basename(d)
+
+    def _report(self, label):
+        import shutil
+        try:
+            out = subprocess.run([sys.executable, "-m", "proofhouse.report", "--label", label, "--no-flagsmith"],
+                                 cwd=ROOT, capture_output=True, text=True)
+        finally:
+            shutil.rmtree(os.path.join(ROOT, "runs", label), ignore_errors=True)
+        return out
+
+    def test_empty_ledger_says_so(self):
+        out = self._report(self._ledger(""))
+        self.assertNotEqual(out.returncode, 0)
+        self.assertNotIn("Traceback", out.stderr)
+        self.assertIn("no graded runs", out.stderr + out.stdout)
+
+    def test_corrupt_line_names_the_line(self):
+        out = self._report(self._ledger('{"run_id": "a"}\nnot json\n'))
+        self.assertNotEqual(out.returncode, 0)
+        self.assertNotIn("Traceback", out.stderr)
+        self.assertIn("line 2", out.stderr + out.stdout)
+
+
 class TaskBank(unittest.TestCase):
     def test_bank_matches_committed_hash(self):
         plan = read(os.path.join(ROOT, "evidence", "EVAL_PLAN.md"))
