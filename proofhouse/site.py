@@ -376,7 +376,7 @@ METHOD = (
 )
 
 
-VIDEO_URL = "https://youtu.be/BSOxI71ZZJo"  # the demo video
+VIDEO_URL = "https://youtu.be/nERsUfKruus"  # the demo video
 
 HYPOTHESIS = (
     "with the Proof House skill, coding agents use fewer tokens per Flagsmith job than with Flagsmith's own agent docs, "

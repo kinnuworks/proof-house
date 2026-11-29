@@ -8,7 +8,7 @@ It needs Flagsmith because the skill text is the flag's value. Experimentation a
 
 ![The live results page: all 321 agent runs land in the order they ran, higher meaning more tokens. Runs with Flagsmith's docs sit high; runs with the Proof House skill stay near the floor. Then the rollout line appears.](media/core-loop.gif)
 
-**Demo video (2:44):** https://youtu.be/BSOxI71ZZJo
+**Demo video (2:36):** https://youtu.be/nERsUfKruus
 
 **Live results:** https://proof-house-roan.vercel.app
 
