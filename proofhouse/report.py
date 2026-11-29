@@ -51,8 +51,19 @@ def load(label):
     path = os.path.join("runs", label, "ledger.jsonl")
     if not os.path.exists(path):
         raise SystemExit(f"no runs labelled {label!r}: {path} doesn't exist (labels: {', '.join(sorted(os.listdir('runs'))) if os.path.isdir('runs') else 'none'})")
-    rows = [json.loads(l) for l in open(path)]
-    return [r for r in rows if not r.get("skipped")]
+    rows = []
+    with open(path) as f:
+        for n, line in enumerate(f, 1):
+            if not line.strip():
+                continue
+            try:
+                rows.append(json.loads(line))
+            except json.JSONDecodeError as e:
+                raise SystemExit(f"{path}, line {n}: not a JSON ledger line ({e.msg})") from None
+    rows = [r for r in rows if not r.get("skipped")]
+    if not rows:
+        raise SystemExit(f"{path} has no graded runs yet")
+    return rows
 
 
 def summarise(rows, control, variant):
