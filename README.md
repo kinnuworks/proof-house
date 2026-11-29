@@ -6,6 +6,10 @@ Proof House runs a real Flagsmith Experimentation A/B test on the skill file cod
 
 It needs Flagsmith because the skill text is the flag's value. Experimentation assigns each agent run a version, collects the run's events and decides which version wins, and completing the experiment with a rollout is how the better skill reaches agents.
 
+What's unusual is that Flagsmith plays every part. The skill under test teaches agents to operate Flagsmith. Each agent's job is graded by a Flagsmith server reading back the state the agent left. Experimentation picks the winner, and a flag rollout ships it. No AI judge and no hand-written score sit anywhere in the loop, and every later change to the skill goes through the same test in a pull-request check before it can ship.
+
+**Use it tomorrow, three ways:** give your agent the winning skill with one command (below); put your own skill or prompt against it on the same graded jobs with `proof-house duel`; or copy [`.github/workflows/skill-duel.yml`](.github/workflows/skill-duel.yml) so every pull request that edits your skill gets the duel's verdict as a comment ([an example that caught a worse skill](https://github.com/kinnuworks/proof-house/pull/1)).
+
 ![The live results page: all 321 agent runs land in the order they ran, higher meaning more tokens. Runs with Flagsmith's docs sit high; runs with the Proof House skill stay near the floor. Then the rollout line appears.](media/core-loop.gif)
 
 **Demo video (2:36):** https://youtu.be/nERsUfKruus
