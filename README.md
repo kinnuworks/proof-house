@@ -80,6 +80,16 @@ Think your team's skill or prompt does Flagsmith jobs better? Put it up against 
 
 It runs two building-slice jobs of each of the seven kinds with each skill, each in its own Flagsmith sandbox, and prints jobs done and tokens per side (setup under "Run it" below). If yours looks better, run it as a Flagsmith experiment the way the main result was run, and let Flagsmith decide.
 
+## What our runs turned up about Flagsmith
+
+Notes for Flagsmith's team, from running 567 agent runs through three Flagsmith experiments (794, the replication 814 and the A/A burn-in 793) on Cloud, with every job on a self-hosted Flagsmith (image 2.295.2). Each one shaped how this project runs its test.
+
+- **Checking results early calls winners between identical versions.** The statistics docs say looking at results early "doesn't inflate your error rate the way repeated p-value checks do". We ran Flagsmith's own `stats.py` from v2.295.0, unchanged, on simulated A/A experiments (both arms 10% conversion, 4,000 per row): checking as data came in produced a win-or-lose call in 23.2% of them at 300 per arm and 42.9% at 5,000 per arm, while one look at the end gave 4.7% win and 6.2% lose at 5,000 per arm ([`evidence/aa-peeking/`](evidence/aa-peeking)). That's why our plan fixed the sample size and allowed one look.
+- **`srm_p_value` comes back null** in the experiment results (Flagsmith issue #9128), so we check the sample ratio ourselves (p = 0.24 for the main run).
+- **A mean metric counts identities that were exposed but sent no event as 0.** A single test identity that reads the flag drags the mean down, so our runner sends `tokens` for every run, failed ones included, and never reads a live experiment flag by hand.
+- **The CLI v2 has no experiment commands**, so agents set up and start experiments with raw `flagsmith api` calls. The Proof House skill spells those calls out, which is a big part of its token savings on experiment jobs.
+- **Self-hosted with the Postgres warehouse, idle database connections build up** as environments with a warehouse connection are created. After about a day of sandbox jobs our instance hit Postgres's default 100 connections and answered 500s; [`bench/docker-compose.override.yml`](bench/docker-compose.override.yml) raises the limit.
+
 ## How it uses Flagsmith
 
 - **A multivariate flag holds the skill.** `agent_skill`'s control value is Flagsmith's own agent docs and its `proof_house` variation is the Proof House skill, both byte for byte ([`proofhouse/experiment.py`](proofhouse/experiment.py)).

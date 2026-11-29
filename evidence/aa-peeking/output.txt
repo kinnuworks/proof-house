@@ -1,0 +1,3 @@
+  300 per arm, checked every 50: a call at some check in 23.2%; one look at the end: win 1.6%, lose 8.0%
+ 1000 per arm, checked every 50: a call at some check in 38.1%; one look at the end: win 3.5%, lose 7.8%
+ 5000 per arm, checked every 250: a call at some check in 42.9%; one look at the end: win 4.7%, lose 6.2%
